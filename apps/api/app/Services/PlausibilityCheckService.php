@@ -48,7 +48,12 @@ final class PlausibilityCheckService
     /** @return list<array{kode: string, pesan: string, nilai: float, batas: string}> */
     private function checkProductivity(string $commodity, ReportHarvestDetail $detail): array
     {
-        $value = $detail->productivity_ton_ha;
+        // FIX-3: batas kewajaran dinyatakan dalam ton/ha GKG, sehingga hasil
+        // Ubinan (ku/ha GKG) lebih relevan daripada productivity_ton_ha campuran.
+        $dariUbinan = $detail->productivity_ku_ha_gkg !== null;
+        $value = $dariUbinan
+            ? (float) $detail->productivity_ku_ha_gkg / 10.0
+            : $detail->productivity_ton_ha;
         if ($value === null) {
             return [];
         }
@@ -67,7 +72,8 @@ final class PlausibilityCheckService
         return [[
             'kode' => 'produktivitas_di_luar_kewajaran',
             'pesan' => 'Produktivitas '.$commodity.' '.number_format((float) $value, 2, ',', '.')
-                .' ton/ha di luar rentang wajar '.number_format($min, 2, ',', '.').'–'.number_format($max, 2, ',', '.').' ton/ha.',
+                .' ton/ha'.($dariUbinan ? ' GKG (hasil Ubinan)' : '')
+                .' di luar rentang wajar '.number_format($min, 2, ',', '.').'–'.number_format($max, 2, ',', '.').' ton/ha.',
             'nilai' => round((float) $value, 2),
             'batas' => $min.'–'.$max,
         ]];

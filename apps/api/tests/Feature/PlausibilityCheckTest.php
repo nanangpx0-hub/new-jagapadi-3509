@@ -57,6 +57,26 @@ final class PlausibilityCheckTest extends TestCase
         $this->assertContains('produktivitas_di_luar_kewajaran', $this->kodeFlag($response));
     }
 
+    public function test_cek_kewajaran_memakai_hasil_ubinan_gkg(): void
+    {
+        Storage::fake('public');
+        $response = $this->actingAs($this->petugas())->postJson('/api/reports', $this->base('harvest', [
+            'commodity' => 'padi',
+            'harvest_area_ha' => 1,
+            'harvest_volume' => 0,
+            'volume_unit' => 'ton',
+            'yield_type' => 'GKG',
+            'measurement_method' => 'ubinan_2_5x2_5',
+            'plot_weight_kg' => 200, // 200 / 6,25 × 100 = 3.200 ku/ha = 320 ton/ha GKG
+        ]));
+
+        $response->assertCreated();
+        $this->assertContains('produktivitas_di_luar_kewajaran', $this->kodeFlag($response));
+        $flag = collect($response->json('data.quality_flags'))->firstWhere('kode', 'produktivitas_di_luar_kewajaran');
+        $this->assertStringContainsString('GKG (hasil Ubinan)', $flag['pesan']);
+        $this->assertEquals(320, $flag['nilai']);
+    }
+
     public function test_harga_di_luar_rentang_hpp_ditandai(): void
     {
         Storage::fake('public');

@@ -298,6 +298,25 @@ class ReportService
         if ($report->report_type === 'harvest' && ! empty($data['harvest_detail'])) {
             $d = $data['harvest_detail'];
             $ubinan = $this->productivityKuHaGkg($d);
+            $kuHa = $ubinan['productivity_ku_ha_gkg'];
+            $area = is_numeric($d['harvest_area_ha'] ?? null) ? (float) $d['harvest_area_ha'] : 0.0;
+            $volume = is_numeric($d['harvest_volume'] ?? null) ? (float) $d['harvest_volume'] : 0.0;
+            $tonHa = $this->productivityTonHa($d);
+
+            // FIX-3: ubinan murni (tanpa volume total) tetap masuk agregat.
+            if (($tonHa === null || $tonHa <= 0) && $kuHa !== null) {
+                $tonHa = round($kuHa / 10.0, 2);
+            }
+            if ($volume <= 0 && $area > 0 && $kuHa !== null) {
+                $volumeTon = ($kuHa / 10.0) * $area;
+                $nativeFactor = match ($d['volume_unit'] ?? 'ton') {
+                    'kg' => 0.001,
+                    'kuintal' => 0.1,
+                    default => 1.0,
+                };
+                $volume = round($volumeTon / $nativeFactor, 2);
+            }
+
             // P1-5: isi otomatis dari reports.commodity bila detail kosong.
             $harvestCommodity = isset($d['commodity']) && trim((string) $d['commodity']) !== ''
                 ? strtolower(trim((string) $d['commodity']))
@@ -308,10 +327,10 @@ class ReportService
                 'report_id' => $report->id,
                 'commodity' => $harvestCommodity,
                 'variety' => $d['variety'] ?? null,
-                'harvest_area_ha' => $d['harvest_area_ha'] ?? 0,
-                'harvest_volume' => $d['harvest_volume'] ?? 0,
+                'harvest_area_ha' => $area,
+                'harvest_volume' => $volume,
                 'volume_unit' => $d['volume_unit'] ?? 'ton',
-                'productivity_ton_ha' => $this->productivityTonHa($d),
+                'productivity_ton_ha' => $tonHa,
                 'farmer_price_per_kg' => $d['farmer_price_per_kg'] ?? null,
                 'yield_type' => $d['yield_type'] ?? null,
                 'price_quality' => $d['price_quality'] ?? null,

@@ -14,7 +14,7 @@ manual, Catatan/Keterbatasan.
 |---|---|---|---|
 | FIX-1 | Tuntaskan endpoint `sls-geo` & bersihkan working tree | DONE | (entri berikut) |
 | FIX-2 | Filter `commodity` untuk laporan non-panen | DONE | (entri berikut) |
-| FIX-3 | Integrasi Ubinan ke agregat & cek kewajaran GKG | TODO | — |
+| FIX-3 | Integrasi Ubinan ke agregat & cek kewajaran GKG | DONE | (entri berikut) |
 | FIX-4 | Supresi privasi `<N` & sembunyikan narasi sel tersupresi | TODO | — |
 | FIX-5 | `AreaDeduplicator` di `KsaCrossCheckService` + ringkas LBS | TODO | — |
 | FIX-6 | Prefiks segmen KSA 7 digit | TODO | — |
@@ -71,6 +71,32 @@ pada filter padi; tembakau tidak terhitung pada filter padi tetapi terhitung pad
 **Cara verifikasi manual:** buat laporan `weather` tanpa komoditas → tetap muncul di rekap default;
 pilih "Semua komoditas" → laporan tembakau ikut terhitung.
 **Catatan/Keterbatasan:** Default sengaja tetap `padi` agar sejajar dengan KSA padi (P0-2).
+
+---
+
+## [FIX-3] Integrasi Ubinan ke agregat & cek kewajaran GKG — 2026-11-18
+
+**Status:** DONE
+**Masalah yang diselesaikan:** Temuan 3.3 — produktivitas dari `plot_weight_kg` (ubinan murni) tidak masuk
+agregat bila `harvest_volume` kosong/`harvest_area_ha = 0`, dan cek kewajaran memakai `productivity_ton_ha`
+campuran GKP/GKG padahal batas dinyatakan dalam GKG.
+**Perubahan:**
+- Backend: `ReportService::createDomainDetails()` — turunkan `productivity_ton_ha = ku_ha/10` bila kosong/0
+  dan estimasi `harvest_volume` dari `ku_ha/10 × luas`; `PhenomenonController::weightedHarvestMetrics()` —
+  fallback `volumeTon = ku_ha/10 × luas`, bobot ku/ha = luas (atau 1.0 per plot ubinan tanpa luas);
+  `PlausibilityCheckService::checkProductivity()` — bandingkan `productivity_ku_ha_gkg / 10` bila tersedia.
+- Database: tidak ada.
+- Frontend: tidak ada.
+- Konfigurasi: tidak ada.
+**API:** tidak ada field baru; nilai `productivity_ton_ha`, `harvest_volume`, `avg_productivity_ku_ha_gkg`
+kini mencakup laporan ubinan murni.
+**Test:** `UbinanProductivityTest` (1 test baru: ubinan 150 kg/plot → 2.400 ku/ha GKG, volume 480 ton,
+masuk summary) & `PlausibilityCheckTest` (1 test baru: 200 kg/plot → 320 ton/ha GKG ditandai) — **lulus**.
+Total backend **140 lulus, 0 gagal (688 assertions)**; lint & analyse lulus.
+**Cara verifikasi manual:** buat laporan padi dengan metode ubinan, berat plot 150 kg, volume 0 —
+agregat kabupaten tetap menampilkan 2.400 ku/ha GKG.
+**Catatan/Keterbatasan:** Estimasi volume ubinan memakai luas panen yang diisi; bila luas 0, ku/ha tetap
+diagregasi dengan bobot 1 per plot tetapi produksi tidak diestimasi.
 
 ---
 

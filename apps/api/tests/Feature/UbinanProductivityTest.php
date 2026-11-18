@@ -99,6 +99,35 @@ final class UbinanProductivityTest extends TestCase
             ->assertJsonValidationErrors('harvest_detail.yield_type');
     }
 
+    public function test_ubinan_murni_tanpa_volume_masuk_agregat_dan_mengestimasi_volume(): void
+    {
+        $petugas = User::where('email', 'petugas@jagapadi.test')->firstOrFail();
+        $payload = array_merge($this->payload([
+            'yield_type' => 'GKG',
+            'measurement_method' => 'ubinan_2_5x2_5',
+            'plot_weight_kg' => 150,
+            'harvest_area_ha' => 2,
+            'harvest_volume' => 0,
+        ]), ['commodity' => 'padi', 'report_date' => '2080-06-15']);
+
+        $response = $this->actingAs($petugas)->postJson('/api/reports', $payload);
+        $response->assertCreated()
+            ->assertJsonPath('data.harvest_detail.productivity_ton_ha', 240)
+            // 2.400 ku/ha = 240 ton/ha × 2 ha = 480 ton.
+            ->assertJsonPath('data.harvest_detail.harvest_volume', 480);
+
+        Report::where('id', $response->json('data.id'))->update(['status' => 'Diverifikasi']);
+        $this->assertDatabaseHas('reports', ['id' => $response->json('data.id'), 'status' => 'Diverifikasi', 'commodity' => 'padi']);
+        $this->assertDatabaseHas('report_harvest_details', ['report_id' => $response->json('data.id'), 'productivity_ku_ha_gkg' => 2400]);
+        $data = $this->actingAs($petugas)
+            ->getJson('/api/phenomena/summary?year=2080')
+            ->assertOk()->json('data');
+
+        $this->assertEquals(1, $data['regency']['total_reports']);
+        $this->assertEquals(2400, $data['regency']['avg_productivity_ku_ha_gkg']);
+        $this->assertEquals(2, $data['regency']['harvest_area_ha']);
+    }
+
     public function test_ringkasan_menampilkan_produktivitas_ku_ha_gkg(): void
     {
         $admin = User::where('email', 'admin@jagapadi.test')->firstOrFail();

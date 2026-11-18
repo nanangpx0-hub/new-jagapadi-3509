@@ -719,6 +719,16 @@ final class PhenomenonController extends Controller
 
             $volumeTon = $volume * $tonFactor;
             $volumeKg = $volume * $kgFactor;
+
+            // FIX-3: estimasi produksi dari ubinan murni (volume kosong, luas ada).
+            $kuHa = $detail->productivity_ku_ha_gkg !== null
+                ? (float) $detail->productivity_ku_ha_gkg
+                : null;
+            if ($volumeTon <= 0 && $kuHa !== null && $area > 0) {
+                $volumeTon = ($kuHa / 10.0) * $area;
+                $volumeKg = $volumeTon * 1000.0;
+            }
+
             $productionTon += $volumeTon;
             $areaHa += $area;
 
@@ -726,9 +736,11 @@ final class PhenomenonController extends Controller
                 $weightedPrice += (float) $detail->farmer_price_per_kg * $volumeKg;
                 $priceVolumeKg += $volumeKg;
             }
-            if ($detail->productivity_ku_ha_gkg !== null && $area > 0) {
-                $weightedKuHa += (float) $detail->productivity_ku_ha_gkg * $area;
-                $kuAreaHa += $area;
+            if ($kuHa !== null) {
+                // Bobot luas panen; bila ubinan tanpa luas, bobot 1 per plot agar tidak hilang.
+                $bobot = $area > 0 ? $area : 1.0;
+                $weightedKuHa += $kuHa * $bobot;
+                $kuAreaHa += $bobot;
             }
         }
 
