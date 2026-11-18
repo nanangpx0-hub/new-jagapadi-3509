@@ -6,6 +6,7 @@ namespace App\Services;
 
 use App\Models\KsaMonthly;
 use App\Models\Report;
+use App\Models\ReportHarvestDetail;
 use App\Models\ReportPestDetail;
 use App\Models\ReportWeatherDetail;
 use App\Support\AreaDeduplicator;
@@ -16,7 +17,10 @@ use App\Support\AreaDeduplicator;
  */
 final class PdrbPhenomenonService
 {
-    public function __construct(private readonly AreaDeduplicator $areaDeduplicator) {}
+    public function __construct(
+        private readonly AreaDeduplicator $areaDeduplicator,
+        private readonly ProducerPriceService $producerPriceService,
+    ) {}
 
     /**
      * @return list<array<string, mixed>>
@@ -46,7 +50,15 @@ final class PdrbPhenomenonService
                     'luas_panen_y_on_y' => $this->change($current['luas_panen_ha'], $yearAgo['luas_panen_ha']),
                     'jumlah_laporan_q_to_q' => $this->change($current['jumlah_laporan'], $previous['jumlah_laporan']),
                     'jumlah_laporan_y_on_y' => $this->change($current['jumlah_laporan'], $yearAgo['jumlah_laporan']),
+                    'produksi_q_to_q' => $this->change($current['produksi_estimasi_ton'], $previous['produksi_estimasi_ton']),
+                    'produksi_y_on_y' => $this->change($current['produksi_estimasi_ton'], $yearAgo['produksi_estimasi_ton']),
+                    'harga_q_to_q' => $this->change((float) ($current['harga_produsen_rata2'] ?? 0), (float) ($previous['harga_produsen_rata2'] ?? 0)),
+                    'harga_y_on_y' => $this->change((float) ($current['harga_produsen_rata2'] ?? 0), (float) ($yearAgo['harga_produsen_rata2'] ?? 0)),
                 ],
+                'produksi_estimasi_ton' => $current['produksi_estimasi_ton'],
+                'harga_produsen_rata2' => $current['harga_produsen_rata2'],
+                'kekuatan_bukti' => $current['kekuatan_bukti'],
+                'narasi' => $this->narasi($definition['nama'], $current, $previous, $yearAgo),
                 'penyebab' => $current['penyebab'],
                 'penyebab_rinci' => $current['penyebab_rinci'],
                 'sumber' => $current['sumber'],
@@ -60,6 +72,28 @@ final class PdrbPhenomenonService
         }
 
         return $result;
+    }
+
+    /** @param array<string, mixed> $current @param array<string, mixed> $previous @param array<string, mixed> $yearAgo */
+    private function narasi(string $nama, array $current, array $previous, array $yearAgo): string
+    {
+        $bukti = $current['kekuatan_bukti'] ?? [];
+        $label = $bukti['label'] ?? 'lemah';
+        $laporan = (int) ($bukti['jumlah_laporan'] ?? 0);
+        $kecamatan = (int) ($bukti['jumlah_kecamatan'] ?? 0);
+        $teks = $nama.': luas panen '.$current['luas_panen_ha'].' Ha, produksi estimasi '
+            .$current['produksi_estimasi_ton'].' ton';
+        if (($current['harga_produsen_rata2'] ?? null) !== null) {
+            $teks .= ', harga produsen Rp'.$current['harga_produsen_rata2'].'/kg';
+        }
+        $teks .= '. Perubahan q-to-q produksi '.($previous['produksi_estimasi_ton'] ?? 0)
+           .' ton, y-on-y '.($yearAgo['produksi_estimasi_ton'] ?? 0).' ton. '
+            .'(bukti lapangan: '.$label.', '.$laporan.' laporan dari '.$kecamatan.' kecamatan).';
+        if ($current['ksa_simulasi'] ?? false) {
+            $teks .= ' PERINGATAN: angka KSA berstatus simulasi, bukan angka resmi BPS.';
+        }
+
+        return $teks;
     }
 
     /** @return array{0: int, 1: int} */
@@ -76,7 +110,7 @@ final class PdrbPhenomenonService
      * Hitung metrik satu subkategori pada satu triwulan.
      *
      * @param  list<string>  $commodities
-     * @return array{luas_panen_ha: float, jumlah_laporan: int, luas_terdampak_ha: float, penyebab: list<string>, penyebab_rinci: list<array<string, mixed>>, sumber: list<string>, sumber_nilai: string, ksa_simulasi: bool}
+     * @return array{luas_panen_ha: float, jumlah_laporan: int, luas_terdampak_ha: float, penyebab: list<string>, penyebab_rinci: list<array<string, mixed>>, produktivitas_ton_ha: float, produksi_estimasi_ton: float, harga_produsen_rata2: float|null, kekuatan_bukti: array<string, mixed>, sumber: list<string>, sumber_nilai: string, ksa_simulasi: bool}
      */
     private function metric(int $year, int $quarter, array $commodities, ?int $ownerId = null): array
     {
@@ -145,12 +179,58 @@ final class PdrbPhenomenonService
         $sumberNilai = ! $modePetugas && $ksaHarvest > 0 ? 'KSA' : 'laporan';
         $luasPanen = ! $modePetugas && $ksaHarvest > 0 ? $ksaHarvest : round($harvestArea, 2);
 
+        // J-8: produktivitas tertimbang luas dari data mikro (padi sudah dalam GKG).
+        $bobotProduktivitas = 0.0;
+        $totalBobot = 0.0;
+        foreach ($reports->where('report_type', 'harvest') as $report) {
+            $detail = $report->getRelationValue('harvestDetail');
+            if (! $detail instanceof ReportHarvestDetail) {
+                continue;
+            }
+            $area = (float) $detail->harvest_area_ha;
+            if ($area <= 0) {
+                continue;
+            }
+            $tonHa = $detail->productivity_ku_ha_gkg !== null
+                ? (float) $detail->productivity_ku_ha_gkg / 10.0
+                : (float) ($detail->productivity_ton_ha ?? 0);
+            $bobotProduktivitas += $tonHa * $area;
+            $totalBobot += $area;
+        }
+        $produktivitas = $totalBobot > 0 ? round($bobotProduktivitas / $totalBobot, 2) : 0.0;
+        $produksiEstimasi = round($luasPanen * $produktivitas, 2);
+        $hargaRata = $this->producerPriceService->overallPrice($this->producerPriceService->calculate($reports));
+        $jumlahKecamatan = $reports->pluck('district_id')->unique()->count();
+        $pangsaKsa = $ksaHarvest > 0 && $harvestArea > 0
+            ? min(100.0, round($harvestArea / $ksaHarvest * 100, 2))
+            : 0.0;
+        $kekuatanBukti = [
+            'jumlah_laporan' => $reports->count(),
+            'jumlah_kecamatan' => $jumlahKecamatan,
+            'pangsa_luas_ksa_pct' => $pangsaKsa,
+            'label' => 'lemah',
+        ];
+        foreach (['kuat', 'sedang'] as $level) {
+            /** @var array{jumlah_laporan: int, jumlah_kecamatan: int, pangsa_luas_ksa_pct: float}|array{} $ambang */
+            $ambang = config('bps.pdrb.evidence_thresholds.'.$level, []);
+            if ($ambang !== [] && $kekuatanBukti['jumlah_laporan'] >= $ambang['jumlah_laporan']
+                && $jumlahKecamatan >= $ambang['jumlah_kecamatan']
+                && $pangsaKsa >= $ambang['pangsa_luas_ksa_pct']) {
+                $kekuatanBukti['label'] = $level;
+                break;
+            }
+        }
+
         return [
             'luas_panen_ha' => $luasPanen,
             'jumlah_laporan' => $reports->count(),
             'luas_terdampak_ha' => round($affectedArea, 2),
             'penyebab' => array_values(array_unique($penyebab)),
             'penyebab_rinci' => $penyebabRinci,
+            'produktivitas_ton_ha' => $produktivitas,
+            'produksi_estimasi_ton' => $produksiEstimasi,
+            'harga_produsen_rata2' => $hargaRata,
+            'kekuatan_bukti' => $kekuatanBukti,
             'sumber' => array_values(array_unique($sumber)),
             'sumber_nilai' => $sumberNilai,
             'ksa_simulasi' => $ksaSimulasi,

@@ -565,6 +565,18 @@ export function PhenomenaPage() {
                     {item.indikator_utama.nama}: <strong>{num(item.indikator_utama.nilai, 2)} {item.indikator_utama.satuan}</strong>
                     <span className="ml-2 text-tinta3">(sumber: {item.indikator_utama.sumber_nilai})</span>
                   </p>
+                  {item.cakupan !== 'tidak_tercakup' ? (
+                    <p className="mt-1 text-xs text-tinta2">
+                      Produksi estimasi: <strong>{num(item.produksi_estimasi_ton, 2)} ton</strong>
+                      {item.harga_produsen_rata2 ? ` · Harga produsen Rp${num(item.harga_produsen_rata2, 0)}/kg` : ''}
+                      {item.kekuatan_bukti ? (
+                        <span className="ml-2 rounded-full bg-panel2 px-2 py-0.5 text-[10px] font-bold">
+                          bukti: {item.kekuatan_bukti.label}
+                        </span>
+                      ) : null}
+                    </p>
+                  ) : null}
+                  {item.narasi ? <p className="mt-2 text-[11px] italic text-tinta3">{item.narasi}</p> : null}
                   <div className="mt-2 grid gap-2 sm:grid-cols-2">
                     {Object.entries(item.perubahan).map(([kode, perubahan]) => (
                       <p key={kode} className="text-[11px] text-tinta3">

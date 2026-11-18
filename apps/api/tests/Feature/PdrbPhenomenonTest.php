@@ -165,6 +165,33 @@ final class PdrbPhenomenonTest extends TestCase
         $this->assertNotNull($peternakan['catatan']);
     }
 
+    public function test_produksi_harga_dan_kekuatan_bukti(): void
+    {
+        $admin = User::where('email', 'admin@jagapadi.test')->firstOrFail();
+        $district = District::firstOrFail();
+        $report = Report::create([
+            'report_type' => 'harvest', 'user_id' => $admin->id, 'status' => Report::STATUS_VERIFIED,
+            'report_date' => '2097-07-15', 'district_id' => $district->id,
+            'commodity' => 'padi', 'report_number' => 'LPA-20970715-0001',
+        ]);
+        ReportHarvestDetail::create([
+            'report_id' => $report->id, 'commodity' => 'padi',
+            'harvest_area_ha' => 10, 'harvest_volume' => 50, 'volume_unit' => 'ton',
+            'productivity_ton_ha' => 5, 'farmer_price_per_kg' => 5000, 'price_quality' => 'GKG',
+        ]);
+
+        $data = $this->actingAs($admin)
+            ->getJson('/api/v1/phenomena/pdrb?year=2097&quarter=3')->assertOk()->json('data');
+        $pangan = collect($data['subkategori'])->firstWhere('kode', 'A.1.a');
+
+        // Luas panen 10 ha (tanpa KSA) x produktivitas 5 ton/ha = 50 ton.
+        $this->assertEquals(50, $pangan['produksi_estimasi_ton']);
+        $this->assertEquals(5000, $pangan['harga_produsen_rata2']);
+        $this->assertSame('lemah', $pangan['kekuatan_bukti']['label']);
+        $this->assertStringContainsString('bukti lapangan: lemah', $pangan['narasi']);
+        $this->assertArrayHasKey('produksi_q_to_q', $pangan['perubahan']);
+    }
+
     public function test_validasi_tahun_dan_triwulan(): void
     {
         $user = User::where('email', 'statistisi@jagapadi.test')->firstOrFail();

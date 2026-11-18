@@ -19,7 +19,7 @@ manual, Catatan/Keterbatasan.
 | J-5 | UI impor data referensi & riwayat | DONE | (entri berikut) |
 | J-6 | Struktur lengkap PDRB kategori A | DONE | (entri berikut) |
 | J-7 | Monitoring kelengkapan & ketepatan waktu | DONE | (entri berikut) |
-| J-8 | Produksi, harga, & kekuatan bukti PDRB | TODO | — |
+| J-8 | Produksi, harga, & kekuatan bukti PDRB | DONE | (entri berikut) |
 | J-9 | Kalender musim tanam & crosswalk Kemendagri | TODO | — |
 | J-10 | Index komposit & query rentang tanggal | TODO | — |
 
@@ -192,6 +192,31 @@ jumlah query < 15 & RBAC) — **lulus**. Total backend **164 lulus, 0 gagal (862
 frontend **4/4 lulus**; lint/analyse/typecheck/build lulus.
 **Cara verifikasi manual:** buka tab Monitoring Lapangan; kecamatan dengan KSA puso tanpa laporan berstatus SILENT.
 **Catatan:** Tidak menampilkan nama petugas; lag diabaikan bila melebihi `bps.period.max_event_lag_days`.
+
+---
+
+## [J-8] Produksi, harga, & kekuatan bukti pada fenomena PDRB — 2026-11-18
+
+**Status:** DONE
+**Masalah:** Output PDRB hanya luas panen & jumlah laporan; penyusun PDRB butuh arah produksi/harga dan
+seberapa kuat bukti lapangan agar fenomena tidak di-overclaim.
+**Perubahan:**
+- Backend: `ProducerPriceService` diekstrak dari `PhenomenonController` (dipakai ulang, tanpa duplikasi);
+  `PdrbPhenomenonService` menambah `produksi_estimasi_ton` (luas tertimbang × produktivitas mikro, padi
+  sudah GKG), `harga_produsen_rata2`, perubahan q-to-q/y-on-y keduanya, `kekuatan_bukti`
+  `{jumlah_laporan, jumlah_kecamatan, pangsa_luas_ksa_pct, label}` dan `narasi` (wajib memuat label bukti
+  + peringatan bila KSA simulasi).
+- Database: tidak ada.
+- Frontend: kartu PDRB menampilkan produksi, harga, label bukti, dan narasi; sheet XLSX PDRB menambah
+  5 kolom (Produksi, Harga, Kekuatan Bukti, Narasi).
+- Konfigurasi: `bps.pdrb.evidence_thresholds` (kuat/sedang) — KONFIRMASI BPS 3509.
+**API:** `GET /api/v1/phenomena/pdrb` — field baru pada `subkategori[]`.
+**Test:** `PdrbPhenomenonTest` (test baru: produksi 10 ha × 5 ton/ha = 50 ton, harga 5000, label `lemah`,
+narasi memuat label) — **lulus**. Total backend **171 lulus, 0 gagal (904 assertions)**;
+frontend **4/4 lulus**; lint/analyse/typecheck/build lulus.
+**Cara verifikasi manual:** buka tab Fenomena PDRB — setiap subkategori tercakup menampilkan produksi,
+harga, dan "(bukti lapangan: …)".
+**Catatan:** Ambang bukti default sementara; `pangsa_luas_ksa_pct` = rasio luas laporan terhadap KSA (maks 100%).
 
 ---
 

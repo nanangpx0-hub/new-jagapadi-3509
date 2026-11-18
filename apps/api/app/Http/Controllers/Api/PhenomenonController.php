@@ -24,6 +24,7 @@ use App\Services\PdrbPhenomenonService;
 use App\Services\PhenomenonNarrativeService;
 use App\Services\PhenomenonXlsxExportService;
 use App\Services\PrivacyService;
+use App\Services\ProducerPriceService;
 use App\Support\AreaDeduplicator;
 use App\Support\PhenomenonFilter;
 use Illuminate\Database\Eloquent\Builder;
@@ -43,6 +44,7 @@ final class PhenomenonController extends Controller
         private readonly PhenomenonNarrativeService $narrativeService,
         private readonly PhenomenonXlsxExportService $xlsxExportService,
         private readonly PrivacyService $privacyService,
+        private readonly ProducerPriceService $producerPriceService,
     ) {}
 
     /**
@@ -537,7 +539,7 @@ final class PhenomenonController extends Controller
         ], $crosscheck['anomalies']);
 
         $quarter = $filter->quarter ?? ($filter->month !== null ? (int) ceil($filter->month / 3) : 1);
-        $pdrbHeaders = ['Kode', 'Subkategori', 'Komoditas', 'Cakupan', 'Indikator Utama', 'Nilai', 'Satuan', 'Sumber Nilai', 'q-to-q (%)', 'y-on-y (%)', 'Penyebab Rinci', 'Sumber Laporan'];
+        $pdrbHeaders = ['Kode', 'Subkategori', 'Komoditas', 'Cakupan', 'Indikator Utama', 'Nilai', 'Satuan', 'Sumber Nilai', 'Produksi (ton)', 'Harga Produsen (Rp/kg)', 'Kekuatan Bukti', 'q-to-q (%)', 'y-on-y (%)', 'Penyebab Rinci', 'Sumber Laporan', 'Narasi'];
         /** @var list<list<mixed>> $pdrbRows */
         $pdrbRows = [];
         $pdrbOwnerId = $user !== null && $user->hasRole('petugas') ? (int) $user->id : null;
@@ -551,9 +553,13 @@ final class PhenomenonController extends Controller
                 $item['cakupan'] ?? 'tercakup',
                 $item['indikator_utama']['nama'], $item['indikator_utama']['nilai'], $item['indikator_utama']['satuan'],
                 $item['indikator_utama']['sumber_nilai'],
+                $item['produksi_estimasi_ton'] ?? '',
+                $item['harga_produsen_rata2'] ?? '',
+                is_array($item['kekuatan_bukti'] ?? null) ? ($item['kekuatan_bukti']['label'] ?? '') : '',
                 $item['perubahan']['luas_panen_q_to_q']['persen'] ?? '',
                 $item['perubahan']['luas_panen_y_on_y']['persen'] ?? '',
                 implode('; ', $rinci), implode(', ', $item['sumber']),
+                $item['narasi'] ?? '',
             ];
         }
 
@@ -844,50 +850,8 @@ final class PhenomenonController extends Controller
      */
     private function producerPrices(Collection $reports): array
     {
-        $hppGkp = (float) config('bps.hpp.gabah_gkp');
-        $hppGkg = (float) config('bps.hpp.gabah_gkg');
-        /** @var list<array<string, mixed>> $perKualitas */
-        $perKualitas = [];
-
-        foreach (['GKP', 'GKG', 'lainnya'] as $quality) {
-            $weighted = 0.0;
-            $volumeKg = 0.0;
-            foreach ($reports->where('report_type', 'harvest') as $report) {
-                $detail = $this->harvestDetail($report);
-                if ($detail === null || $detail->farmer_price_per_kg === null) {
-                    continue;
-                }
-                $kualitas = $detail->price_quality ?? $detail->yield_type;
-                if (! is_string($kualitas) || strtolower($kualitas) !== strtolower($quality)) {
-                    continue;
-                }
-                $volume = (float) $detail->harvest_volume;
-                $factor = match ($detail->volume_unit) {
-                    'kg' => 1.0,
-                    'kuintal' => 100.0,
-                    default => 1000.0,
-                };
-                $volumeKg += $volume * $factor;
-                $weighted += (float) $detail->farmer_price_per_kg * $volume * $factor;
-            }
-
-            $hpp = $quality === 'GKG' ? $hppGkg : $hppGkp;
-            $harga = $volumeKg > 0 ? round($weighted / $volumeKg, 2) : null;
-            $perKualitas[] = [
-                'kualitas' => $quality,
-                'harga_rata_tertimbang' => $harga,
-                'volume_kg' => round($volumeKg, 2),
-                'hpp' => $hpp,
-                'selisih' => $harga !== null ? round($harga - $hpp, 2) : null,
-                'selisih_persen' => $harga !== null && $hpp > 0 ? round(($harga - $hpp) / $hpp * 100, 2) : null,
-            ];
-        }
-
-        return [
-            'hpp_gabah_gkp' => $hppGkp,
-            'hpp_gabah_gkg' => $hppGkg,
-            'per_kualitas' => $perKualitas,
-        ];
+        // J-8: logika terpusat di service agar tidak diduplikasi PDRB.
+        return $this->producerPriceService->calculate($reports);
     }
 
     /**

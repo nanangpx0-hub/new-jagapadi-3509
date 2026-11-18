@@ -155,6 +155,19 @@ export async function listKsaPhases(commodity: string): Promise<KsaPhaseItem[]> 
   return res.data;
 }
 
+export interface CropPhaseItem {
+  code: string;
+  label: string;
+  sort_order: number;
+}
+
+export async function listCropPhases(commodity: string): Promise<CropPhaseItem[]> {
+  const res = await apiFetch<{ status: string; data: CropPhaseItem[] }>(
+    `/api/v1/reference/crop-phases?commodity=${encodeURIComponent(commodity)}`,
+  );
+  return res.data;
+}
+
 export async function listOpts(params?: { category?: string; search?: string }): Promise<OptItem[]> {
   const query = new URLSearchParams();
   if (params?.category) query.set('category', params.category);
@@ -1035,6 +1048,10 @@ export interface PdrbSubkategori {
   penyebab_rinci?: Array<{ penyebab: string; jumlah_laporan: number; luas_ha: number }>;
   cakupan?: 'tercakup' | 'tidak_tercakup';
   catatan?: string | null;
+  produksi_estimasi_ton?: number;
+  harga_produsen_rata2?: number | null;
+  kekuatan_bukti?: { jumlah_laporan: number; jumlah_kecamatan: number; pangsa_luas_ksa_pct: number; label: 'kuat' | 'sedang' | 'lemah' };
+  narasi?: string;
   sumber: string[];
   luas_terdampak_ha: number;
   ksa_simulasi: boolean;

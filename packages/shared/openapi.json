@@ -3037,6 +3037,67 @@
                 }
             }
         },
+        "/v1/reference/crop-phases": {
+            "get": {
+                "operationId": "reference.crop-phases",
+                "summary": "Daftar fase tanaman (pertumbuhan OPT) yang aktif untuk satu komoditas",
+                "tags": [
+                    "Reference"
+                ],
+                "responses": {
+                    "200": {
+                        "description": "",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "status": {
+                                            "type": "string",
+                                            "const": "ok"
+                                        },
+                                        "data": {
+                                            "type": "array",
+                                            "items": {
+                                                "$ref": "#/components/schemas/CropPhase"
+                                            }
+                                        },
+                                        "meta": {
+                                            "type": "object",
+                                            "properties": {
+                                                "commodity": {
+                                                    "type": "string",
+                                                    "const": "padi"
+                                                },
+                                                "total": {
+                                                    "type": "integer"
+                                                },
+                                                "fallback": {
+                                                    "type": "boolean"
+                                                }
+                                            },
+                                            "required": [
+                                                "commodity",
+                                                "total",
+                                                "fallback"
+                                            ]
+                                        }
+                                    },
+                                    "required": [
+                                        "status",
+                                        "data",
+                                        "meta"
+                                    ]
+                                }
+                            }
+                        }
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/AuthenticationException"
+                    }
+                }
+            }
+        },
         "/v1/reference/commodities": {
             "get": {
                 "operationId": "reference.commodities",
@@ -6989,6 +7050,54 @@
                     "pdrb_subkategori"
                 ],
                 "title": "Commodity"
+            },
+            "CropPhase": {
+                "type": "object",
+                "properties": {
+                    "id": {
+                        "type": "integer"
+                    },
+                    "commodity": {
+                        "type": "string"
+                    },
+                    "code": {
+                        "type": "string"
+                    },
+                    "label": {
+                        "type": "string"
+                    },
+                    "sort_order": {
+                        "type": "integer"
+                    },
+                    "is_active": {
+                        "type": "boolean"
+                    },
+                    "created_at": {
+                        "type": [
+                            "string",
+                            "null"
+                        ],
+                        "format": "date-time"
+                    },
+                    "updated_at": {
+                        "type": [
+                            "string",
+                            "null"
+                        ],
+                        "format": "date-time"
+                    }
+                },
+                "required": [
+                    "id",
+                    "commodity",
+                    "code",
+                    "label",
+                    "sort_order",
+                    "is_active",
+                    "created_at",
+                    "updated_at"
+                ],
+                "title": "CropPhase"
             },
             "District": {
                 "type": "object",

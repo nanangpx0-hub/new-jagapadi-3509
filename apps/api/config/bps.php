@@ -28,6 +28,11 @@ return [
             'A.3' => ['nama' => 'A.3 Perikanan', 'komoditas' => []],
         ],
         'tidak_tercakup_catatan' => 'Tidak dicakup oleh laporan lapangan JAGAPADI',
+        // KONFIRMASI BPS 3509: ambang label kekuatan bukti lapangan PDRB (J-8).
+        'evidence_thresholds' => [
+            'kuat' => ['jumlah_laporan' => 10, 'jumlah_kecamatan' => 5, 'pangsa_luas_ksa_pct' => 25.0],
+            'sedang' => ['jumlah_laporan' => 3, 'jumlah_kecamatan' => 2, 'pangsa_luas_ksa_pct' => 5.0],
+        ],
     ],
 
     'monitoring' => [

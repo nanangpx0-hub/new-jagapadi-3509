@@ -556,6 +556,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/v1/reference/crop-phases": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Daftar fase tanaman (pertumbuhan OPT) yang aktif untuk satu komoditas */
+        get: operations["reference.crop-phases"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/v1/reference/commodities": {
         parameters: {
             query?: never;
@@ -1023,6 +1040,19 @@ export interface components {
             /** Format: date-time */
             updated_at: string | null;
             pdrb_subkategori: string | null;
+        };
+        /** CropPhase */
+        CropPhase: {
+            id: number;
+            commodity: string;
+            code: string;
+            label: string;
+            sort_order: number;
+            is_active: boolean;
+            /** Format: date-time */
+            created_at: string | null;
+            /** Format: date-time */
+            updated_at: string | null;
         };
         /** District */
         District: {
@@ -2568,6 +2598,36 @@ export interface operations {
                         meta: {
                             commodity: string;
                             total: number;
+                        };
+                    };
+                };
+            };
+            401: components["responses"]["AuthenticationException"];
+        };
+    };
+    "reference.crop-phases": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @constant */
+                        status: "ok";
+                        data: components["schemas"]["CropPhase"][];
+                        meta: {
+                            /** @constant */
+                            commodity: "padi";
+                            total: number;
+                            fallback: boolean;
                         };
                     };
                 };
