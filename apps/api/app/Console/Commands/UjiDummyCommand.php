@@ -69,8 +69,6 @@ final class UjiDummyCommand extends Command
 
     private int $uuidSeq = 0;
 
-    private int $photoSeq = 0;
-
     /** @var array<string, string|null> */
     private array $tokens = [];
 
@@ -83,8 +81,8 @@ final class UjiDummyCommand extends Command
     /** @var Collection<int, District> */
     private $districts;
 
-    /** @var Collection<int, Collection<int, Village>> */
-    private $villagesByDistrict;
+    /** @var array<int|string, Collection<int, Village>> */
+    private array $villagesByDistrict = [];
 
     /** @var Collection<int, Opt> */
     private $opts;
@@ -92,11 +90,6 @@ final class UjiDummyCommand extends Command
     private ?Opt $werengOpt = null;
 
     private ?int $plausibilityReportId = null;
-
-    private ?string $coordMismatchUuid = null;
-
-    /** @var array<string, int> */
-    private array $expectedFinal = [];
 
     /** @var array<string, list<string>> */
     private array $realPhotoCache = [];
@@ -109,7 +102,7 @@ final class UjiDummyCommand extends Command
             return self::FAILURE;
         }
 
-        $this->password = (string) env('UJI_DUMMY_PASSWORD', 'password');
+        $this->password = (string) ($_ENV['UJI_DUMMY_PASSWORD'] ?? $_SERVER['UJI_DUMMY_PASSWORD'] ?? 'password');
         $this->seed = (int) ($this->option('seed') ?? 20261118);
         mt_srand($this->seed);
 
@@ -195,9 +188,13 @@ final class UjiDummyCommand extends Command
             return false;
         }
 
-        $this->villagesByDistrict = Village::query()
+        /** @var array<int|string, Collection<int, Village>> $byDistrict */
+        $byDistrict = Village::query()
             ->get(['id', 'district_id', 'name', 'latitude', 'longitude', 'fallback_radius_m'])
-            ->groupBy('district_id');
+            ->toBase()
+            ->groupBy('district_id')
+            ->all();
+        $this->villagesByDistrict = $byDistrict;
 
         $this->opts = Opt::query()->where('is_active', true)->get();
         if ($this->opts->isEmpty()) {
@@ -466,12 +463,13 @@ final class UjiDummyCommand extends Command
     private function location(int $seq): array
     {
         $district = $this->districts[$seq % $this->districts->count()];
-        $villages = $this->villagesByDistrict->get($district->id, collect());
+        /** @var Collection<int, Village> $villages */
+        $villages = $this->villagesByDistrict[$district->id] ?? collect();
         /** @var Village|null $village */
         $village = $villages->isNotEmpty() ? $villages[intdiv($seq, $this->districts->count()) % $villages->count()] : null;
 
-        $baseLat = (float) ($village?->latitude ?? $district->latitude);
-        $baseLng = (float) ($village?->longitude ?? $district->longitude);
+        $baseLat = (float) ($village->latitude ?? $district->latitude);
+        $baseLng = (float) ($village->longitude ?? $district->longitude);
         $jitter = static fn (): float => (mt_rand(-80, 80)) / 10000.0;
 
         return [
@@ -907,7 +905,7 @@ final class UjiDummyCommand extends Command
             $date = Carbon::create(2026, 11, 5 + $i * 5);
             $payload = $this->basePayload('pest', $s, $loc, 'padi', $slsId, $date) + [
                 'pest_detail' => [
-                    'opt_id' => $this->werengOpt?->id ?? $this->opts[0]->id,
+                    'opt_id' => $this->werengOpt->id ?? $this->opts[0]->id,
                     'crop_type' => 'padi',
                     'crop_age_days' => 45,
                     'crop_phase' => 'generatif',
@@ -949,7 +947,6 @@ final class UjiDummyCommand extends Command
         if ($id !== null) {
             $this->verifyReport('verifikator', $id, 'Koordinat diverifikasi (mismatch).');
         }
-        $this->coordMismatchUuid = $uuid;
     }
 
     private function scenarioSegmentMismatch(): void
@@ -989,7 +986,7 @@ final class UjiDummyCommand extends Command
         // >= 4 laporan wereng Berat berdekatan (< 1 km) dalam 7 hari.
         $seq = ++$this->uuidSeq;
         $loc = $this->location($seq);
-        $optId = $this->werengOpt?->id ?? $this->opts[0]->id;
+        $optId = $this->werengOpt->id ?? $this->opts[0]->id;
         $baseLat = $loc['latitude'];
         $baseLng = $loc['longitude'];
 
