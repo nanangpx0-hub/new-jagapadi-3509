@@ -642,7 +642,7 @@ class ReportService
      */
     public function verifyReport(Report $report, User $actor, ?string $notes = null): Report
     {
-        if ($report->status !== 'Submitted') {
+        if ($report->status !== Report::STATUS_SUBMITTED) {
             throw ValidationException::withMessages([
                 'status' => ["Hanya laporan berstatus 'Submitted' yang dapat diverifikasi."],
             ]);
@@ -650,7 +650,7 @@ class ReportService
 
         return DB::transaction(function () use ($report, $actor, $notes): Report {
             $report->update([
-                'status' => 'Diverifikasi',
+                'status' => Report::STATUS_VERIFIED,
                 'verified_by' => $actor->id,
                 'verified_at' => now(),
                 'verification_notes' => $notes,
@@ -658,8 +658,8 @@ class ReportService
 
             ReportStatusHistory::create([
                 'report_id' => $report->id,
-                'from_status' => 'Submitted',
-                'to_status' => 'Diverifikasi',
+                'from_status' => Report::STATUS_SUBMITTED,
+                'to_status' => Report::STATUS_VERIFIED,
                 'actor_id' => $actor->id,
                 'notes' => $notes ?? 'Laporan terverifikasi valid.',
             ]);
@@ -850,19 +850,19 @@ class ReportService
      */
     public function archiveReport(Report $report, User $actor): Report
     {
-        if ($report->status !== 'Diverifikasi') {
+        if ($report->status !== Report::STATUS_VERIFIED) {
             throw ValidationException::withMessages([
                 'status' => ["Hanya laporan berstatus 'Diverifikasi' yang dapat diarsipkan."],
             ]);
         }
 
         return DB::transaction(function () use ($report, $actor): Report {
-            $report->update(['status' => 'Diarsipkan']);
+            $report->update(['status' => Report::STATUS_ARCHIVED]);
 
             ReportStatusHistory::create([
                 'report_id' => $report->id,
-                'from_status' => 'Diverifikasi',
-                'to_status' => 'Diarsipkan',
+                'from_status' => Report::STATUS_VERIFIED,
+                'to_status' => Report::STATUS_ARCHIVED,
                 'actor_id' => $actor->id,
                 'notes' => 'Laporan diarsipkan.',
             ]);
@@ -884,7 +884,7 @@ class ReportService
             ]);
         }
 
-        if ($report->status !== 'Diverifikasi') {
+        if ($report->status !== Report::STATUS_VERIFIED) {
             throw ValidationException::withMessages([
                 'report' => ['Tindak lanjut Gerdal hanya untuk laporan berstatus Diverifikasi.'],
             ]);

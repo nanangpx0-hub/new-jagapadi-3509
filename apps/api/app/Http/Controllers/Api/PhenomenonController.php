@@ -701,7 +701,7 @@ final class PhenomenonController extends Controller
             'district_code' => $district->code,
             'district_name' => $district->name,
             'total_reports' => $reports->count(),
-            'verified_reports' => $reports->where('status', 'Diverifikasi')->count(),
+            'verified_reports' => $reports->whereIn('status', Report::AGGREGATABLE_STATUSES)->count(),
             'pest_count' => $pests->count(),
             'irrigation_count' => $reports->where('report_type', 'irrigation')->count(),
             'fertilizer_count' => $reports->where('report_type', 'fertilizer')->count(),

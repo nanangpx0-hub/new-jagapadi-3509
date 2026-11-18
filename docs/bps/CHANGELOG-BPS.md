@@ -8,6 +8,44 @@ Format entri mengikuti instruksi perintah: Status, Masalah yang diselesaikan,
 Perubahan (Backend/Database/Frontend/Konfigurasi), API, Test, Cara verifikasi
 manual, Catatan/Keterbatasan.
 
+## Tahap 3 — Rekomendasi BPS Jember (`PROMPT-REKOMENDASI-BPS-JEMBER-TAHAP-3.md`)
+
+| ID | Tugas | Status | Commit |
+|---|---|---|---|
+| J-1 | Laporan diarsipkan tetap terhitung dalam agregat | DONE | (entri berikut) |
+| J-2 | Tanggal kejadian sebagai periode referensi | TODO | — |
+| J-3 | Penutupan periode & snapshot rekap | TODO | — |
+| J-4 | Larang verifikasi laporan sendiri | TODO | — |
+| J-5 | UI impor data referensi & riwayat | TODO | — |
+| J-6 | Struktur lengkap PDRB kategori A | TODO | — |
+| J-7 | Monitoring kelengkapan & ketepatan waktu | TODO | — |
+| J-8 | Produksi, harga, & kekuatan bukti PDRB | TODO | — |
+| J-9 | Kalender musim tanam & crosswalk Kemendagri | TODO | — |
+| J-10 | Index komposit & query rentang tanggal | TODO | — |
+
+---
+
+## [J-1] Laporan diarsipkan tetap terhitung dalam agregat fenomena — 2026-11-18
+
+**Status:** DONE
+**Masalah:** `PhenomenonFilter::statuses()` hanya `Diverifikasi`; pengarsipan membuat angka periode lampau
+berubah mundur. String `'Diverifikasi'` juga tersebar di 8 file.
+**Perubahan:**
+- Backend: `App\Models\Report` — konstanta status + `AGGREGATABLE_STATUSES`; `PhenomenonFilter`,
+  `KsaCrossCheckService`, `PdrbPhenomenonService`, `AnalyticsController`, `PestClusterController`,
+  `PhenomenonController` memakai konstanta/daftar agregat; `ReportService` (verify/archive/followup)
+  memakai konstanta status siklus hidup.
+- Database: tidak ada. Frontend: tidak ada. Konfigurasi: tidak ada.
+**API:** tidak ada field baru; `summary`, CSV, XLSX, PDRB, cluster OPT, akurasi & beban mitra kini
+memasukkan laporan `Diarsipkan`.
+**Test:** `tests/Feature/ArchivedReportAggregationTest.php` (2 test: angka sebelum/sesudah arsip identik
+di summary/CSV/XLSX/PDRB; konstanta) — **lulus**. Total backend **148 lulus, 0 gagal (741 assertions)**;
+lint & analyse lulus.
+**Cara verifikasi manual:** arsipkan laporan terverifikasi → angka rekap tidak berubah.
+**Catatan:** Status `Diarsipkan` dibedakan dari `Draf`/`Ditolak` yang memang tidak ikut agregat.
+
+---
+
 ## Perbaikan Pasca-Review (`REVIEW-IMPLEMENTASI-2026-11-18.md`)
 
 | ID | Judul | Status | Commit |

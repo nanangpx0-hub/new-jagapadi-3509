@@ -94,7 +94,7 @@ final class PdrbPhenomenonService
         $endMonth = $quarter * 3;
 
         $reports = Report::with(['harvestDetail', 'pestDetail', 'weatherDetail'])
-            ->where('status', 'Diverifikasi')
+            ->whereIn('status', Report::AGGREGATABLE_STATUSES)
             ->whereYear('report_date', $year)
             ->whereBetween('report_date', [
                 sprintf('%04d-%02d-01', $year, $startMonth),

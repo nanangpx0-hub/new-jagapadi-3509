@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Support;
 
+use App\Models\Report;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Validator;
@@ -120,7 +121,12 @@ final class PhenomenonFilter
     /** @return list<string> Status laporan yang diikutsertakan. */
     public function statuses(): array
     {
-        return $this->onlyVerified ? ['Diverifikasi'] : ['Diverifikasi', 'Submitted'];
+        $statuses = Report::AGGREGATABLE_STATUSES;
+        if (! $this->onlyVerified) {
+            $statuses[] = Report::STATUS_SUBMITTED;
+        }
+
+        return $statuses;
     }
 
     /** Label status data untuk ditampilkan pada respons & UI (P0-3). */

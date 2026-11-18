@@ -49,7 +49,11 @@ final class KsaCrossCheckService
             $harvestKsa = (float) $ksa['harvest'];
             $districtReports = $byDistrict->get($district->id, collect());
             $verified = $districtReports->filter(
-                static fn (Report $report): bool => $report->status === 'Diverifikasi'
+                static fn (Report $report): bool => in_array(
+                    (string) $report->status,
+                    Report::AGGREGATABLE_STATUSES,
+                    true
+                )
             );
 
             // FIX-5: luas terdampak/panen dihitung dari data yang sudah deduplikasi.

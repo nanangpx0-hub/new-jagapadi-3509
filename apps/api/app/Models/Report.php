@@ -31,6 +31,19 @@ class Report extends Model
 {
     use HasFactory, SoftDeletes;
 
+    public const STATUS_DRAFT = 'Draf';
+
+    public const STATUS_SUBMITTED = 'Submitted';
+
+    public const STATUS_VERIFIED = 'Diverifikasi';
+
+    public const STATUS_REJECTED = 'Ditolak';
+
+    public const STATUS_ARCHIVED = 'Diarsipkan';
+
+    /** Status yang tetap dihitung dalam agregat (arsip = pernah terverifikasi). */
+    public const AGGREGATABLE_STATUSES = [self::STATUS_VERIFIED, self::STATUS_ARCHIVED];
+
     protected $hidden = ['geom'];
 
     protected $fillable = [

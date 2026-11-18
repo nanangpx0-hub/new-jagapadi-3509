@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Http\Controllers\Api;
 
 use App\Http\Controllers\Controller;
+use App\Models\Report;
 use App\Models\User;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
@@ -33,8 +34,12 @@ final class PestClusterController extends Controller
         $days = (int) ($validated['days'] ?? 7);
         $optId = isset($validated['opt_id']) ? (int) $validated['opt_id'] : null;
         $userId = $user->hasRole('petugas') ? $user->id : null;
+        $clusterStatuses = "'".implode("', '", array_merge(
+            Report::AGGREGATABLE_STATUSES,
+            [Report::STATUS_SUBMITTED]
+        ))."'";
 
-        $rows = DB::select(<<<'SQL'
+        $rows = DB::select(<<<SQL
             WITH clustered AS (
                 SELECT
                     r.id,
@@ -46,7 +51,7 @@ final class PestClusterController extends Controller
                 FROM reports r
                 JOIN report_pest_details pd ON pd.report_id = r.id
                 WHERE r.report_type = 'pest'
-                  AND r.status IN ('Submitted', 'Diverifikasi')
+                  AND r.status IN ({$clusterStatuses})
                   AND pd.intensity_level IN ('Sedang', 'Berat', 'Puso')
                   AND r.geom IS NOT NULL
                   AND r.deleted_at IS NULL

@@ -26,9 +26,11 @@ final class AnalyticsController extends Controller
         $allReports = Report::whereIn('user_id', $mitras->pluck('id'))
             ->get(['id', 'user_id', 'status', 'report_date'])
             ->groupBy('user_id');
-        $verifiedIds = $allReports->flatten(1)->where('status', 'Diverifikasi')->pluck('id');
+        $verifiedIds = $allReports->flatten(1)
+            ->whereIn('status', Report::AGGREGATABLE_STATUSES)
+            ->pluck('id');
         $histories = ReportStatusHistory::whereIn('report_id', $verifiedIds)
-            ->whereIn('to_status', ['Submitted', 'Diverifikasi'])
+            ->whereIn('to_status', [Report::STATUS_SUBMITTED, Report::STATUS_VERIFIED])
             ->orderBy('created_at')
             ->get(['report_id', 'to_status', 'created_at'])
             ->groupBy('report_id');
@@ -49,10 +51,10 @@ final class AnalyticsController extends Controller
             $ditolak = $reports->where('status', 'Ditolak')->count();
             /** @var list<float> $durasi */
             $durasi = [];
-            foreach ($reports->where('status', 'Diverifikasi') as $report) {
+            foreach ($reports->whereIn('status', Report::AGGREGATABLE_STATUSES) as $report) {
                 $riwayat = $histories->get($report->id, collect());
-                $submitted = $riwayat->firstWhere('to_status', 'Submitted');
-                $verified = $riwayat->firstWhere('to_status', 'Diverifikasi');
+                $submitted = $riwayat->firstWhere('to_status', Report::STATUS_SUBMITTED);
+                $verified = $riwayat->firstWhere('to_status', Report::STATUS_VERIFIED);
                 if ($submitted !== null && $verified !== null && $verified->created_at !== null && $submitted->created_at !== null) {
                     $durasi[] = abs(Carbon::parse((string) $verified->created_at)
                         ->diffInHours(Carbon::parse((string) $submitted->created_at)));
