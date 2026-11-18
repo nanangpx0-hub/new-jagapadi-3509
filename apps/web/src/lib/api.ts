@@ -427,6 +427,10 @@ export interface ListReportsParams {
   quarter?: number;
   commodity?: string;
   statistical_impact?: string;
+  /** Hanya laporan yang punya titik GPS (peta sebaran). */
+  has_coordinates?: boolean;
+  /** Tingkat keparahan laporan hama (Ringan/Sedang/Berat/Puso). */
+  intensity_level?: string;
 }
 
 export async function getReportMetrics(params: { report_type?: string; district_id?: number; subround?: number; quarter?: number } = {}): Promise<{
@@ -502,6 +506,8 @@ export async function listReports(params: ListReportsParams = {}): Promise<Pagin
   if (params.quarter) query.set('quarter', String(params.quarter));
   if (params.commodity) query.set('commodity', params.commodity);
   if (params.statistical_impact) query.set('statistical_impact', params.statistical_impact);
+  if (params.has_coordinates) query.set('has_coordinates', '1');
+  if (params.intensity_level) query.set('intensity_level', params.intensity_level);
   const qs = query.toString();
   const res = await apiFetch<Paginated<Record<string, unknown>>>(`/api/reports${qs ? `?${qs}` : ''}`);
   return { ...res, data: (res.data ?? []).map(normalizeReport) };

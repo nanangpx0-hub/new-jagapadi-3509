@@ -12,6 +12,9 @@ const COMMODITY_OPTIONS = [
 ] as const;
 type CommodityFilter = 'all' | (typeof COMMODITY_OPTIONS)[number];
 
+/** 15 laporan per halaman API → maksimal 45 titik dimuat. */
+const MAP_MAX_PAGES = 3;
+
 export function MapPage() {
   const [reportType, setReportType] = useState<ReportType | 'all'>('all');
   const [subround, setSubround] = useState('');
@@ -25,15 +28,30 @@ export function MapPage() {
 
   const districtsQuery = useQuery({ queryKey: ['districts'], queryFn: listDistricts });
   const reportsQuery = useQuery({
-    queryKey: ['reports-map', reportType, subround, quarter],
+    // Filter jenis, kecamatan, periode, dan keparahan dikirim ke server dengan
+    // has_coordinates=1, sehingga 45 laporan yang dimuat semuanya bisa dipetakan
+    // dan sudah sesuai filter (bukan disaring dari 45 laporan terbaru saja).
+    queryKey: ['reports-map', reportType, subround, quarter, districtId, severity],
     queryFn: async () => {
-      const pages = await Promise.all([1, 2, 3].map((p) => listReports({
-        page: p,
+      const params = {
+        has_coordinates: true,
         report_type: reportType === 'all' ? undefined : reportType,
+        district_id: districtId === 'all' ? undefined : districtId,
         subround: subround ? Number(subround) : undefined,
         quarter: quarter ? Number(quarter) : undefined,
-      })));
-      return pages.flatMap((p) => p.data);
+        intensity_level: severity === 'all' ? undefined : severity,
+      };
+      const first = await listReports({ ...params, page: 1 });
+      const lastPage = Math.min(first.meta.last_page ?? 1, MAP_MAX_PAGES);
+      const rest = lastPage > 1
+        ? await Promise.all(
+            Array.from({ length: lastPage - 1 }, (_, i) => listReports({ ...params, page: i + 2 })),
+          )
+        : [];
+      return {
+        reports: [first, ...rest].flatMap((p) => p.data),
+        total: first.meta.total ?? first.data.length,
+      };
     },
     staleTime: 60_000,
   });
@@ -52,10 +70,12 @@ export function MapPage() {
     staleTime: 5 * 60_000,
   });
 
-  const reports = reportsQuery.data ?? [];
+  const reports = useMemo(() => reportsQuery.data?.reports ?? [], [reportsQuery.data]);
+  const serverTotal = reportsQuery.data?.total ?? 0;
 
   const filtered = useMemo(() => {
     return reports.filter((report) => {
+      if (report.latitude == null || report.longitude == null) return false;
       if (districtId !== 'all' && report.district_id !== districtId) return false;
       if (reportType !== 'all' && report.report_type !== reportType) return false;
       if (subround && report.subround !== Number(subround)) return false;
@@ -79,7 +99,8 @@ export function MapPage() {
         <div>
           <h1 className="font-display text-2xl font-bold tracking-tight text-tinta">Peta Sebaran GIS</h1>
           <p className="mt-0.5 text-xs text-tinta2">
-            {filtered.length} laporan dengan koordinat GPS · Kabupaten Jember
+            {filtered.length} laporan dengan koordinat GPS
+            {serverTotal > reports.length ? ` (dari ${serverTotal} yang sesuai filter)` : ''} · Kabupaten Jember
           </p>
         </div>
       </div>
@@ -241,9 +262,10 @@ export function MapPage() {
             </p>
           )}
           <div className="flex flex-wrap items-center justify-between gap-3 rounded-md border border-garis bg-panel px-4 py-3">
-            <MapLegend types={legendTypes.length ? legendTypes : ['pest', 'irrigation']} showSls={showSls} />
+            <MapLegend types={legendTypes} showSls={showSls} />
             <p className="text-[11px] text-tinta3">
-              Klik marker untuk detail laporan. Menampilkan hingga 45 laporan terbaru.
+              Klik marker untuk detail laporan. Menampilkan hingga {MAP_MAX_PAGES * 15} laporan terbaru ber-GPS
+              yang sesuai filter.
             </p>
           </div>
         </>

@@ -43,7 +43,7 @@ export function ThemeToggle({ className = '' }: { className?: string }) {
         className="inline-flex min-h-11 items-center gap-2 rounded-md border border-garis bg-panel px-3 text-xs font-bold text-tinta2 transition-colors hover:text-tinta"
       >
         <ActiveIcon size={16} aria-hidden="true" />
-        <span className="hidden sm:inline">{active.label}</span>
+        <span className="hidden whitespace-nowrap xl:inline">{active.label}</span>
         <ChevronDown size={14} className={`transition-transform ${open ? 'rotate-180' : ''}`} aria-hidden="true" />
       </button>
       {open && (

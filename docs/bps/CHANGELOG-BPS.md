@@ -562,6 +562,40 @@ untuk data lama. Backend masih menerima `report_type=harvest` dari klien lain / 
 
 ---
 
+## [UI-3] Perbaikan peta sebaran di Beranda & `/peta` — 2026-11-18
+
+**Status:** DONE
+**Masalah yang diselesaikan:** hasil analisis halaman `/` dan `/peta`:
+1. Teks "N laporan dengan koordinat GPS" menghitung semua laporan, termasuk yang tanpa lintang/bujur,
+   sehingga peta kosong tanpa penjelasan; legenda menampilkan jenis yang tidak punya titik.
+2. Filter peta (kecamatan, keparahan, dst.) disaring di browser dari 45 laporan terbaru saja.
+3. Header melebar keluar layar pada lebar 1024 px (scroll horizontal, nama pengguna terpotong).
+**Perubahan:**
+- Backend: `ReportController::index()` — filter baru `has_coordinates=1` (lintang & bujur tidak null)
+  dan `intensity_level` (tingkat keparahan laporan hama).
+- Frontend:
+  - `lib/api.ts` — `ListReportsParams.has_coordinates` & `intensity_level`.
+  - `pages/MapPage.tsx` — jenis, kecamatan, subround, triwulan, dan keparahan dikirim ke server bersama
+    `has_coordinates=1`; halaman dimuat sesuai `last_page` (maks. 3 → 45 titik); subjudul menghitung titik
+    ber-GPS dan menyebut total di server bila lebih dari yang dimuat; legenda hanya jenis yang ada titiknya;
+    pesan kosong "Tidak ada laporan dengan koordinat" kini muncul. Filter komoditas tetap di browser
+    (agar laporan lama tanpa `commodity` top-level tetap cocok lewat `crop_type`/komoditas panen).
+  - `pages/HomePage.tsx` — widget peta hanya memakai laporan ber-GPS; teks dan legenda mengikuti titik itu.
+  - `components/AppShell.tsx`, `components/ThemeToggle.tsx` — breadcrumb `truncate`/nowrap, kotak cari
+    `w-36` (xl: `w-56`), label tema hanya tampil mulai `xl`.
+- Database, Konfigurasi: tidak ada.
+**API:** `GET /api/reports` menerima `has_coordinates` (boolean) dan `intensity_level` (string). Tanpa
+parameter itu perilaku tidak berubah.
+**Test:** `tests/Feature/ReportMapFilterTest.php` (1 test, 11 assertion) — **lulus**; pint & phpstan lulus;
+`npx tsc --noEmit`, `npm run lint`, `npx vitest run` (**9 lulus**), `npm run build` sukses.
+**Cara verifikasi manual:** buka `/peta` dengan akun yang laporannya belum ber-GPS → subjudul "0 laporan
+dengan koordinat GPS" dan pesan kosong; lebar 1024 px tidak ada scroll horizontal (sudah dicek 2026-11-18).
+**Catatan/Keterbatasan:** belum diuji di browser dengan laporan ber-GPS (akun uji tidak punya); render
+marker sendiri tidak diubah. Error 500 sesekali pada `/api/auth/me` (APP_KEY tidak terbaca saat request
+paralel di Apache Windows) belum ditangani — kandidat solusi `php artisan config:cache`.
+
+---
+
 ## [BPS-000] Baseline dan Kerangka Dokumentasi — 2026-11-18
 
 **Status:** DONE

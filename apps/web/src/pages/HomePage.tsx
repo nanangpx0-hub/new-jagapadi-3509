@@ -86,7 +86,9 @@ export function HomePage() {
     queryFn: () => listReports({ status: 'Ditolak', page: 1 }),
   });
 
-  const mapReports = recent.data?.data ?? [];
+  // Hanya laporan ber-GPS yang bisa jadi titik; hitungan & legenda mengikuti titik ini.
+  const mapReports = (recent.data?.data ?? []).filter((r) => r.latitude != null && r.longitude != null);
+  const mapTypes = Array.from(new Set(mapReports.map((r) => r.report_type)));
   const latest = recent.data?.data.slice(0, 6) ?? [];
   const reviewQueue = submitted.data?.data.slice(0, 5) ?? [];
 
@@ -158,9 +160,11 @@ export function HomePage() {
             <>
               <MapView reports={mapReports} />
               <div className="mt-3 flex flex-wrap items-center justify-between gap-3">
-                <MapLegend types={['pest', 'irrigation']} />
+                <MapLegend types={mapTypes} />
                 <p className="text-[11px] text-tinta3">
-                  Menampilkan {mapReports.length} laporan terbaru ·{' '}
+                  {mapReports.length > 0
+                    ? `Menampilkan ${mapReports.length} laporan terbaru ber-GPS · `
+                    : 'Belum ada laporan terbaru dengan koordinat GPS · '}
                   <Link to="/reports" className="font-semibold text-cta underline underline-offset-2">
                     Lihat semua
                   </Link>

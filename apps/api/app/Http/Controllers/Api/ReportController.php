@@ -86,6 +86,16 @@ final class ReportController extends Controller
             $query->whereJsonLength('quality_flags', '>', 0);
         }
 
+        // Peta sebaran: hanya laporan yang punya titik GPS.
+        if ($request->boolean('has_coordinates')) {
+            $query->whereNotNull('latitude')->whereNotNull('longitude');
+        }
+
+        if ($request->filled('intensity_level')) {
+            $intensity = (string) $request->query('intensity_level');
+            $query->whereHas('pestDetail', fn (Builder $q) => $q->where('intensity_level', $intensity));
+        }
+
         $this->applyPeriodFilters($query, $request);
 
         $reports = $query->paginate(15);

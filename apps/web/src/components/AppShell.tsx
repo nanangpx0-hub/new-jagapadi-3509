@@ -483,11 +483,11 @@ function ShellInner() {
               </button>
 
               {/* Breadcrumb */}
-              <nav aria-label="Breadcrumb" className="hidden items-center gap-1.5 text-sm sm:flex">
+              <nav aria-label="Breadcrumb" className="hidden min-w-0 items-center gap-1.5 whitespace-nowrap text-sm sm:flex">
                 {crumbLabels.map((label, index) => (
-                  <span key={index} className="inline-flex items-center gap-1.5">
+                  <span key={index} className="inline-flex min-w-0 items-center gap-1.5">
                     {index > 0 && <span className="text-tinta3">/</span>}
-                    <span className={index === crumbLabels.length - 1 ? 'font-semibold text-tinta' : 'text-tinta2'}>
+                    <span className={index === crumbLabels.length - 1 ? 'truncate font-semibold text-tinta' : 'text-tinta2'}>
                       {label}
                     </span>
                   </span>
@@ -513,7 +513,7 @@ function ShellInner() {
                     }}
                     placeholder="Cari menu / halaman…"
                     aria-label="Cari menu"
-                    className="w-56 bg-transparent text-sm text-tinta outline-none placeholder:text-tinta3"
+                    className="w-36 bg-transparent text-sm text-tinta outline-none placeholder:text-tinta3 xl:w-56"
                   />
                 </div>
                 {searchOpen && filteredPages.length > 0 && (
