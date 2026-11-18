@@ -228,3 +228,76 @@ konkuren di working tree (mis. geometri batas SLS/PostGIS, `BusinessScenarioSeed
 dan beberapa dokumen analisis tambahan). Perubahan tersebut **tidak dimasukkan** ke dalam
 commit rekomendasi BPS ini. Seluruh commit di atas hanya memuat file yang disentuh oleh
 tugas P0-1 … P3-5.
+
+---
+
+## 9. Tahap 3 — Rekomendasi BPS Jember (J-1…J-10)
+
+**Sumber:** `docs/prompts/PROMPT-REKOMENDASI-BPS-JEMBER-TAHAP-3.md`
+**Status:** **10/10 DONE, 0 BLOCKED**
+
+### 9.1 Tabel Status & Commit
+
+| ID | Tugas | Status | Commit | File utama |
+|---|---|---|---|---|
+| J-1 | Laporan diarsipkan tetap terhitung | DONE | `8717138` | `Report`, `PhenomenonFilter`, `KsaCrossCheckService`, `PdrbPhenomenonService` |
+| J-2 | Tanggal kejadian sebagai periode referensi | DONE | `6742918` | `Report::referenceDateSql()`, `applyReferencePeriod()`, `ReportForm` |
+| J-3 | Penutupan periode & snapshot | DONE | `993f421` | `PeriodClosure`, `PeriodController`, `PhenomenaPage` |
+| J-4 | Larang verifikasi laporan sendiri | DONE | `1eb7105` | `ReportService::assertNotSelfVerification()` |
+| J-5 | UI impor referensi & riwayat | DONE | `ebd6915` | `ReferenceImportPage`, `ReferenceImportHistory` |
+| J-6 | Struktur PDRB A.1.a–A.3 | DONE | `3c5f6d6` | `config/bps.php`, `PdrbPhenomenonService`, `CommoditySeeder` |
+| J-7 | Monitoring lapangan | DONE | `05e0405` | `AnalyticsController::monitoring()` |
+| J-8 | Produksi, harga, kekuatan bukti PDRB | DONE | `8d30925` | `ProducerPriceService`, `PdrbPhenomenonService` |
+| J-9 | Musim tanam & crosswalk Kemendagri | DONE | `def7551` | `PhenomenonFilter`, `BpsImportKemendagriCodes` |
+| J-10 | Index komposit & query rentang tanggal | DONE | `5111d6f`, `48689a2` | `add_aggregate_indexes`, `ReportController::applyPeriodFilters()` |
+
+### 9.2 Endpoint Baru / Berubah
+
+| Endpoint | Fungsi |
+|---|---|
+| `GET /api/v1/periods` | Daftar penutupan periode |
+| `POST /api/v1/periods/close` | Tutup periode + simpan snapshot & hash |
+| `POST /api/v1/periods/{closure}/reopen` | Buka kembali (note ≥ 10 karakter) |
+| `GET /api/v1/reference/imports` | Riwayat impor referensi |
+| `GET /api/v1/analytics/monitoring` | Monitoring 31 kecamatan & ringkasan |
+| `GET /api/v1/phenomena/pdrb` | Field baru: A.1.a–A.3, produksi, harga, bukti, narasi |
+| `POST/PUT /api/reports` | Menerima `event_date` |
+| `POST /api/v1/reference/{ksa,lbs,bps-releases}/import` | `?force=1` untuk timpa duplikat hash |
+
+### 9.3 Migrasi Baru & Deploy
+
+```bash
+cd apps/api
+php artisan migrate --force
+php artisan db:seed --class=RolePermissionSeeder --force   # permission periods.close
+php artisan db:seed --class=CommoditySeeder --force        # 20 komoditas + subkategori PDRB
+php artisan bps:import-kemendagri-codes <csv>              # opsional, crosswalk wilayah
+php artisan queue:work                                     # untuk WebAPI BPS & job terkait
+```
+
+Urutan migrasi tahap 3:
+`add_event_date_to_reports_table` → `create_period_closures_table` → `create_reference_imports_table`
+→ `add_pdrb_subkategori_to_commodities_table` → `add_kemendagri_codes_to_wilayah_tables`
+→ `add_aggregate_indexes`.
+
+### 9.4 Hasil Verifikasi Akhir
+
+| Perintah | Hasil |
+|---|---|
+| `composer lint` | lulus |
+| `composer analyse` | 0 error (67 file) |
+| `composer test` | **177 lulus, 0 gagal (921 assertions)** (baseline 146 test) |
+| `npm run sync-types` | lulus |
+| `npm run typecheck` | 0 error |
+| `npm run lint` | 0 warning |
+| `npm run test` | **9/9 lulus** (baseline 3 test) |
+| `npm run build` | lulus |
+
+### 9.5 Menunggu Konfirmasi BPS 3509 (Baru di Tahap 3)
+
+- `bps.period.max_event_lag_days` (45), `bps.quality.allow_self_verification` (false).
+- `bps.pdrb.subkategori` & `bps.calendar.musim_tanam` (MT I Okt–Mar).
+- `bps.pdrb.evidence_thresholds` (kuat/sedang), `bps.monitoring.backlog_days` (7).
+- Daftar komoditas baru (kopi, kakao, karet, kelapa, cabai rawit/besar, bawang merah, jeruk, buah naga, pisang)
+  dan `bps_kbli` masih kosong.
+- Format kode Kemendagri (`35.09.xx`) untuk crosswalk wilayah.
