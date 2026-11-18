@@ -341,6 +341,8 @@ final class ReportController extends Controller
                 'nullable', 'string', 'max:30',
                 'in:GKP,GKG,pipilan_kering,tongkol_basah,segar,lainnya',
             ],
+            'harvest_detail.price_quality' => ['nullable', 'string', 'max:30', 'in:GKP,GKG,lainnya'],
+            'harvest_detail.buyer_type' => ['nullable', 'string', 'max:30', 'in:tengkulak,penggilingan,Bulog,lainnya'],
             'harvest_detail.measurement_method' => [
                 Rule::requiredIf(fn (): bool => $harvestReq() && $this->isPadiHarvest($request)),
                 'nullable', 'string', 'max:30',
@@ -471,6 +473,8 @@ final class ReportController extends Controller
             'harvest_detail.volume_unit' => ['sometimes', 'nullable', 'string', 'max:20'],
             'harvest_detail.farmer_price_per_kg' => ['nullable', 'numeric', 'min:0'],
             'harvest_detail.yield_type' => ['sometimes', 'nullable', 'string', 'max:30', 'in:GKP,GKG,pipilan_kering,tongkol_basah,segar,lainnya'],
+            'harvest_detail.price_quality' => ['sometimes', 'nullable', 'string', 'max:30', 'in:GKP,GKG,lainnya'],
+            'harvest_detail.buyer_type' => ['sometimes', 'nullable', 'string', 'max:30', 'in:tengkulak,penggilingan,Bulog,lainnya'],
             'harvest_detail.measurement_method' => ['sometimes', 'nullable', 'string', 'max:30', 'in:ubinan_2_5x2_5,timbang,taksiran_petani'],
             'harvest_detail.plot_weight_kg' => ['sometimes', 'nullable', 'numeric', 'min:0', 'max:999999.99'],
             'harvest_detail.plot_size_m2' => ['sometimes', 'nullable', 'numeric', 'min:0.01', 'max:100000'],

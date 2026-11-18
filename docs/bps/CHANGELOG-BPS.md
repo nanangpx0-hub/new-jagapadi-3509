@@ -275,3 +275,19 @@ kerangka dokumentasi dan pusat konfigurasi metodologi BPS (sesuai ATURAN WAJIB #
 **Catatan/Keterbatasan:** `phpspreadsheet` dipilih karena murni PHP (tanpa ekstensi PHP tambahan) dan lazim dipakai Laravel; `maatwebsite/excel` tidak dipilih karena menambah lapisan abstraksi yang tidak diperlukan untuk ekspor sekali jalan. hash `MITRA-` masih bisa ditautkan kembali jika `user_id` diketahui — untuk anonimisasi kuat diperlukan salt rahasia (P3-2).
 
 ---
+
+## [P2-4] Dukungan Harga Produsen Gabah & NTP — 2026-11-18
+
+**Status:** DONE
+**Masalah yang diselesaikan:** Rekomendasi P2-4 — Survei Harga Produsen gabah belum didukung (kualitas GKP/GKG dan pembeli tidak tercatat), sehingga harga petani tidak bisa dibandingkan dengan HPP.
+**Perubahan:**
+- Backend: migrasi + model `ReportHarvestDetail` field `price_quality` & `buyer_type`; validasi store/update di `ReportController`; `ReportService` menyimpan keduanya; `PhenomenonController::producerPrices()` menghitung harga tertimbang volume per kualitas (fallback ke `yield_type` untuk data lama) dan selisih terhadap HPP.
+- Database: migrasi baru `2026_11_18_114030_add_price_quality_and_buyer_to_harvest_details.php`.
+- Frontend: `PhenomenaPage.tsx` panel "Harga Produsen Gabah — Perbandingan HPP"; tipe `harga_produsen`.
+- Konfigurasi: `hpp.gabah_gkp` = 4600 & `hpp.gabah_gkg` = 5300 (default sementara; KONFIRMASI BPS).
+**API:** `POST/PUT /api/reports` menerima `harvest_detail.price_quality` (`GKP`,`GKG`,`lainnya`) & `harvest_detail.buyer_type` (`tengkulak`,`penggilingan`,`Bulog`,`lainnya`); `GET /api/phenomena/summary` field baru `data.harga_produsen = {hpp_gabah_gkp,hpp_gabah_gkg,per_kualitas:[...]}`.
+**Test:** `tests/Feature/ProducerPriceTest.php` (2 test: harga tertimbang GKP Rp4.900 vs HPP Rp4.600 & GKG Rp6.000 vs Rp5.300; validasi pembeli & penyimpanan) — **2 lulus, 0 gagal**. Total backend **118 lulus, 0 gagal (569 assertions)**; frontend **3/3 lulus**; semua verifikasi lulus.
+**Cara verifikasi manual:** buat 2 laporan GKP (Rp4.000/1.000 kg & Rp5.000/9.000 kg) — panel Harga Produsen menampilkan Rp4.900/kg dengan selisih +6,5% terhadap HPP.
+**Catatan/Keterbatasan:** NTP penuh (indeks harga yang diterima petani vs dibayar petani) belum dihitung — hanya perbandingan harga gabah terhadap HPP. Nilai HPP wajib dikonfirmasi BPS 3509.
+
+---

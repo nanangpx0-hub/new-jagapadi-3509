@@ -25,6 +25,8 @@ class ReportHarvestDetail extends Model
         'productivity_ton_ha',
         'farmer_price_per_kg',
         'yield_type',
+        'price_quality',
+        'buyer_type',
         'measurement_method',
         'plot_weight_kg',
         'plot_size_m2',

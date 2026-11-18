@@ -313,6 +313,8 @@ class ReportService
                 'productivity_ton_ha' => $this->productivityTonHa($d),
                 'farmer_price_per_kg' => $d['farmer_price_per_kg'] ?? null,
                 'yield_type' => $d['yield_type'] ?? null,
+                'price_quality' => $d['price_quality'] ?? null,
+                'buyer_type' => $d['buyer_type'] ?? null,
                 'measurement_method' => $d['measurement_method'] ?? null,
                 'plot_weight_kg' => $d['plot_weight_kg'] ?? null,
                 'plot_size_m2' => $ubinan['plot_size_m2'],

@@ -182,6 +182,7 @@ final class PhenomenonController extends Controller
                 'raw_sum_ha' => $areaTotals['raw_sum'],
                 'dedup_ha' => $areaTotals['dedup'],
                 'ksa_meta' => $this->ksaMeta($filter),
+                'harga_produsen' => $this->producerPrices($reports),
                 'ksa_level_note' => (string) config('bps.ksa.level_note'),
                 'narratives' => $narratives,
             ],
@@ -608,6 +609,60 @@ final class PhenomenonController extends Controller
         $row['narrative'] = $this->narrativeService->generate($row, $periodLabel, null, null, []);
 
         return $row;
+    }
+
+    /**
+     * Harga produsen gabah per kualitas, tertimbang volume, dibanding HPP (P2-4).
+     *
+     * @param  Collection<int, Report>  $reports
+     * @return array{hpp_gabah_gkp: float, hpp_gabah_gkg: float, per_kualitas: list<array<string, mixed>>}
+     */
+    private function producerPrices(Collection $reports): array
+    {
+        $hppGkp = (float) config('bps.hpp.gabah_gkp');
+        $hppGkg = (float) config('bps.hpp.gabah_gkg');
+        /** @var list<array<string, mixed>> $perKualitas */
+        $perKualitas = [];
+
+        foreach (['GKP', 'GKG', 'lainnya'] as $quality) {
+            $weighted = 0.0;
+            $volumeKg = 0.0;
+            foreach ($reports->where('report_type', 'harvest') as $report) {
+                $detail = $this->harvestDetail($report);
+                if ($detail === null || $detail->farmer_price_per_kg === null) {
+                    continue;
+                }
+                $kualitas = $detail->price_quality ?? $detail->yield_type;
+                if (! is_string($kualitas) || strtolower($kualitas) !== strtolower($quality)) {
+                    continue;
+                }
+                $volume = (float) $detail->harvest_volume;
+                $factor = match ($detail->volume_unit) {
+                    'kg' => 1.0,
+                    'kuintal' => 100.0,
+                    default => 1000.0,
+                };
+                $volumeKg += $volume * $factor;
+                $weighted += (float) $detail->farmer_price_per_kg * $volume * $factor;
+            }
+
+            $hpp = $quality === 'GKG' ? $hppGkg : $hppGkp;
+            $harga = $volumeKg > 0 ? round($weighted / $volumeKg, 2) : null;
+            $perKualitas[] = [
+                'kualitas' => $quality,
+                'harga_rata_tertimbang' => $harga,
+                'volume_kg' => round($volumeKg, 2),
+                'hpp' => $hpp,
+                'selisih' => $harga !== null ? round($harga - $hpp, 2) : null,
+                'selisih_persen' => $harga !== null && $hpp > 0 ? round(($harga - $hpp) / $hpp * 100, 2) : null,
+            ];
+        }
+
+        return [
+            'hpp_gabah_gkp' => $hppGkp,
+            'hpp_gabah_gkg' => $hppGkg,
+            'per_kualitas' => $perKualitas,
+        ];
     }
 
     /**

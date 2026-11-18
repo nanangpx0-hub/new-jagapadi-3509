@@ -2579,6 +2579,65 @@
                                                         "is_simulated"
                                                     ]
                                                 },
+                                                "harga_produsen": {
+                                                    "type": "object",
+                                                    "properties": {
+                                                        "hpp_gabah_gkp": {
+                                                            "type": "number"
+                                                        },
+                                                        "hpp_gabah_gkg": {
+                                                            "type": "number"
+                                                        },
+                                                        "per_kualitas": {
+                                                            "type": "array",
+                                                            "items": {
+                                                                "type": "object",
+                                                                "properties": {
+                                                                    "kualitas": {
+                                                                        "type": "string"
+                                                                    },
+                                                                    "harga_rata_tertimbang": {
+                                                                        "type": [
+                                                                            "number",
+                                                                            "null"
+                                                                        ]
+                                                                    },
+                                                                    "volume_kg": {
+                                                                        "type": "number"
+                                                                    },
+                                                                    "hpp": {
+                                                                        "type": "number"
+                                                                    },
+                                                                    "selisih": {
+                                                                        "type": [
+                                                                            "number",
+                                                                            "null"
+                                                                        ]
+                                                                    },
+                                                                    "selisih_persen": {
+                                                                        "type": [
+                                                                            "number",
+                                                                            "null"
+                                                                        ]
+                                                                    }
+                                                                },
+                                                                "required": [
+                                                                    "kualitas",
+                                                                    "harga_rata_tertimbang",
+                                                                    "volume_kg",
+                                                                    "hpp",
+                                                                    "selisih",
+                                                                    "selisih_persen"
+                                                                ]
+                                                            }
+                                                        }
+                                                    },
+                                                    "required": [
+                                                        "hpp_gabah_gkp",
+                                                        "hpp_gabah_gkg",
+                                                        "per_kualitas"
+                                                    ]
+                                                },
                                                 "ksa_level_note": {
                                                     "type": "string"
                                                 },
@@ -2599,6 +2658,7 @@
                                                 "raw_sum_ha",
                                                 "dedup_ha",
                                                 "ksa_meta",
+                                                "harga_produsen",
                                                 "ksa_level_note",
                                                 "narratives"
                                             ]
@@ -3681,6 +3741,33 @@
                                                 ],
                                                 "maxLength": 30
                                             },
+                                            "price_quality": {
+                                                "type": [
+                                                    "string",
+                                                    "null"
+                                                ],
+                                                "enum": [
+                                                    "GKP",
+                                                    "GKG",
+                                                    "lainnya",
+                                                    null
+                                                ],
+                                                "maxLength": 30
+                                            },
+                                            "buyer_type": {
+                                                "type": [
+                                                    "string",
+                                                    "null"
+                                                ],
+                                                "enum": [
+                                                    "tengkulak",
+                                                    "penggilingan",
+                                                    "Bulog",
+                                                    "lainnya",
+                                                    null
+                                                ],
+                                                "maxLength": 30
+                                            },
                                             "measurement_method": {
                                                 "type": [
                                                     "string",
@@ -4410,6 +4497,33 @@
                                                     "pipilan_kering",
                                                     "tongkol_basah",
                                                     "segar",
+                                                    "lainnya",
+                                                    null
+                                                ],
+                                                "maxLength": 30
+                                            },
+                                            "price_quality": {
+                                                "type": [
+                                                    "string",
+                                                    "null"
+                                                ],
+                                                "enum": [
+                                                    "GKP",
+                                                    "GKG",
+                                                    "lainnya",
+                                                    null
+                                                ],
+                                                "maxLength": 30
+                                            },
+                                            "buyer_type": {
+                                                "type": [
+                                                    "string",
+                                                    "null"
+                                                ],
+                                                "enum": [
+                                                    "tengkulak",
+                                                    "penggilingan",
+                                                    "Bulog",
                                                     "lainnya",
                                                     null
                                                 ],

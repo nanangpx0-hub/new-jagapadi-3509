@@ -828,6 +828,18 @@ export interface PhenomenonSummary {
   period_label: string;
   data_status: 'terverifikasi' | 'termasuk_belum_terverifikasi';
   ksa_level_note: string;
+  harga_produsen: {
+    hpp_gabah_gkp: number;
+    hpp_gabah_gkg: number;
+    per_kualitas: Array<{
+      kualitas: string;
+      harga_rata_tertimbang: number | null;
+      volume_kg: number;
+      hpp: number;
+      selisih: number | null;
+      selisih_persen: number | null;
+    }>;
+  };
   coverage: {
     total_districts: number;
     reporting_districts: number;

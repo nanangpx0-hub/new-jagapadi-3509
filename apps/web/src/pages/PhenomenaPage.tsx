@@ -384,6 +384,39 @@ export function PhenomenaPage() {
               </p>
             ) : null}
           </Panel>
+
+          <Panel title="Harga Produsen Gabah — Perbandingan HPP (Indikatif)" bodyClassName="p-5">
+            <p className="mb-3 text-[11px] text-tinta3">
+              Harga petani tertimbang volume panen. HPP GKP Rp{num(summary.harga_produsen.hpp_gabah_gkp, 0)}/kg ·
+              HPP GKG Rp{num(summary.harga_produsen.hpp_gabah_gkg, 0)}/kg (default sementara, perlu konfirmasi BPS).
+            </p>
+            <div className="overflow-x-auto">
+              <table className="w-full min-w-[640px] text-left text-xs">
+                <thead className="bg-panel2 text-[10px] font-bold uppercase tracking-wider text-tinta3">
+                  <tr>
+                    <th className="px-3 py-2.5">Kualitas</th>
+                    <th className="px-2 py-2.5 text-right">Harga tertimbang (Rp/kg)</th>
+                    <th className="px-2 py-2.5 text-right">Volume (kg)</th>
+                    <th className="px-2 py-2.5 text-right">HPP (Rp/kg)</th>
+                    <th className="px-2 py-2.5 text-right">Selisih</th>
+                  </tr>
+                </thead>
+                <tbody className="divide-y divide-garis">
+                  {summary.harga_produsen.per_kualitas.map((item) => (
+                    <tr key={item.kualitas} className="hover:bg-panel2/60">
+                      <td className="px-3 py-2 font-semibold">{item.kualitas}</td>
+                      <td className="px-2 py-2 text-right tabular-nums">{num(item.harga_rata_tertimbang, 0)}</td>
+                      <td className="px-2 py-2 text-right tabular-nums">{num(item.volume_kg, 0)}</td>
+                      <td className="px-2 py-2 text-right tabular-nums">{num(item.hpp, 0)}</td>
+                      <td className="px-2 py-2 text-right tabular-nums">
+                        {item.selisih_persen === null ? '—' : `${item.selisih_persen > 0 ? '+' : ''}${num(item.selisih_persen, 1)}%`}
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          </Panel>
         </>
       ) : null}
         </>

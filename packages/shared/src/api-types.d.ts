@@ -2116,6 +2116,18 @@ export interface operations {
                                 data_version: unknown;
                                 is_simulated: boolean;
                             };
+                            harga_produsen: {
+                                hpp_gabah_gkp: number;
+                                hpp_gabah_gkg: number;
+                                per_kualitas: {
+                                    kualitas: string;
+                                    harga_rata_tertimbang: number | null;
+                                    volume_kg: number;
+                                    hpp: number;
+                                    selisih: number | null;
+                                    selisih_persen: number | null;
+                                }[];
+                            };
                             ksa_level_note: string;
                             narratives: unknown[];
                         };
@@ -2505,6 +2517,10 @@ export interface operations {
                          */
                         yield_type?: "GKP" | "GKG" | "pipilan_kering" | "tongkol_basah" | "segar" | "lainnya" | null;
                         /** @enum {string|null} */
+                        price_quality?: "GKP" | "GKG" | "lainnya" | null;
+                        /** @enum {string|null} */
+                        buyer_type?: "tengkulak" | "penggilingan" | "Bulog" | "lainnya" | null;
+                        /** @enum {string|null} */
                         measurement_method?: "ubinan_2_5x2_5" | "timbang" | "taksiran_petani" | null;
                         plot_weight_kg?: number | null;
                         plot_size_m2?: number | null;
@@ -2711,6 +2727,10 @@ export interface operations {
                         farmer_price_per_kg?: number | null;
                         /** @enum {string|null} */
                         yield_type?: "GKP" | "GKG" | "pipilan_kering" | "tongkol_basah" | "segar" | "lainnya" | null;
+                        /** @enum {string|null} */
+                        price_quality?: "GKP" | "GKG" | "lainnya" | null;
+                        /** @enum {string|null} */
+                        buyer_type?: "tengkulak" | "penggilingan" | "Bulog" | "lainnya" | null;
                         /** @enum {string|null} */
                         measurement_method?: "ubinan_2_5x2_5" | "timbang" | "taksiran_petani" | null;
                         plot_weight_kg?: number | null;
