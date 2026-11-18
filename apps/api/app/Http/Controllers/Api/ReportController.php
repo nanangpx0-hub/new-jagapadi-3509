@@ -12,6 +12,7 @@ use App\Models\ReportPestFollowup;
 use App\Models\ReportPhoto;
 use App\Models\User;
 use App\Services\ImageProcessor;
+use App\Services\PrivacyService;
 use App\Services\ReportService;
 use Closure;
 use Illuminate\Database\Eloquent\Builder;
@@ -29,6 +30,7 @@ final class ReportController extends Controller
     public function __construct(
         private readonly ReportService $reportService,
         private readonly ImageProcessor $imageProcessor,
+        private readonly PrivacyService $privacyService,
     ) {}
 
     /**
@@ -85,10 +87,13 @@ final class ReportController extends Controller
         $this->applyPeriodFilters($query, $request);
 
         $reports = $query->paginate(15);
+        $items = $user->hasRole('viewer')
+            ? array_map(fn (Report $report): array => $this->privacyService->sanitizeReport($report->toArray()), $reports->items())
+            : $reports->items();
 
         return response()->json([
             'status' => 'ok',
-            'data' => $reports->items(),
+            'data' => $items,
             'meta' => [
                 'current_page' => $reports->currentPage(),
                 'last_page' => $reports->lastPage(),
@@ -217,7 +222,9 @@ final class ReportController extends Controller
 
         return response()->json([
             'status' => 'ok',
-            'data' => $report,
+            'data' => $user->hasRole('viewer')
+                ? $this->privacyService->sanitizeReport($report->toArray())
+                : $report,
         ]);
     }
 

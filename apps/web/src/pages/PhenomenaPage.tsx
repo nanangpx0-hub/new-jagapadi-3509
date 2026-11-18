@@ -23,8 +23,9 @@ const selectClass =
   'min-h-11 w-full rounded-md border border-garis bg-panel2 px-3 text-sm text-tinta focus:outline-none focus:ring-2 focus:ring-cta';
 const labelClass = 'mb-1 block text-[11px] font-semibold uppercase tracking-wider text-tinta3';
 
-function num(value: number | null | undefined, digits = 0): string {
+function num(value: number | string | null | undefined, digits = 0): string {
   if (value === null || value === undefined) return '—';
+  if (typeof value === 'string') return value; // nilai tersupresi, mis. "≤1" (P3-2)
   return value.toLocaleString('id-ID', { minimumFractionDigits: digits, maximumFractionDigits: digits });
 }
 

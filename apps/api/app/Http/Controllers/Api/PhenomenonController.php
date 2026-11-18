@@ -22,6 +22,7 @@ use App\Services\KsaCrossCheckService;
 use App\Services\PdrbPhenomenonService;
 use App\Services\PhenomenonNarrativeService;
 use App\Services\PhenomenonXlsxExportService;
+use App\Services\PrivacyService;
 use App\Support\AreaDeduplicator;
 use App\Support\PhenomenonFilter;
 use Illuminate\Database\Eloquent\Builder;
@@ -40,6 +41,7 @@ final class PhenomenonController extends Controller
         private readonly PdrbPhenomenonService $pdrbService,
         private readonly PhenomenonNarrativeService $narrativeService,
         private readonly PhenomenonXlsxExportService $xlsxExportService,
+        private readonly PrivacyService $privacyService,
     ) {}
 
     /** Template fenomena pendukung PDRB Lapangan Usaha A (P2-1). */
@@ -164,6 +166,11 @@ final class PhenomenonController extends Controller
             ),
         ];
 
+        // P3-2: ambang agregasi minimum untuk viewer/kanal publik.
+        if ($request->user()?->hasRole('viewer')) {
+            $matrix = $this->privacyService->applyAggregationThreshold($matrix);
+        }
+
         return response()->json([
             'status' => 'ok',
             'data' => [
@@ -265,6 +272,9 @@ final class PhenomenonController extends Controller
             'Panen KSA (Ha)', 'Puso KSA (Ha)', 'Produktivitas (ton/ha)', 'Harga Petani (Rp)',
         ];
         $matrix = $this->buildMatrix($filter, $reports, $periodLabel);
+        if ($user !== null && $user->hasRole('viewer')) {
+            $matrix = $this->privacyService->applyAggregationThreshold($matrix);
+        }
         $filename = 'rekap-fenomena-agregat-'.now()->format('Ymd-His').'.csv';
 
         return response()->stream(function () use ($matrix, $headers, $periodLabel, $withMetadata): void {
@@ -311,6 +321,9 @@ final class PhenomenonController extends Controller
         $user = $request->user();
         $canMicrodata = $user !== null
             && ($user->can('exports.microdata') || $user->hasRole('petugas'));
+        if ($user !== null && $user->hasRole('viewer')) {
+            $matrix = $this->privacyService->applyAggregationThreshold($matrix);
+        }
 
         $metadata = [
             ['Sumber', 'JAGAPADI v3 — laporan lapangan terverifikasi & data KSA'],

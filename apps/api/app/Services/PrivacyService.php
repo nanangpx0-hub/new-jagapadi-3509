@@ -1,0 +1,80 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Services;
+
+/**
+ * Kerahasiaan data individu (UU 16/1997 & UU 27/2022 PDP) — P3-2.
+ *
+ * Untuk peran `viewer` dan kanal publik: koordinat dibulatkan, identitas
+ * petugas/pemilik disembunyikan, dan sel agregat dengan n di bawah ambang
+ * disajikan sebagai "≤n" atau null.
+ */
+final class PrivacyService
+{
+    /** Kolom yang mengandung data pribadi / lokasi presisi. */
+    private const PII_COLUMNS = [
+        'user', 'verifiedByUser', 'user_id', 'verified_by',
+        'location_name', 'address_detail', 'notes', 'verification_notes',
+        'submitted_ip', 'client_uuid', 'photos', 'followups', 'statusHistories',
+    ];
+
+    /** @param array<string, mixed> $report */
+    public function sanitizeReport(array $report): array
+    {
+        foreach (self::PII_COLUMNS as $column) {
+            unset($report[$column]);
+        }
+        $decimals = (int) config('bps.privacy.coord_decimals');
+        foreach (['latitude', 'longitude'] as $coordinate) {
+            if (isset($report[$coordinate]) && is_numeric($report[$coordinate])) {
+                $report[$coordinate] = round((float) $report[$coordinate], $decimals);
+            }
+        }
+
+        return $report;
+    }
+
+    /**
+     * Terapkan ambang agregasi minimum pada baris matriks.
+     *
+     * @param  list<array<string, mixed>>  $matrix
+     * @return list<array<string, mixed>>
+     */
+    public function applyAggregationThreshold(array $matrix): array
+    {
+        $minimum = (int) config('bps.privacy.min_cell_count');
+        /** @var list<array<string, mixed>> $result */
+        $result = [];
+
+        foreach ($matrix as $row) {
+            $count = (int) ($row['total_reports'] ?? 0);
+            if ($count >= $minimum) {
+                $result[] = $row;
+
+                continue;
+            }
+
+            foreach (['total_reports', 'verified_reports', 'pest_count', 'irrigation_count',
+                'fertilizer_count', 'harvest_count', 'weather_count', 'equipment_count',
+                'above_etl_count'] as $field) {
+                $row[$field] = '≤'.$count;
+            }
+            foreach (['affected_pest_ha', 'impacted_weather_ha', 'harvest_area_ha',
+                'avg_productivity_ton_ha', 'avg_productivity_ku_ha_gkg', 'avg_farmer_price_rp'] as $field) {
+                $row[$field] = null;
+            }
+            $row['suppressed'] = true;
+            $result[] = $row;
+        }
+
+        return $result;
+    }
+
+    /** Inventarisasi kolom data pribadi untuk dokumentasi. @return list<string> */
+    public function piiColumns(): array
+    {
+        return self::PII_COLUMNS;
+    }
+}

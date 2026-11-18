@@ -2144,32 +2144,7 @@ export interface operations {
                                 reporting_districts: number;
                                 blank_spot_districts: unknown[];
                             };
-                            matrix: {
-                                district_id: number;
-                                district_code: string;
-                                district_name: string;
-                                total_reports: number;
-                                verified_reports: number;
-                                pest_count: number;
-                                irrigation_count: number;
-                                fertilizer_count: number;
-                                harvest_count: number;
-                                weather_count: number;
-                                equipment_count: number;
-                                affected_pest_ha: number;
-                                impacted_weather_ha: number;
-                                harvest_area_ha: number;
-                                raw_sum_ha: number;
-                                dedup_ha: number;
-                                avg_productivity_ton_ha: number | null;
-                                avg_productivity_ku_ha_gkg: number | null;
-                                avg_farmer_price_rp: number | null;
-                                above_etl_count: number;
-                                narrative: string;
-                                ksa_harvest_ha: number;
-                                ksa_puso_ha: number;
-                                ksa_production_ton: number;
-                            }[];
+                            matrix: string[];
                             regency: {
                                 /** @constant */
                                 district_id: 0;
@@ -2574,7 +2549,7 @@ export interface operations {
                     "application/json": {
                         /** @constant */
                         status: "ok";
-                        data: components["schemas"]["Report"][];
+                        data: unknown[] | components["schemas"]["Report"][];
                         meta: {
                             current_page: number;
                             last_page: number;
@@ -2796,7 +2771,7 @@ export interface operations {
                     "application/json": {
                         /** @constant */
                         status: "ok";
-                        data: components["schemas"]["Report"];
+                        data: string | components["schemas"]["Report"];
                     };
                 };
             };

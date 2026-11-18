@@ -324,3 +324,20 @@ kerangka dokumentasi dan pusat konfigurasi metodologi BPS (sesuai ATURAN WAJIB #
 **Catatan/Keterbatasan:** Metadata masih **draft** dan memerlukan rekomendasi melalui **Romantik BPS**; BPS 3509 sebagai Pembina Data perlu menelaah kode klasifikasi & format.
 
 ---
+
+## [P3-2] Kerahasiaan data (UU 16/1997 & UU 27/2022 PDP) — 2026-11-18
+
+**Status:** DONE
+**Masalah yang diselesaikan:** Temuan 4.2 / rekomendasi P3-2 — viewer & kanal publik berpotensi menerima identitas petugas, foto, dan koordinat presisi persil.
+**Perubahan:**
+- Backend: `app/Services/PrivacyService.php` (baru) — `sanitizeReport()` (sembunyikan 13 kolom PII, bulatkan koordinat) & `applyAggregationThreshold()` (sel n < ambang → `≤n`/null + `suppressed`); diterapkan di `ReportController::index()/show()` dan `PhenomenonController::summary()/export()/exportXlsx()` untuk `viewer`.
+- Database: tidak ada.
+- Frontend: `PhenomenaPage.tsx` helper `num()` menerima nilai tersupresi bertipe string.
+- Konfigurasi: `privacy.coord_decimals` = 3 & `privacy.min_cell_count` = 3 (BPS-000, KONFIRMASI).
+- Dokumentasi: `docs/bps/KEBIJAKAN-KERAHASIAAN.md` (inventarisasi kolom & aturan diseminasi).
+**API:** respons `GET /api/reports`, `GET /api/reports/{id}`, `GET /api/phenomena/summary`, dan ekspor untuk `viewer` kini tersanitasi; baris matriks dengan `total_reports < 3` memiliki `suppressed: true`.
+**Test:** `tests/Feature/PrivacyTest.php` (2 test: viewer tanpa `user`/`notes`/`location_name` & koordinat 3 desimal; ambang agregasi `≤1`) — **2 lulus, 0 gagal**. Total backend **124 lulus, 0 gagal (620 assertions)**; frontend **3/3 lulus**; semua verifikasi lulus.
+**Cara verifikasi manual:** login sebagai viewer, buka detail laporan — tidak ada nama petugas/telepon; koordinat tampil 3 desimal; buka rekap — kecamatan dengan 1 laporan menampilkan `≤1`.
+**Catatan/Keterbatasan:** Kanal publik belum ada di baseline; saat dibangun wajib memakai `PrivacyService` yang sama. Presisi koordinat 3 desimal (~110 m) dan ambang n≥3 masih default sementara.
+
+---
