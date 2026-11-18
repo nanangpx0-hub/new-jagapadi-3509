@@ -5,6 +5,9 @@
 **Tanggal:** 2026-11-18
 **Status akhir:** **20/20 tugas DONE, 0 BLOCKED**
 
+> Panduan terpadu (arsitektur, konfigurasi, skema, API, alur kerja, operator):
+> `docs/bps/DOKUMENTASI-IMPLEMENTASI.md`.
+
 ---
 
 ## 1. Status Seluruh Tugas

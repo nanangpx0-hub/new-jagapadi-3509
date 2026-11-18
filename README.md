@@ -114,6 +114,7 @@ Sistem mematuhi standar *quality gate* yang ketat:
 ## Dokumentasi Lengkap
 
 Lihat panduan terinci pada folder `docs/`:
+- **[`docs/bps/DOKUMENTASI-IMPLEMENTASI.md`](docs/bps/DOKUMENTASI-IMPLEMENTASI.md)** — **Panduan terpadu implementasi rekomendasi BPS 3509** (arsitektur, config, skema, API, alur kerja, operator)
 - **[`docs/DOKUMENTASI_SISTEM_V3.md`](docs/DOKUMENTASI_SISTEM_V3.md)** — **Dokumentasi Utama Sistem & Integrasi BPS Jember**
 - [`docs/BLUEPRINT.md`](docs/BLUEPRINT.md) — Arsitektur & model data terpadu
 - [`docs/PRD.md`](docs/PRD.md) — Matriks RBAC & spesifikasi 6 domain laporan
