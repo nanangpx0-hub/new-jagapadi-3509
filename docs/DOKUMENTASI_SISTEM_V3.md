@@ -165,3 +165,28 @@ Untuk keperluan pengujian lokal, seeder menyediakan akun terstandar:
 * **Statistisi:** `statistisi@jagapadi.test` / `password`
 * **Petugas Lapangan:** `petugas@jagapadi.test` / `password`
 * **Viewer:** `viewer@jagapadi.test` / `password`
+
+---
+
+## 8. Alur Kerja Metodologi BPS (Amandemen 2026-11-18)
+
+Implementasi rekomendasi BPS 3509 (P0–P3) menambah lapisan berikut di backend:
+
+* **Sumber kebenaran konfigurasi:** `apps/api/config/bps.php` (faktor konversi GKP→GKG,
+  format segmen, ambang cross-check, deduplikasi, kewajaran, HPP, privasi, WebAPI) dan
+  `apps/api/config/sdi.php` (metadata SDI). Semua nilai metodologi perlu KONFIRMASI BPS.
+* **Filter tunggal:** `App\Support\PhenomenonFilter` dipakai bersama oleh laporan, KSA,
+  label periode, ekspor, dan narasi. Default: tahun berjalan, komoditas `padi`, hanya
+  `Diverifikasi`.
+* **Agregasi:** `App\Support\AreaDeduplicator` (max per SLS/desa per bulan) dan
+  `weightedHarvestMetrics()` (produktivitas tertimbang luas, harga tertimbang volume).
+* **Validasi & mutu:** `KsaCrossCheckService` (under/over-reporting & deviasi),
+  `PlausibilityCheckService` → `reports.quality_flags`, `KsaPhase`/`Commodity` sebagai
+  tabel referensi.
+* **Output:** `PdrbPhenomenonService`, `PhenomenonNarrativeService` (deterministik),
+  `PhenomenonXlsxExportService` (6 sheet), `AnalyticsController` (akurasi & beban mitra).
+* **Tata kelola:** `PrivacyService` (viewer), `Sls::activePeriod()` + snapshot,
+  `BpsWebApiClient` + `FetchBpsReleases` (queue/scheduler).
+
+Detail per tugas, migrasi, endpoint, dan verifikasi ada di `docs/bps/CHANGELOG-BPS.md`
+dan `docs/bps/LAPORAN-AKHIR-IMPLEMENTASI.md`.
