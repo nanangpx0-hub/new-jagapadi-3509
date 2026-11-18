@@ -54,6 +54,8 @@ final class PhenomenonController extends Controller
 
         $year = isset($validated['year']) ? (int) $validated['year'] : (int) now()->year;
         $quarter = (int) $validated['quarter'];
+        $user = $request->user();
+        $ownerId = $user !== null && $user->hasRole('petugas') ? (int) $user->id : null;
 
         return response()->json([
             'status' => 'ok',
@@ -61,7 +63,7 @@ final class PhenomenonController extends Controller
                 'period_label' => 'Triwulan '.['I', 'II', 'III', 'IV'][$quarter - 1].' '.$year,
                 'tahun' => $year,
                 'triwulan' => $quarter,
-                'subkategori' => $this->pdrbService->build($year, $quarter),
+                'subkategori' => $this->pdrbService->build($year, $quarter, $ownerId),
                 'catatan' => (string) config('bps.ksa.level_note'),
             ],
         ]);
@@ -434,7 +436,8 @@ final class PhenomenonController extends Controller
         $pdrbHeaders = ['Subkategori', 'Komoditas', 'Indikator Utama', 'Nilai', 'Satuan', 'Sumber Nilai', 'q-to-q (%)', 'y-on-y (%)', 'Penyebab', 'Sumber Laporan'];
         /** @var list<list<mixed>> $pdrbRows */
         $pdrbRows = [];
-        foreach ($this->pdrbService->build($filter->year, $quarter) as $item) {
+        $pdrbOwnerId = $user !== null && $user->hasRole('petugas') ? (int) $user->id : null;
+        foreach ($this->pdrbService->build($filter->year, $quarter, $pdrbOwnerId) as $item) {
             $pdrbRows[] = [
                 $item['nama'], implode(', ', $item['komoditas']),
                 $item['indikator_utama']['nama'], $item['indikator_utama']['nilai'], $item['indikator_utama']['satuan'],

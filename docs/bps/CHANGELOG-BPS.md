@@ -19,7 +19,7 @@ manual, Catatan/Keterbatasan.
 | FIX-5 | `AreaDeduplicator` di `KsaCrossCheckService` + ringkas LBS | DONE | (entri berikut) |
 | FIX-6 | Prefiks segmen KSA 7 digit | DONE | (entri berikut) |
 | FIX-7 | Narasi komparatif di matriks/CSV/XLSX | DONE | (entri berikut) |
-| FIX-8 | Dedup & filter petugas di PDRB | TODO | — |
+| FIX-8 | Dedup & filter petugas di PDRB | DONE | (entri berikut) |
 | FIX-9 | Eliminasi query N+1 | TODO | — |
 
 ---
@@ -191,6 +191,30 @@ diperluas — **lulus**. Total backend **143 lulus, 0 gagal (707 assertions)**; 
 **Cara verifikasi manual:** unduh XLSX → sheet Narasi; setiap kecamatan & kabupaten memiliki kalimat
 "dibanding ... (q-to-q)" dan "(y-on-y)".
 **Catatan/Keterbatasan:** Narasi tetap deterministik (rule-based), tanpa LLM.
+
+---
+
+## [FIX-8] Deduplikasi luas & filter petugas pada PdrbPhenomenonService — 2026-11-18
+
+**Status:** DONE
+**Masalah yang diselesaikan:** Temuan 3.8 — luas panen/terdampak PDRB dijumlahkan mentah, dan endpoint
+PDRB tidak membatasi `user_id` saat dipanggil petugas.
+**Perubahan:**
+- Backend: `PdrbPhenomenonService` menginjeksi `AreaDeduplicator`; `build(..., ?int $ownerId)` &
+  `metric(..., ?int $ownerId)`; query `Report` memakai `where('user_id', $ownerId)` untuk petugas;
+  mode petugas tidak menimpa nilai dengan KSA kabupaten (`sumber_nilai = 'laporan'`);
+  `PhenomenonController::pdrb()` & `exportXlsx()` meneruskan `ownerId`.
+- Database: tidak ada.
+- Frontend: tidak ada.
+- Konfigurasi: tidak ada.
+**API:** `GET /api/v1/phenomena/pdrb` — hasil petugas diskop ke laporan miliknya; sheet Fenomena PDRB
+di XLSX mengikuti aturan yang sama.
+**Test:** `PdrbPhenomenonTest.php` — 2 test baru (2 laporan SLS sama → 20 ha, bukan 40; petugas hanya
+melihat laporannya & sumber `laporan`, admin tetap KSA) — **lulus**. Total backend **145 lulus,
+0 gagal (717 assertions)**; lint & analyse lulus.
+**Cara verifikasi manual:** login sebagai petugas → buka tab Fenomena PDRB → indikator berasal dari
+laporan sendiri, bukan angka KSA kabupaten.
+**Catatan/Keterbatasan:** Mode admin/statistisi tetap memakai KSA bila tersedia, sesuai P2-1.
 
 ---
 

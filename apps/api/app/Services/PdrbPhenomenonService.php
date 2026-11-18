@@ -6,9 +6,9 @@ namespace App\Services;
 
 use App\Models\KsaMonthly;
 use App\Models\Report;
-use App\Models\ReportHarvestDetail;
 use App\Models\ReportPestDetail;
 use App\Models\ReportWeatherDetail;
+use App\Support\AreaDeduplicator;
 use Illuminate\Support\Carbon;
 
 /**
@@ -17,6 +17,8 @@ use Illuminate\Support\Carbon;
  */
 final class PdrbPhenomenonService
 {
+    public function __construct(private readonly AreaDeduplicator $areaDeduplicator) {}
+
     /** @var array<string, array{nama: string, komoditas: list<string>}> */
     private const SUBKATEGORI = [
         'tanaman_pangan' => [
@@ -36,13 +38,13 @@ final class PdrbPhenomenonService
     /**
      * @return list<array<string, mixed>>
      */
-    public function build(int $year, int $quarter): array
+    public function build(int $year, int $quarter, ?int $ownerId = null): array
     {
         $result = [];
         foreach (self::SUBKATEGORI as $code => $definition) {
-            $current = $this->metric($year, $quarter, $definition['komoditas']);
-            $previous = $this->metric(...$this->previousPeriod($year, $quarter), commodities: $definition['komoditas']);
-            $yearAgo = $this->metric($year - 1, $quarter, $definition['komoditas']);
+            $current = $this->metric($year, $quarter, $definition['komoditas'], $ownerId);
+            $previous = $this->metric(...$this->previousPeriod($year, $quarter), commodities: $definition['komoditas'], ownerId: $ownerId);
+            $yearAgo = $this->metric($year - 1, $quarter, $definition['komoditas'], $ownerId);
 
             $result[] = [
                 'kode' => $code,
@@ -86,7 +88,7 @@ final class PdrbPhenomenonService
      * @param  list<string>  $commodities
      * @return array{luas_panen_ha: float, jumlah_laporan: int, luas_terdampak_ha: float, penyebab: list<string>, sumber: list<string>, sumber_nilai: string, ksa_simulasi: bool}
      */
-    private function metric(int $year, int $quarter, array $commodities): array
+    private function metric(int $year, int $quarter, array $commodities, ?int $ownerId = null): array
     {
         $startMonth = ($quarter - 1) * 3 + 1;
         $endMonth = $quarter * 3;
@@ -99,11 +101,14 @@ final class PdrbPhenomenonService
                 Carbon::create($year, $endMonth, 1)->endOfMonth()->toDateString(),
             ])
             ->whereIn('commodity', $commodities)
+            ->when($ownerId !== null, static fn ($query) => $query->where('user_id', $ownerId))
             ->orderBy('report_date')
             ->get();
 
-        $harvestArea = 0.0;
-        $affectedArea = 0.0;
+        // FIX-8: luas panen/terdampak dihitung dari data yang sudah deduplikasi.
+        $areas = $this->areaDeduplicator->areas($reports);
+        $harvestArea = $areas['harvest'];
+        $affectedArea = round($areas['pest'] + $areas['weather'], 2);
         /** @var list<string> $penyebab */
         $penyebab = [];
         /** @var list<string> $sumber */
@@ -112,18 +117,12 @@ final class PdrbPhenomenonService
             if ($report->report_number !== null) {
                 $sumber[] = (string) $report->report_number;
             }
-            $detail = $report->getRelationValue('harvestDetail');
-            if ($detail instanceof ReportHarvestDetail) {
-                $harvestArea += (float) $detail->harvest_area_ha;
-            }
             $pest = $report->getRelationValue('pestDetail');
             if ($pest instanceof ReportPestDetail) {
-                $affectedArea += (float) $pest->affected_area_ha;
                 $penyebab[] = 'Serangan OPT ('.$pest->intensity_level.')';
             }
             $weather = $report->getRelationValue('weatherDetail');
             if ($weather instanceof ReportWeatherDetail) {
-                $affectedArea += (float) $weather->impacted_area_ha;
                 $penyebab[] = 'Cuaca: '.$weather->weather_condition;
             }
             if (is_array($report->statistical_impacts)) {
@@ -143,9 +142,11 @@ final class PdrbPhenomenonService
             })
             ->exists();
 
-        // KSA dipakai bila tersedia (padi/jagung); jika tidak, pakai luas panen laporan.
-        $sumberNilai = $ksaHarvest > 0 ? 'KSA' : 'laporan';
-        $luasPanen = $ksaHarvest > 0 ? $ksaHarvest : round($harvestArea, 2);
+        // KSA dipakai bila tersedia (padi/jagung); mode petugas memakai luas panen
+        // laporan miliknya sendiri agar tidak menimpa dengan angka KSA kabupaten.
+        $modePetugas = $ownerId !== null;
+        $sumberNilai = ! $modePetugas && $ksaHarvest > 0 ? 'KSA' : 'laporan';
+        $luasPanen = ! $modePetugas && $ksaHarvest > 0 ? $ksaHarvest : round($harvestArea, 2);
 
         return [
             'luas_panen_ha' => $luasPanen,

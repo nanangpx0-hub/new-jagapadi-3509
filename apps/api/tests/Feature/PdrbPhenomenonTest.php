@@ -8,6 +8,7 @@ use App\Models\District;
 use App\Models\KsaMonthly;
 use App\Models\Report;
 use App\Models\ReportHarvestDetail;
+use App\Models\Sls;
 use App\Models\User;
 use Illuminate\Foundation\Testing\DatabaseTransactions;
 use Tests\TestCase;
@@ -16,14 +17,23 @@ final class PdrbPhenomenonTest extends TestCase
 {
     use DatabaseTransactions;
 
-    private function laporan(string $commodity, string $date, string $number, array $impacts = []): void
-    {
+    private function laporan(
+        string $commodity,
+        string $date,
+        string $number,
+        array $impacts = [],
+        ?User $user = null,
+        ?Sls $sls = null,
+        float $area = 20,
+    ): void {
+        $district = District::firstOrFail();
         $report = Report::create([
             'report_type' => 'harvest',
-            'user_id' => User::where('email', 'admin@jagapadi.test')->firstOrFail()->id,
+            'user_id' => ($user ?? User::where('email', 'admin@jagapadi.test')->firstOrFail())->id,
             'status' => 'Diverifikasi',
             'report_date' => $date,
-            'district_id' => District::firstOrFail()->id,
+            'district_id' => $district->id,
+            'sls_id' => $sls?->id,
             'commodity' => $commodity,
             'report_number' => $number,
             'statistical_impacts' => $impacts,
@@ -31,7 +41,7 @@ final class PdrbPhenomenonTest extends TestCase
         ReportHarvestDetail::create([
             'report_id' => $report->id,
             'commodity' => $commodity,
-            'harvest_area_ha' => 20,
+            'harvest_area_ha' => $area,
             'harvest_volume' => 100,
             'volume_unit' => 'ton',
         ]);
@@ -74,6 +84,50 @@ final class PdrbPhenomenonTest extends TestCase
         $this->assertEquals(20, $perkebunan['indikator_utama']['nilai']);
         $this->assertSame('laporan', $perkebunan['indikator_utama']['sumber_nilai']);
         $this->assertContains('LPA-20930720-0001', $perkebunan['sumber']);
+    }
+
+    public function test_luas_panen_pdrb_menggunakan_hasil_deduplikasi(): void
+    {
+        $user = User::where('email', 'statistisi@jagapadi.test')->firstOrFail();
+        $sls = Sls::firstOrFail();
+
+        // Dua laporan tembakau pada SLS & bulan sama → dedup = 20 ha (bukan 40).
+        $this->laporan('tembakau', '2094-07-10', 'LPA-20940710-0001', [], null, $sls);
+        $this->laporan('tembakau', '2094-07-20', 'LPA-20940720-0001', [], null, $sls);
+
+        $data = $this->actingAs($user)
+            ->getJson('/api/v1/phenomena/pdrb?year=2094&quarter=3')
+            ->assertOk()->json('data');
+        $perkebunan = collect($data['subkategori'])->firstWhere('kode', 'perkebunan');
+
+        $this->assertEquals(20, $perkebunan['indikator_utama']['nilai']);
+        $this->assertEquals(2, $perkebunan['perubahan']['jumlah_laporan_q_to_q']['absolut']);
+    }
+
+    public function test_petugas_hanya_melihat_laporan_miliknya_sendiri(): void
+    {
+        $petugas = User::where('email', 'petugas@jagapadi.test')->firstOrFail();
+        $admin = User::where('email', 'admin@jagapadi.test')->firstOrFail();
+
+        $this->ksa(2096, 7, 100);
+        $this->laporan('padi', '2096-07-10', 'LPA-20960710-0001', [], $petugas, null, 5);
+        $this->laporan('padi', '2096-07-11', 'LPA-20960711-0001', [], $admin, null, 50);
+
+        $data = $this->actingAs($petugas)
+            ->getJson('/api/v1/phenomena/pdrb?year=2096&quarter=3')
+            ->assertOk()->json('data');
+        $pangan = collect($data['subkategori'])->firstWhere('kode', 'tanaman_pangan');
+
+        $this->assertEquals(5, $pangan['indikator_utama']['nilai']);
+        $this->assertSame('laporan', $pangan['indikator_utama']['sumber_nilai']);
+        $this->assertSame(['LPA-20960710-0001'], $pangan['sumber']);
+
+        $adminData = $this->actingAs($admin)
+            ->getJson('/api/v1/phenomena/pdrb?year=2096&quarter=3')
+            ->assertOk()->json('data');
+        $panganAdmin = collect($adminData['subkategori'])->firstWhere('kode', 'tanaman_pangan');
+        $this->assertEquals(100, $panganAdmin['indikator_utama']['nilai']);
+        $this->assertSame('KSA', $panganAdmin['indikator_utama']['sumber_nilai']);
     }
 
     public function test_validasi_tahun_dan_triwulan(): void
