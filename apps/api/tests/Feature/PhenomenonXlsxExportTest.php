@@ -4,6 +4,8 @@ declare(strict_types=1);
 
 namespace Tests\Feature;
 
+use App\Models\District;
+use App\Models\Report;
 use App\Models\User;
 use Illuminate\Foundation\Testing\DatabaseTransactions;
 use PhpOffice\PhpSpreadsheet\IOFactory;
@@ -46,6 +48,35 @@ final class PhenomenonXlsxExportTest extends TestCase
             'Luas Terdampak OPT (Ha)',
             $spreadsheet->getSheetByName('Matriks Kecamatan')?->getCell('E1')->getValue()
         );
+    }
+
+    public function test_sheet_narasi_memuat_narasi_komparatif_dan_baris_kabupaten(): void
+    {
+        $admin = User::where('email', 'admin@jagapadi.test')->firstOrFail();
+        $district = District::orderBy('code')->firstOrFail();
+        foreach (['2092-02-10', '2092-04-10', '2092-05-10'] as $date) {
+            Report::create([
+                'report_type' => 'pest', 'user_id' => $admin->id, 'status' => 'Diverifikasi',
+                'report_date' => $date, 'district_id' => $district->id, 'commodity' => 'padi',
+            ]);
+        }
+
+        $spreadsheet = $this->spreadsheet(
+            $this->actingAs($admin)
+                ->get('/api/phenomena/export-xlsx?year=2092&quarter=2')
+                ->assertOk()->streamedContent()
+        );
+        $sheet = $spreadsheet->getSheetByName('Narasi');
+        $this->assertNotNull($sheet);
+
+        $text = '';
+        foreach ($sheet->getRowIterator(2) as $row) {
+            foreach ($row->getCellIterator('A', 'C') as $cell) {
+                $text .= ' '.(string) $cell->getValue();
+            }
+        }
+        $this->assertStringContainsString('q-to-q', $text);
+        $this->assertStringContainsString('Kabupaten Jember', $text);
     }
 
     public function test_data_mikro_xlsx_dianonimkan_untuk_viewer(): void

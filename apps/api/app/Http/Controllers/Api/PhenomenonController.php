@@ -75,8 +75,11 @@ final class PhenomenonController extends Controller
         $districts = District::orderBy('code')->get();
         $ksaByDistrict = $this->ksaByDistrict($filter);
 
-        $matrix = $this->buildMatrix($filter, $reports, $periodLabel);
         $crosscheck = $this->crossCheckService->check($districts, $reports, $ksaByDistrict);
+        $anomaliesByDistrict = collect($crosscheck['anomalies'])->groupBy('district_id');
+        $comparison = $this->comparisonMatrices($filter, $districts);
+        // FIX-7: matriks sudah memuat narasi komparatif & anomali.
+        $matrix = $this->buildMatrix($filter, $reports, $periodLabel, true, $districts, $anomaliesByDistrict, $comparison);
         $areaTotals = $this->areaDeduplicator->areas($reports);
 
         $ksaAnomalies = array_values(array_map(
@@ -127,27 +130,13 @@ final class PhenomenonController extends Controller
             'dedup_ha' => $areaTotals['dedup'],
         ];
 
-        $comparison = $this->comparisonMatrices($filter);
-        $anomaliesByDistrict = collect($crosscheck['anomalies'])->groupBy('district_id');
-
         $narratives = array_map(
-            function (array $row) use ($periodLabel, $comparison, $anomaliesByDistrict): array {
-                return [
-                    'district_id' => $row['district_id'],
-                    'district_code' => $row['district_code'],
-                    'district_name' => $row['district_name'],
-                    'narrative' => $this->narrativeService->generate(
-                        $row,
-                        $periodLabel,
-                        $comparison['previous_matrix']->get($row['district_id']),
-                        $comparison['year_ago_matrix']->get($row['district_id']),
-                        $anomaliesByDistrict->get($row['district_id'], collect())->all(),
-                        false,
-                        $comparison['previous_label'],
-                        $comparison['year_ago_label']
-                    ),
-                ];
-            },
+            static fn (array $row): array => [
+                'district_id' => $row['district_id'],
+                'district_code' => $row['district_code'],
+                'district_name' => $row['district_name'],
+                'narrative' => $row['narrative'],
+            ],
             $reporting
         );
         $narratives[] = [
@@ -233,13 +222,15 @@ final class PhenomenonController extends Controller
                 'Luas Terdampak OPT (Ha)', 'Luas Terdampak Cuaca (Ha)', 'Luas Panen (Ha)',
                 'Status', 'Narasi',
             ];
+            // FIX-7: gunakan matriks yang sudah memuat narasi komparatif.
+            $districts = District::orderBy('code')->get();
+            $anomaliesByDistrict = collect(
+                $this->crossCheckService->check($districts, $reports, $this->ksaByDistrict($filter))['anomalies']
+            )->groupBy('district_id');
+            $matrix = $this->buildMatrix($filter, $reports, $periodLabel, true, $districts, $anomaliesByDistrict);
             $narratives = [];
-            foreach (District::orderBy('code')->get() as $district) {
-                $narratives[$district->id] = $this->matrixRow(
-                    $district,
-                    $reports->where('district_id', $district->id),
-                    $periodLabel
-                )['narrative'];
+            foreach ($matrix as $row) {
+                $narratives[$row['district_id']] = $row['narrative'];
             }
             $filename = 'rekap-fenomena-bps-'.now()->format('Ymd-His').'.csv';
 
@@ -327,8 +318,10 @@ final class PhenomenonController extends Controller
         $periodLabel = $filter->periodLabel();
         $reports = $this->periodReports($filter);
         $districts = District::orderBy('code')->get();
-        $matrix = $this->buildMatrix($filter, $reports, $periodLabel);
         $crosscheck = $this->crossCheckService->check($districts, $reports, $this->ksaByDistrict($filter));
+        $anomaliesByDistrict = collect($crosscheck['anomalies'])->groupBy('district_id');
+        $comparison = $this->comparisonMatrices($filter, $districts);
+        $matrix = $this->buildMatrix($filter, $reports, $periodLabel, true, $districts, $anomaliesByDistrict, $comparison);
         $ksaMeta = $this->ksaMeta($filter);
 
         /** @var User|null $user */
@@ -398,6 +391,37 @@ final class PhenomenonController extends Controller
         $narrativeRows = array_map(static fn (array $row): array => [
             $row['district_code'], $row['district_name'], $row['narrative'],
         ], $matrix);
+
+        // FIX-7: baris narasi tingkat kabupaten (sebelumnya tidak ada di XLSX).
+        $regencyRow = [
+            'district_id' => 0, 'district_code' => '3509', 'district_name' => 'Kabupaten Jember',
+            'total_reports' => array_sum(array_column($matrix, 'total_reports')),
+            'pest_count' => array_sum(array_column($matrix, 'pest_count')),
+            'weather_count' => array_sum(array_column($matrix, 'weather_count')),
+            'harvest_count' => array_sum(array_column($matrix, 'harvest_count')),
+            'above_etl_count' => array_sum(array_column($matrix, 'above_etl_count')),
+            'affected_pest_ha' => round(array_sum(array_column($matrix, 'affected_pest_ha')), 2),
+            'impacted_weather_ha' => round(array_sum(array_column($matrix, 'impacted_weather_ha')), 2),
+            'harvest_area_ha' => round(array_sum(array_column($matrix, 'harvest_area_ha')), 2),
+            'raw_sum_ha' => $this->areaDeduplicator->areas($reports)['raw_sum'],
+            'dedup_ha' => $this->areaDeduplicator->areas($reports)['dedup'],
+            'avg_productivity_ku_ha_gkg' => null,
+            'avg_productivity_ton_ha' => null,
+            'avg_farmer_price_rp' => null,
+        ];
+        $narrativeRows[] = [
+            '3509', 'Kabupaten Jember',
+            $this->narrativeService->generate(
+                $regencyRow,
+                $periodLabel,
+                $comparison['previous_regency'],
+                $comparison['year_ago_regency'],
+                $crosscheck['anomalies'],
+                true,
+                $comparison['previous_label'],
+                $comparison['year_ago_label']
+            ),
+        ];
 
         $anomalyHeaders = ['Kode Kecamatan', 'Nama Kecamatan', 'Tipe', 'Keparahan', 'Nilai KSA', 'Nilai Lapangan', 'Ambang', 'Penjelasan'];
         /** @var list<list<mixed>> $anomalyRows */
@@ -529,7 +553,7 @@ final class PhenomenonController extends Controller
      *
      * @return array{previous_matrix: Collection<int|string, array<string, mixed>>, year_ago_matrix: Collection<int|string, array<string, mixed>>, previous_regency: array<string, mixed>, year_ago_regency: array<string, mixed>, previous_label: string, year_ago_label: string}
      */
-    private function comparisonMatrices(PhenomenonFilter $filter): array
+    private function comparisonMatrices(PhenomenonFilter $filter, ?Collection $districts = null): array
     {
         $year = $filter->year;
         if ($filter->subround !== null && $filter->subround >= 1 && $filter->subround <= 3) {
@@ -558,22 +582,34 @@ final class PhenomenonController extends Controller
         }
         $yearAgoFilter = $filter->withPeriod($year - 1, $filter->month, $filter->subround, $filter->quarter);
 
+        // withComparison:false — hindari rekursi tak hingga saat membangun matriks pembanding.
         $previousMatrix = collect($this->buildMatrix(
             $previousFilter,
             $this->periodReports($previousFilter),
-            $previousFilter->periodLabel()
+            $previousFilter->periodLabel(),
+            false,
+            $districts
         ))->keyBy('district_id');
         $yearAgoMatrix = collect($this->buildMatrix(
             $yearAgoFilter,
             $this->periodReports($yearAgoFilter),
-            $yearAgoFilter->periodLabel()
+            $yearAgoFilter->periodLabel(),
+            false,
+            $districts
         ))->keyBy('district_id');
+
+        $regencyFromMatrix = static fn (Collection $matrix): array => [
+            'total_reports' => array_sum(array_column($matrix->all(), 'total_reports')),
+            'harvest_area_ha' => round(array_sum(array_column($matrix->all(), 'harvest_area_ha')), 2),
+            'affected_pest_ha' => round(array_sum(array_column($matrix->all(), 'affected_pest_ha')), 2),
+            'impacted_weather_ha' => round(array_sum(array_column($matrix->all(), 'impacted_weather_ha')), 2),
+        ];
 
         return [
             'previous_matrix' => $previousMatrix,
             'year_ago_matrix' => $yearAgoMatrix,
-            'previous_regency' => ['total_reports' => array_sum(array_column($previousMatrix->all(), 'total_reports'))],
-            'year_ago_regency' => ['total_reports' => array_sum(array_column($yearAgoMatrix->all(), 'total_reports'))],
+            'previous_regency' => $regencyFromMatrix($previousMatrix),
+            'year_ago_regency' => $regencyFromMatrix($yearAgoMatrix),
             'previous_label' => $previousFilter->periodLabel(),
             'year_ago_label' => $yearAgoFilter->periodLabel(),
         ];
@@ -585,18 +621,63 @@ final class PhenomenonController extends Controller
      * @param  Collection<int, Report>  $reports
      * @return list<array<string, mixed>>
      */
-    private function buildMatrix(PhenomenonFilter $filter, Collection $reports, string $periodLabel): array
-    {
+    private function buildMatrix(
+        PhenomenonFilter $filter,
+        Collection $reports,
+        string $periodLabel,
+        bool $withComparison = true,
+        ?Collection $districts = null,
+        ?Collection $anomaliesByDistrict = null,
+        ?array $comparison = null,
+    ): array {
+        $districts ??= District::orderBy('code')->get();
         $byDistrict = $reports->groupBy('district_id');
         $ksaByDistrict = $this->ksaByDistrict($filter);
         $matrix = [];
-        foreach (District::orderBy('code')->get() as $district) {
+        foreach ($districts as $district) {
             $row = $this->matrixRow($district, $byDistrict->get($district->id, collect()), $periodLabel);
             $ksa = $ksaByDistrict->get($district->id, ['harvest' => 0.0, 'puso' => 0.0, 'production' => 0.0]);
             $row['ksa_harvest_ha'] = $ksa['harvest'];
             $row['ksa_puso_ha'] = $ksa['puso'];
             $row['ksa_production_ton'] = $ksa['production'];
             $matrix[] = $row;
+        }
+
+        if ($withComparison) {
+            $anomaliesByDistrict ??= collect(
+                $this->crossCheckService->check($districts, $reports, $ksaByDistrict)['anomalies']
+            )->groupBy('district_id');
+            $matrix = $this->enrichMatrixWithNarratives(
+                $matrix,
+                $periodLabel,
+                $comparison ?? $this->comparisonMatrices($filter, $districts),
+                $anomaliesByDistrict
+            );
+        }
+
+        return $matrix;
+    }
+
+    /**
+     * Perkaya matriks dengan narasi komparatif (q-to-q, y-on-y, anomali) — FIX-7.
+     *
+     * @param  list<array<string, mixed>>  $matrix
+     * @param  Collection<int|string, mixed>  $anomaliesByDistrict
+     * @return list<array<string, mixed>>
+     */
+    private function enrichMatrixWithNarratives(array $matrix, string $periodLabel, array $comparison, Collection $anomaliesByDistrict): array
+    {
+        foreach ($matrix as &$row) {
+            $row['narrative'] = $this->narrativeService->generate(
+                $row,
+                $periodLabel,
+                $comparison['previous_matrix']->get($row['district_id']),
+                $comparison['year_ago_matrix']->get($row['district_id']),
+                $anomaliesByDistrict->get($row['district_id'], collect())->all(),
+                false,
+                $comparison['previous_label'],
+                $comparison['year_ago_label']
+            );
         }
 
         return $matrix;

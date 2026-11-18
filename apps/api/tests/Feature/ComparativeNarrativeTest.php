@@ -40,5 +40,10 @@ final class ComparativeNarrativeTest extends TestCase
         $this->assertStringContainsString('q-to-q', $narrative);
         $this->assertStringContainsString('y-on-y', $narrative);
         $this->assertStringContainsString('Jumlah laporan naik 1', $narrative);
+
+        // FIX-7: matriks memuat narasi komparatif yang sama.
+        $matrixNarrative = collect($data['matrix'])->firstWhere('district_id', $district->id)['narrative'];
+        $this->assertStringContainsString('q-to-q', $matrixNarrative);
+        $this->assertStringContainsString('y-on-y', $matrixNarrative);
     }
 }

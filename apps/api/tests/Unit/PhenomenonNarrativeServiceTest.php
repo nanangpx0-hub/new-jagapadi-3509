@@ -51,6 +51,25 @@ final class PhenomenonNarrativeServiceTest extends TestCase
         $this->assertStringContainsString('60,00 ku/ha GKG', $text);
     }
 
+    public function test_narasi_membandingkan_luas_panen_dan_luas_terdampak(): void
+    {
+        $service = new PhenomenonNarrativeService;
+        $text = $service->generate(
+            $this->row(15),
+            'Triwulan II 2026',
+            ['total_reports' => 10, 'harvest_area_ha' => 5, 'affected_pest_ha' => 10, 'impacted_weather_ha' => 0],
+            ['total_reports' => 5, 'harvest_area_ha' => 4, 'affected_pest_ha' => 8, 'impacted_weather_ha' => 0],
+            [],
+            false,
+            'Triwulan I 2026',
+            'Triwulan II 2025 (y-on-y)'
+        );
+
+        $this->assertStringContainsString('Luas panen naik 3 (60,0%) dibanding Triwulan I 2026 (q-to-q)', $text);
+        $this->assertStringContainsString('Luas panen naik 4 (100,0%) dibanding Triwulan II 2025 (y-on-y)', $text);
+        $this->assertStringContainsString('Luas terdampak naik 6', $text);
+    }
+
     public function test_narasi_menurun_didanalkan_deterministik(): void
     {
         $service = new PhenomenonNarrativeService;

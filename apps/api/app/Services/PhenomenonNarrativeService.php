@@ -34,9 +34,13 @@ final class PhenomenonNarrativeService
 
         if ($previous !== null && $previousLabel !== '') {
             $text .= $this->compare('Jumlah laporan', (float) $row['total_reports'], (float) $previous['total_reports'], $previousLabel);
+            $text .= $this->compareField('Luas panen', $row, $previous, 'harvest_area_ha', $previousLabel);
+            $text .= $this->compareImpact('Luas terdampak', $row, $previous, $previousLabel);
         }
         if ($yearAgo !== null && $yearAgoLabel !== '') {
             $text .= $this->compare('Jumlah laporan', (float) $row['total_reports'], (float) $yearAgo['total_reports'], $yearAgoLabel.' (y-on-y)', true);
+            $text .= $this->compareField('Luas panen', $row, $yearAgo, 'harvest_area_ha', $yearAgoLabel.' (y-on-y)', true);
+            $text .= $this->compareImpact('Luas terdampak', $row, $yearAgo, $yearAgoLabel.' (y-on-y)', true);
         }
 
         if ($row['pest_count'] > 0) {
@@ -87,6 +91,30 @@ final class PhenomenonNarrativeService
         return rtrim($text);
     }
 
+    /** @param array<string, mixed> $current @param array<string, mixed> $previous */
+    private function compareField(string $indikator, array $current, array $previous, string $field, string $label, bool $yoy = false): string
+    {
+        $now = (float) ($current[$field] ?? 0);
+        $before = (float) ($previous[$field] ?? 0);
+        if ($now <= 0 && $before <= 0) {
+            return '';
+        }
+
+        return $this->compare($indikator, $now, $before, $label, $yoy);
+    }
+
+    /** @param array<string, mixed> $current @param array<string, mixed> $previous */
+    private function compareImpact(string $indikator, array $current, array $previous, string $label, bool $yoy = false): string
+    {
+        $now = (float) ($current['affected_pest_ha'] ?? 0) + (float) ($current['impacted_weather_ha'] ?? 0);
+        $before = (float) ($previous['affected_pest_ha'] ?? 0) + (float) ($previous['impacted_weather_ha'] ?? 0);
+        if ($now <= 0 && $before <= 0) {
+            return '';
+        }
+
+        return $this->compare($indikator, $now, $before, $label, $yoy);
+    }
+
     /** Kalimat perubahan arah & besaran. */
     private function compare(string $indikator, float $current, float $previous, string $label, bool $yearOnYear = false): string
     {
@@ -103,7 +131,10 @@ final class PhenomenonNarrativeService
         if ($persen !== null) {
             $teks .= ' ('.$this->angka($persen, 1).'%)';
         }
-        $teks .= ' dibanding '.$label.($yearOnYear ? '' : ' (q-to-q)').'. ';
+        $suffix = $yearOnYear
+            ? (str_contains($label, 'y-on-y') ? '' : ' (y-on-y)')
+            : (str_contains($label, 'q-to-q') ? '' : ' (q-to-q)');
+        $teks .= ' dibanding '.$label.$suffix.'. ';
 
         return $teks;
     }

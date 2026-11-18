@@ -18,7 +18,7 @@ manual, Catatan/Keterbatasan.
 | FIX-4 | Supresi privasi `<N` & sembunyikan narasi sel tersupresi | DONE | (entri berikut) |
 | FIX-5 | `AreaDeduplicator` di `KsaCrossCheckService` + ringkas LBS | DONE | (entri berikut) |
 | FIX-6 | Prefiks segmen KSA 7 digit | DONE | (entri berikut) |
-| FIX-7 | Narasi komparatif di matriks/CSV/XLSX | TODO | — |
+| FIX-7 | Narasi komparatif di matriks/CSV/XLSX | DONE | (entri berikut) |
 | FIX-8 | Dedup & filter petugas di PDRB | TODO | — |
 | FIX-9 | Eliminasi query N+1 | TODO | — |
 
@@ -166,6 +166,31 @@ desain penandaan kejadian.
 **Cara verifikasi manual:** segmen `350901001-A1` pada kecamatan `3509010` tetap dianggap cocok;
 segmen dari kecamatan lain ditandai `is_segment_mismatch = true`.
 **Catatan/Keterbatasan:** Konvensi final ID segmen BPS masih menunggu konfirmasi (lihat KONFIRMASI-METODOLOGI).
+
+---
+
+## [FIX-7] Narasi komparatif lengkap di matriks, CSV, dan XLSX — 2026-11-18
+
+**Status:** DONE
+**Masalah yang diselesaikan:** Temuan 3.7 — `matrix[].narrative`, CSV, dan sheet Narasi XLSX dibuat
+dengan `$previous = null`, `$yearAgo = null`, `$anomalies = []`, sehingga kehilangan q-to-q/y-on-y
+dan anomali; `comparisonMatrices()` juga hanya mengisi `total_reports` untuk regency.
+**Perubahan:**
+- Backend: `PhenomenonNarrativeService` — perbandingan `Luas panen` & `Luas terdampak` (q-to-q & y-on-y),
+  suffix label tidak duplikat; `PhenomenonController` — `buildMatrix(..., withComparison, districts, anomalies, comparison)`,
+  helper `enrichMatrixWithNarratives()`, `comparisonMatrices()` mengisi 4 field regency & memanggil
+  `buildMatrix(..., withComparison: false)` (anti-rekursi); `summary()`, `export()`, `exportXlsx()`
+  memakai matriks yang diperkaya; sheet Narasi XLSX kini memiliki baris **Kabupaten Jember**.
+- Database: tidak ada.
+- Frontend: tidak ada.
+- Konfigurasi: tidak ada.
+**API:** `summary.data.matrix[].narrative`, kolom `Narasi` CSV, dan sheet `Narasi` XLSX kini memuat
+kalimat q-to-q/y-on-y, luas panen/terdampak, dan anomali KSA.
+**Test:** `ComparativeNarrativeTest`, `PhenomenonNarrativeServiceTest`, `PhenomenonXlsxExportTest`
+diperluas — **lulus**. Total backend **143 lulus, 0 gagal (707 assertions)**; lint & analyse lulus.
+**Cara verifikasi manual:** unduh XLSX → sheet Narasi; setiap kecamatan & kabupaten memiliki kalimat
+"dibanding ... (q-to-q)" dan "(y-on-y)".
+**Catatan/Keterbatasan:** Narasi tetap deterministik (rule-based), tanpa LLM.
 
 ---
 
