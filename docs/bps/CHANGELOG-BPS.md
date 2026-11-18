@@ -48,3 +48,19 @@ kerangka dokumentasi dan pusat konfigurasi metodologi BPS (sesuai ATURAN WAJIB #
 **Catatan/Keterbatasan:** Pembaca XLSX belum tersedia di `composer.json`, sehingga impor baru mendukung **CSV saja** (XLSX = tugas lanjutan). Nilai `source`/`release_status`/format tanggal masih perlu disepakati dengan BPS 3509 (lihat `KONFIRMASI-METODOLOGI.md`).
 
 ---
+
+## [P0-2] Sinkronkan filter periode & komoditas KSA vs laporan — 2026-11-18
+
+**Status:** DONE
+**Masalah yang diselesaikan:** Temuan 3.4 — filter KSA default ke tahun berjalan + `padi`, sedangkan laporan tidak difilter sehingga kolom matriks berasal dari populasi berbeda; `subround` + `quarter` bisa aktif bersamaan.
+**Perubahan:**
+- Backend: `app/Support/PhenomenonFilter.php` (baru) — satu DTO filter yang memvalidasi request, menyimpan default `year=now()->year` & `commodity=padi`, serta menyediakan `applyToReportQuery()`, `applyToKsaQuery()`, `periodLabel()`, `statuses()`. `PhenomenonController` kini memakai DTO tersebut di `summary()`, `export()`, `periodReports()`, `ksaByDistrict()`, `ksaMeta()`, `periodLabel()`.
+- Database: tidak ada.
+- Frontend: tidak ada (UI sudah saling mengosongkan `subround`/`quarter`).
+- Konfigurasi: tidak ada.
+**API:** `GET /api/phenomena/summary` & `GET /api/phenomena/export` — parameter `year`, `month`, `subround`, `quarter`, `district_id`, `commodity`. Perubahan: `subround` + `quarter` bersamaan → **422**; `month` di luar 1–12 dan `year` di luar 2000–2100 → **422**. Default tanpa parameter: hanya laporan padi tahun berjalan.
+**Test:** `tests/Feature/PhenomenonFilterTest.php` (4 test: default padi/tahun berjalan, filter komoditas, 422 subround+quarter pada summary & export, validasi month/year) — **4 lulus, 0 gagal**. Total backend **72 lulus, 0 gagal (378 assertions)**.
+**Cara verifikasi manual:** `GET /api/phenomena/summary` tanpa parameter → label "Tahun <berjalan>" dan hanya laporan padi; tambahkan `&subround=1&quarter=1` → 422.
+**Catatan/Keterbatasan:** Laporan dengan `commodity = NULL` (draf lama tanpa konteks BPS) kini tidak ikut agregat default — ini konsekuensi disengaja dari penyamaan default dengan KSA.
+
+---

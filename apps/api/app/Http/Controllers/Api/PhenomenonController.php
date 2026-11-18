@@ -16,8 +16,8 @@ use App\Models\ReportIrrigationDetail;
 use App\Models\ReportPestDetail;
 use App\Models\ReportWeatherDetail;
 use App\Models\Sls;
-use App\Models\User;
 use App\Models\Village;
+use App\Support\PhenomenonFilter;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
@@ -27,23 +27,15 @@ use Symfony\Component\HttpFoundation\StreamedResponse;
 
 final class PhenomenonController extends Controller
 {
-    private const ROMAN = [1 => 'I', 2 => 'II', 3 => 'III', 4 => 'IV'];
-
-    private const MONTHS = [
-        1 => 'Januari', 2 => 'Februari', 3 => 'Maret', 4 => 'April', 5 => 'Mei', 6 => 'Juni',
-        7 => 'Juli', 8 => 'Agustus', 9 => 'September', 10 => 'Oktober', 11 => 'November', 12 => 'Desember',
-    ];
-
-    private const SUBROUND_MONTHS = [1 => 'Jan–Apr', 2 => 'Mei–Agu', 3 => 'Sep–Des'];
-
     public function summary(Request $request): JsonResponse
     {
-        $periodLabel = $this->periodLabel($request);
-        $reports = $this->periodReports($request);
+        $filter = PhenomenonFilter::fromRequest($request);
+        $periodLabel = $filter->periodLabel();
+        $reports = $this->periodReports($filter);
         $districts = District::orderBy('code')->get();
 
         $byDistrict = $reports->groupBy('district_id');
-        $ksaByDistrict = $this->ksaByDistrict($request);
+        $ksaByDistrict = $this->ksaByDistrict($filter);
         $matrix = [];
         foreach ($districts as $district) {
             $row = $this->matrixRow($district, $byDistrict->get($district->id, collect()), $periodLabel);
@@ -125,7 +117,7 @@ final class PhenomenonController extends Controller
                 'matrix' => $matrix,
                 'regency' => $regency,
                 'ksa_anomalies' => $ksaAnomalies,
-                'ksa_meta' => $this->ksaMeta($request),
+                'ksa_meta' => $this->ksaMeta($filter),
                 'narratives' => $narratives,
             ],
         ]);
@@ -133,8 +125,9 @@ final class PhenomenonController extends Controller
 
     public function export(Request $request): StreamedResponse
     {
-        $periodLabel = $this->periodLabel($request);
-        $reports = $this->periodReports($request);
+        $filter = PhenomenonFilter::fromRequest($request);
+        $periodLabel = $filter->periodLabel();
+        $reports = $this->periodReports($filter);
         $districts = District::orderBy('code')->get();
         $byDistrict = $reports->groupBy('district_id');
 
@@ -191,30 +184,12 @@ final class PhenomenonController extends Controller
     }
 
     /**
-     * Query KSA sesuai filter periode aktif (dipakai bersama oleh agregat & metadata).
+     * Query KSA sesuai filter bersama (P0-2).
      */
-    private function ksaQuery(Request $request): Builder
+    private function ksaQuery(PhenomenonFilter $filter): Builder
     {
-        $query = KsaMonthly::query()
-            ->where('year', (int) $request->query('year', now()->year))
-            ->where('commodity', (string) $request->query('commodity', 'padi'));
-
-        if ($request->filled('month')) {
-            $query->where('month', (int) $request->query('month'));
-        }
-        if ($request->filled('district_id')) {
-            $query->where('district_id', (int) $request->query('district_id'));
-        }
-
-        $subround = (int) $request->query('subround', 0);
-        if ($subround >= 1 && $subround <= 3) {
-            $query->whereBetween('month', [($subround - 1) * 4 + 1, $subround * 4]);
-        }
-
-        $quarter = (int) $request->query('quarter', 0);
-        if ($quarter >= 1 && $quarter <= 4) {
-            $query->whereBetween('month', [($quarter - 1) * 3 + 1, $quarter * 3]);
-        }
+        $query = KsaMonthly::query();
+        $filter->applyToKsaQuery($query);
 
         return $query;
     }
@@ -224,14 +199,14 @@ final class PhenomenonController extends Controller
      *
      * @return array{source: string|null, release_status: string|null, data_version: string|null, is_simulated: bool}
      */
-    private function ksaMeta(Request $request): array
+    private function ksaMeta(PhenomenonFilter $filter): array
     {
-        $rows = $this->ksaQuery($request)->get(['source', 'release_status', 'data_version']);
+        $rows = $this->ksaQuery($filter)->get(['source', 'release_status', 'data_version']);
         $sources = $rows->pluck('source')->filter()->unique()->values()->all();
         $statuses = $rows->pluck('release_status')->filter()->unique()->values()->all();
         $versions = $rows->pluck('data_version')->filter()->unique()->values()->all();
 
-        $isSimulated = $this->ksaQuery($request)
+        $isSimulated = $this->ksaQuery($filter)
             ->where(static function (Builder $query): void {
                 $query->where('source', 'seeder_simulasi')
                     ->orWhere('release_status', 'simulasi');
@@ -247,15 +222,13 @@ final class PhenomenonController extends Controller
     }
 
     /**
-     * Agregat KSA bulanan per kecamatan sesuai filter periode aktif.
+     * Agregat KSA bulanan per kecamatan sesuai filter bersama.
      *
      * @return Collection<int|string, array{harvest: float, puso: float, production: float}>
      */
-    private function ksaByDistrict(Request $request): Collection
+    private function ksaByDistrict(PhenomenonFilter $filter): Collection
     {
-        $query = $this->ksaQuery($request);
-
-        return $query->get()->groupBy('district_id')->map(fn (Collection $rows): array => [
+        return $this->ksaQuery($filter)->get()->groupBy('district_id')->map(fn (Collection $rows): array => [
             'harvest' => round((float) $rows->sum('harvest_area_ha'), 2),
             'puso' => round((float) $rows->sum('puso_area_ha'), 2),
             'production' => round((float) $rows->sum('estimated_production_ton'), 2),
@@ -263,12 +236,8 @@ final class PhenomenonController extends Controller
     }
 
     /** @return Collection<int, Report> */
-    private function periodReports(Request $request): Collection
+    private function periodReports(PhenomenonFilter $filter): Collection
     {
-        $onlyVerified = $request->boolean('only_verified')
-            || $request->boolean('include_submitted', true) === false;
-        $statuses = $onlyVerified ? ['Diverifikasi'] : ['Diverifikasi', 'Submitted'];
-
         $query = Report::with([
             'district',
             'village',
@@ -279,67 +248,10 @@ final class PhenomenonController extends Controller
             'harvestDetail',
             'weatherDetail',
             'equipmentDetail',
-        ])->whereIn('status', $statuses);
-
-        // Petugas hanya merekap/mengekspor laporan miliknya (PRD §3.2); peran lain global.
-        /** @var User|null $user */
-        $user = $request->user();
-        if ($user !== null && $user->hasRole('petugas')) {
-            $query->where('user_id', $user->id);
-        }
-
-        if ($request->filled('year')) {
-            $query->whereYear('report_date', (int) $request->query('year'));
-        }
-        if ($request->filled('month')) {
-            $query->whereMonth('report_date', (int) $request->query('month'));
-        }
-        if ($request->filled('district_id')) {
-            $query->where('district_id', (int) $request->query('district_id'));
-        }
-        if ($request->filled('commodity')) {
-            $query->where('commodity', (string) $request->query('commodity'));
-        }
-
-        $subround = (int) $request->query('subround', 0);
-        if ($subround >= 1 && $subround <= 3) {
-            $query->where(function ($q) use ($subround): void {
-                foreach (range(($subround - 1) * 4 + 1, $subround * 4) as $month) {
-                    $q->orWhereMonth('report_date', $month);
-                }
-            });
-        }
-
-        $quarter = (int) $request->query('quarter', 0);
-        if ($quarter >= 1 && $quarter <= 4) {
-            $query->where(function ($q) use ($quarter): void {
-                foreach (range(($quarter - 1) * 3 + 1, $quarter * 3) as $month) {
-                    $q->orWhereMonth('report_date', $month);
-                }
-            });
-        }
+        ]);
+        $filter->applyToReportQuery($query);
 
         return $query->orderBy('report_date')->get();
-    }
-
-    private function periodLabel(Request $request): string
-    {
-        $year = (int) $request->query('year', now()->year);
-        $subround = (int) $request->query('subround', 0);
-        $quarter = (int) $request->query('quarter', 0);
-        $month = (int) $request->query('month', 0);
-
-        if ($subround >= 1 && $subround <= 3) {
-            return 'Subround '.$this->roman($subround).' ('.self::SUBROUND_MONTHS[$subround].') '.$year;
-        }
-        if ($quarter >= 1 && $quarter <= 4) {
-            return 'Triwulan '.$this->roman($quarter).' '.$year;
-        }
-        if ($month >= 1 && $month <= 12) {
-            return self::MONTHS[$month].' '.$year;
-        }
-
-        return 'Tahun '.$year;
     }
 
     /** @param Collection<int, Report> $reports */
@@ -463,7 +375,7 @@ final class PhenomenonController extends Controller
 
     private function roman(int $number): string
     {
-        return self::ROMAN[$number] ?? (string) $number;
+        return [1 => 'I', 2 => 'II', 3 => 'III', 4 => 'IV'][$number] ?? (string) $number;
     }
 
     private function districtCode(Report $report): string
