@@ -291,3 +291,19 @@ kerangka dokumentasi dan pusat konfigurasi metodologi BPS (sesuai ATURAN WAJIB #
 **Catatan/Keterbatasan:** NTP penuh (indeks harga yang diterima petani vs dibayar petani) belum dihitung — hanya perbandingan harga gabah terhadap HPP. Nilai HPP wajib dikonfirmasi BPS 3509.
 
 ---
+
+## [P2-5] Panel evaluasi akurasi — 2026-11-18
+
+**Status:** DONE
+**Masalah yang diselesaikan:** Temuan 3.13 / ROADMAP Fase 3 — evaluasi akurasi (estimasi internal vs rilis BPS) belum terealisasi.
+**Perubahan:**
+- Backend: migrasi & model `BpsRelease`; `ReferenceController::bpsReleasesImport()` (CSV, permission `reference-data.manage`, validasi ARAM/ATAP & upsert); `AnalyticsController::accuracy()` membandingkan KSA internal per periode (Q1–Q4, SR1–SR3) dengan rilis BPS; `AnalyticsController` baru.
+- Database: migrasi baru `2026_11_18_114513_create_bps_releases_table.php`.
+- Frontend: `PhenomenaPage.tsx` tab baru **"Evaluasi Akurasi"** dengan grafik batang sederhana (lebar proporsional terhadap selisih %); `lib/api.ts` — `getAccuracy`, `AccuracyRow`.
+- Konfigurasi: tidak ada kunci baru.
+**API:** `POST /api/v1/reference/bps-releases/import` (CSV `indikator,komoditas,tahun,periode,nilai,status,sumber`); `GET /api/v1/analytics/accuracy?year=&commodity=&indicator=` (permission `dashboard.view`) → `{data:[{indikator,komoditas,tahun,periode,status,nilai_internal,nilai_bps,selisih_abs,selisih_persen}]}`.
+**Test:** `tests/Feature/AccuracyEvaluationTest.php` (2 test: impor + perbandingan internal 900 vs BPS 1000 → selisih 100/-10%, filter komoditas) — **2 lulus, 0 gagal**. Total backend **120 lulus, 0 gagal (582 assertions)**; frontend **3/3 lulus**; semua verifikasi lulus.
+**Cara verifikasi manual:** impor CSV rilis BPS, buka tab "Evaluasi Akurasi", pilih tahun — muncul kartu per indikator/periode dengan nilai internal, nilai BPS, dan selisih persen.
+**Catatan/Keterbatasan:** Indikator yang didukung: `luas_panen_ha`, `produksi_ton`, `puso_ha`, `produktivitas_ton_ha`. Rilis diambil dari CSV; integrasi WebAPI BPS otomatis menyusul di P3-5.
+
+---

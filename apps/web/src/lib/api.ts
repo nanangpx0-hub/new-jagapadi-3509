@@ -882,6 +882,30 @@ export interface PhenomenonSummary {
   }>;
 }
 
+export interface AccuracyRow {
+  indikator: string;
+  komoditas: string;
+  tahun: number;
+  periode: string;
+  status: string;
+  sumber: string | null;
+  nilai_internal: number | null;
+  nilai_bps: number;
+  selisih_abs: number | null;
+  selisih_persen: number | null;
+}
+
+export async function getAccuracy(params: { year?: number; commodity?: string } = {}): Promise<AccuracyRow[]> {
+  const query = new URLSearchParams();
+  if (params.year) query.set('year', String(params.year));
+  if (params.commodity) query.set('commodity', params.commodity);
+  const qs = query.toString();
+  const res = await apiFetch<{ status: string; data: AccuracyRow[] }>(
+    `/api/v1/analytics/accuracy${qs ? `?${qs}` : ''}`,
+  );
+  return res.data;
+}
+
 export interface PdrbChange {
   absolut: number;
   persen: number | null;

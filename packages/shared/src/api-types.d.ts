@@ -4,6 +4,22 @@
  */
 
 export interface paths {
+    "/v1/analytics/accuracy": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["analytics.accuracy"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/audit-logs": {
         parameters: {
             query?: never;
@@ -499,6 +515,23 @@ export interface paths {
         put?: never;
         /** Impor Luas Baku Sawah (LBS) per kecamatan dari CSV (P1-3) */
         post: operations["reference.lbs.import"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/reference/bps-releases/import": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Impor rilis resmi BPS (ARAM/ATAP) dari CSV (P2-5) */
+        post: operations["reference.bps-releases.import"];
         delete?: never;
         options?: never;
         head?: never;
@@ -1106,6 +1139,49 @@ export interface components {
 }
 export type $defs = Record<string, never>;
 export interface operations {
+    "analytics.accuracy": {
+        parameters: {
+            query?: {
+                year?: number;
+                commodity?: string;
+                indicator?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @constant */
+                        status: "ok";
+                        data: {
+                            indikator: string;
+                            komoditas: string;
+                            tahun: string;
+                            periode: string;
+                            status: string;
+                            sumber: string;
+                            nilai_internal: number | null;
+                            nilai_bps: number;
+                            selisih_abs: number | null;
+                            selisih_persen: number | null;
+                        }[];
+                        meta: {
+                            total: number;
+                        };
+                    };
+                };
+            };
+            401: components["responses"]["AuthenticationException"];
+            422: components["responses"]["ValidationException"];
+        };
+    };
     "audit-logs.index": {
         parameters: {
             query?: never;
@@ -2383,6 +2459,49 @@ export interface operations {
                                 baris: number;
                                 /** @constant */
                                 alasan: "Data LBS tidak valid.";
+                            }[];
+                        };
+                    };
+                };
+            };
+            401: components["responses"]["AuthenticationException"];
+            422: components["responses"]["ValidationException"];
+        };
+    };
+    "reference.bps-releases.import": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "multipart/form-data": {
+                    /**
+                     * Format: binary
+                     * @description Maximum file size: 5120 kilobytes.
+                     */
+                    file: string;
+                };
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @constant */
+                        status: "ok";
+                        data: {
+                            inserted: number;
+                            updated: number;
+                            rejected: {
+                                baris: number;
+                                /** @constant */
+                                alasan: "Data rilis BPS tidak valid.";
                             }[];
                         };
                     };

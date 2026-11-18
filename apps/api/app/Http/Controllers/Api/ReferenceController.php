@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Http\Controllers\Api;
 
 use App\Http\Controllers\Controller;
+use App\Models\BpsRelease;
 use App\Models\Commodity;
 use App\Models\District;
 use App\Models\KsaMonthly;
@@ -66,6 +67,93 @@ final class ReferenceController extends Controller
             'status' => 'ok',
             'data' => $rows,
             'meta' => ['total' => count($rows)],
+        ]);
+    }
+
+    /** Impor rilis resmi BPS (ARAM/ATAP) dari CSV (P2-5). */
+    public function bpsReleasesImport(Request $request): JsonResponse
+    {
+        $validated = $request->validate([
+            'file' => ['required', 'file', 'extensions:csv,txt', 'max:5120'],
+        ]);
+
+        /** @var User $user */
+        $user = $request->user();
+        /** @var UploadedFile $file */
+        $file = $validated['file'];
+        $handle = fopen($file->getRealPath(), 'r');
+        if ($handle === false) {
+            throw ValidationException::withMessages(['file' => ['Berkas tidak dapat dibaca.']]);
+        }
+
+        $inserted = 0;
+        $updated = 0;
+        /** @var list<array{baris: int, alasan: string}> $rejected */
+        $rejected = [];
+        try {
+            $header = fgetcsv($handle);
+            if ($header === false) {
+                throw ValidationException::withMessages(['file' => ['Berkas CSV kosong.']]);
+            }
+            $header = array_map(
+                static fn ($h): string => strtolower(trim((string) preg_replace('/^\xEF\xBB\xBF/', '', (string) $h))),
+                $header
+            );
+            $expected = ['indikator', 'komoditas', 'tahun', 'periode', 'nilai', 'status', 'sumber'];
+            if (count(array_diff($expected, $header)) > 0) {
+                throw ValidationException::withMessages(['file' => ['Kolom wajib: '.implode(', ', $expected)]]);
+            }
+
+            $line = 1;
+            while (($row = fgetcsv($handle)) !== false) {
+                $line++;
+                if (count(array_filter($row, static fn ($v): bool => trim((string) $v) !== '')) === 0) {
+                    continue;
+                }
+                $data = [];
+                foreach ($header as $index => $column) {
+                    $data[$column] = trim((string) ($row[$index] ?? ''));
+                }
+                $year = filter_var($data['tahun'], FILTER_VALIDATE_INT);
+                $value = filter_var($data['nilai'], FILTER_VALIDATE_FLOAT);
+                if ($data['indikator'] === '' || $data['periode'] === ''
+                    || $year === false || $year < 2000 || $year > 2100
+                    || $value === false || ! in_array(strtoupper($data['status']), ['ARAM', 'ATAP'], true)) {
+                    $rejected[] = ['baris' => $line, 'alasan' => 'Data rilis BPS tidak valid.'];
+
+                    continue;
+                }
+
+                $attributes = [
+                    'indicator' => strtolower($data['indikator']),
+                    'commodity' => strtolower($data['komoditas'] !== '' ? $data['komoditas'] : 'padi'),
+                    'year' => (int) $year,
+                    'period' => strtoupper($data['periode']),
+                ];
+                $exists = BpsRelease::where($attributes)->exists();
+                BpsRelease::updateOrCreate($attributes, [
+                    'value' => (float) $value,
+                    'status' => strtoupper($data['status']),
+                    'source' => $data['sumber'] !== '' ? $data['sumber'] : null,
+                ]);
+                if ($exists) {
+                    $updated++;
+                } else {
+                    $inserted++;
+                }
+            }
+        } finally {
+            fclose($handle);
+        }
+
+        activity('reference-data')
+            ->causedBy($user)
+            ->withProperties(['inserted' => $inserted, 'updated' => $updated, 'rejected' => count($rejected)])
+            ->log('Impor rilis BPS (ARAM/ATAP) dari CSV.');
+
+        return response()->json([
+            'status' => 'ok',
+            'data' => ['inserted' => $inserted, 'updated' => $updated, 'rejected' => $rejected],
         ]);
     }
 

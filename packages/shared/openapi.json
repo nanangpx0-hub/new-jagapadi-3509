@@ -10,6 +10,140 @@
         }
     ],
     "paths": {
+        "/v1/analytics/accuracy": {
+            "get": {
+                "operationId": "analytics.accuracy",
+                "tags": [
+                    "Analytics"
+                ],
+                "parameters": [
+                    {
+                        "name": "year",
+                        "in": "query",
+                        "schema": {
+                            "type": "integer",
+                            "minimum": 2000,
+                            "maximum": 2100
+                        }
+                    },
+                    {
+                        "name": "commodity",
+                        "in": "query",
+                        "schema": {
+                            "type": "string",
+                            "maxLength": 50
+                        }
+                    },
+                    {
+                        "name": "indicator",
+                        "in": "query",
+                        "schema": {
+                            "type": "string",
+                            "maxLength": 100
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "status": {
+                                            "type": "string",
+                                            "const": "ok"
+                                        },
+                                        "data": {
+                                            "type": "array",
+                                            "items": {
+                                                "type": "object",
+                                                "properties": {
+                                                    "indikator": {
+                                                        "type": "string"
+                                                    },
+                                                    "komoditas": {
+                                                        "type": "string"
+                                                    },
+                                                    "tahun": {
+                                                        "type": "string"
+                                                    },
+                                                    "periode": {
+                                                        "type": "string"
+                                                    },
+                                                    "status": {
+                                                        "type": "string"
+                                                    },
+                                                    "sumber": {
+                                                        "type": "string"
+                                                    },
+                                                    "nilai_internal": {
+                                                        "type": [
+                                                            "number",
+                                                            "null"
+                                                        ]
+                                                    },
+                                                    "nilai_bps": {
+                                                        "type": "number"
+                                                    },
+                                                    "selisih_abs": {
+                                                        "type": [
+                                                            "number",
+                                                            "null"
+                                                        ]
+                                                    },
+                                                    "selisih_persen": {
+                                                        "type": [
+                                                            "number",
+                                                            "null"
+                                                        ]
+                                                    }
+                                                },
+                                                "required": [
+                                                    "indikator",
+                                                    "komoditas",
+                                                    "tahun",
+                                                    "periode",
+                                                    "status",
+                                                    "sumber",
+                                                    "nilai_internal",
+                                                    "nilai_bps",
+                                                    "selisih_abs",
+                                                    "selisih_persen"
+                                                ]
+                                            }
+                                        },
+                                        "meta": {
+                                            "type": "object",
+                                            "properties": {
+                                                "total": {
+                                                    "type": "integer"
+                                                }
+                                            },
+                                            "required": [
+                                                "total"
+                                            ]
+                                        }
+                                    },
+                                    "required": [
+                                        "status",
+                                        "data",
+                                        "meta"
+                                    ]
+                                }
+                            }
+                        }
+                    },
+                    "422": {
+                        "$ref": "#/components/responses/ValidationException"
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/AuthenticationException"
+                    }
+                }
+            }
+        },
         "/audit-logs": {
             "get": {
                 "operationId": "audit-logs.index",
@@ -3209,6 +3343,99 @@
                                                 }
                                             },
                                             "required": [
+                                                "updated",
+                                                "rejected"
+                                            ]
+                                        }
+                                    },
+                                    "required": [
+                                        "status",
+                                        "data"
+                                    ]
+                                }
+                            }
+                        }
+                    },
+                    "422": {
+                        "$ref": "#/components/responses/ValidationException"
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/AuthenticationException"
+                    }
+                }
+            }
+        },
+        "/v1/reference/bps-releases/import": {
+            "post": {
+                "operationId": "reference.bps-releases.import",
+                "summary": "Impor rilis resmi BPS (ARAM/ATAP) dari CSV (P2-5)",
+                "tags": [
+                    "Reference"
+                ],
+                "requestBody": {
+                    "required": true,
+                    "content": {
+                        "multipart/form-data": {
+                            "schema": {
+                                "type": "object",
+                                "properties": {
+                                    "file": {
+                                        "type": "string",
+                                        "format": "binary",
+                                        "contentMediaType": "application/octet-stream",
+                                        "description": "Maximum file size: 5120 kilobytes."
+                                    }
+                                },
+                                "required": [
+                                    "file"
+                                ]
+                            }
+                        }
+                    }
+                },
+                "responses": {
+                    "200": {
+                        "description": "",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "status": {
+                                            "type": "string",
+                                            "const": "ok"
+                                        },
+                                        "data": {
+                                            "type": "object",
+                                            "properties": {
+                                                "inserted": {
+                                                    "type": "integer"
+                                                },
+                                                "updated": {
+                                                    "type": "integer"
+                                                },
+                                                "rejected": {
+                                                    "type": "array",
+                                                    "items": {
+                                                        "type": "object",
+                                                        "properties": {
+                                                            "baris": {
+                                                                "type": "integer"
+                                                            },
+                                                            "alasan": {
+                                                                "type": "string",
+                                                                "const": "Data rilis BPS tidak valid."
+                                                            }
+                                                        },
+                                                        "required": [
+                                                            "baris",
+                                                            "alasan"
+                                                        ]
+                                                    }
+                                                }
+                                            },
+                                            "required": [
+                                                "inserted",
                                                 "updated",
                                                 "rejected"
                                             ]

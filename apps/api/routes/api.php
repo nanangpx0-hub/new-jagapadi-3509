@@ -2,6 +2,7 @@
 
 declare(strict_types=1);
 
+use App\Http\Controllers\Api\AnalyticsController;
 use App\Http\Controllers\Api\AuditLogController;
 use App\Http\Controllers\Api\AuthController;
 use App\Http\Controllers\Api\DistrictController;
@@ -92,6 +93,14 @@ Route::middleware('auth:sanctum')->group(function () {
             ->middleware('permission:reference-data.manage')->name('reference.ksa.import');
         Route::post('/lbs/import', [ReferenceController::class, 'lbsImport'])
             ->middleware('permission:reference-data.manage')->name('reference.lbs.import');
+        Route::post('/bps-releases/import', [ReferenceController::class, 'bpsReleasesImport'])
+            ->middleware('permission:reference-data.manage')->name('reference.bps-releases.import');
+    });
+
+    // Analitik & evaluasi akurasi (v1)
+    Route::prefix('v1/analytics')->group(function () {
+        Route::get('/accuracy', [AnalyticsController::class, 'accuracy'])
+            ->middleware('permission:dashboard.view')->name('analytics.accuracy');
     });
 
     // Template fenomena pendukung PDRB (v1) — P2-1

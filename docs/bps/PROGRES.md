@@ -23,7 +23,7 @@
 | P2-2 | Narasi komparatif | P2 | DONE | `PhenomenonNarrativeService`; rule-based; q-to-q & y-on-y |
 | P2-3 | Ekspor XLSX multi-sheet | P2 | DONE | 6 sheet; CSV `with_metadata=0`; mitra anonim |
 | P2-4 | Dukungan Harga Produsen Gabah & NTP | P2 | DONE | `price_quality`, `buyer_type`, panel HPP (NTP penuh menyusul) |
-| P2-5 | Panel evaluasi akurasi | P2 | TODO | |
+| P2-5 | Panel evaluasi akurasi | P2 | DONE | `bps_releases` + `/analytics/accuracy` + tab grafik |
 | P3-1 | Metadata Satu Data Indonesia | P3 | TODO | |
 | P3-2 | Kerahasiaan data (UU 16/1997, UU 27/2022) | P3 | TODO | |
 | P3-3 | Versi master wilayah & SLS | P3 | TODO | |
@@ -36,5 +36,5 @@
 |---|---|---|---|---|
 | P0 | 6 | 6 | 0 | 0 |
 | P1 | 6 | 6 | 0 | 0 |
-| P2 | 5 | 4 | 0 | 1 |
+| P2 | 5 | 5 | 0 | 0 |
 | P3 | 5 | 0 | 0 | 5 |

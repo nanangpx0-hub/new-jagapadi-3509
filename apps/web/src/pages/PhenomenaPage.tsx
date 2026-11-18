@@ -5,6 +5,7 @@ import { Panel } from '../components/Panel';
 import {
   downloadPhenomenaCsvUrl,
   downloadPhenomenaXlsxUrl,
+  getAccuracy,
   getPdrbPhenomena,
   getPhenomenaSummary,
   listDistricts,
@@ -36,7 +37,7 @@ export function PhenomenaPage() {
   const [commodity, setCommodity] = useState('');
   const [districtId, setDistrictId] = useState('');
   const [copied, setCopied] = useState(false);
-  const [tab, setTab] = useState<'rekap' | 'pdrb'>('rekap');
+  const [tab, setTab] = useState<'rekap' | 'pdrb' | 'akurasi'>('rekap');
 
   const params: PhenomenaParams = {
     year: Number(year) || undefined,
@@ -59,6 +60,11 @@ export function PhenomenaPage() {
       quarter ? Number(quarter) : Math.ceil((new Date().getMonth() + 1) / 3),
     ),
     enabled: tab === 'pdrb',
+  });
+  const accuracyQuery = useQuery({
+    queryKey: ['accuracy', year, commodity],
+    queryFn: () => getAccuracy({ year: Number(year) || currentYear, commodity: commodity || undefined }),
+    enabled: tab === 'akurasi',
   });
 
   const summary = summaryQuery.data;
@@ -99,7 +105,7 @@ export function PhenomenaPage() {
       </div>
 
       <div className="flex gap-2 border-b border-garis" role="tablist" aria-label="Jenis rekap">
-        {([['rekap', 'Rekap Fenomena'], ['pdrb', 'Fenomena PDRB']] as const).map(([key, label]) => (
+        {([['rekap', 'Rekap Fenomena'], ['pdrb', 'Fenomena PDRB'], ['akurasi', 'Evaluasi Akurasi']] as const).map(([key, label]) => (
           <button
             key={key}
             type="button"
@@ -420,7 +426,7 @@ export function PhenomenaPage() {
         </>
       ) : null}
         </>
-      ) : (
+      ) : tab === 'pdrb' ? (
         <Panel title="Fenomena Pendukung PDRB Lapangan Usaha A" bodyClassName="p-5">
           {pdrbQuery.isLoading ? (
             <div className="flex h-40 items-center justify-center"><Loader2 size={26} className="animate-spin text-tinta3" /></div>
@@ -461,6 +467,39 @@ export function PhenomenaPage() {
               ))}
             </div>
           ) : null}
+        </Panel>
+      ) : (
+        <Panel title="Evaluasi Akurasi — Estimasi Internal vs Rilis BPS" bodyClassName="p-5">
+          <p className="mb-3 text-[11px] text-tinta3">
+            Selisih absolut & persen antara angka KSA internal dan rilis BPS (ARAM/ATAP). Gunakan filter tahun/komoditas di atas.
+          </p>
+          {accuracyQuery.isLoading ? (
+            <div className="flex h-40 items-center justify-center"><Loader2 size={26} className="animate-spin text-tinta3" /></div>
+          ) : accuracyQuery.data && accuracyQuery.data.length > 0 ? (
+            <div className="space-y-3">
+              {accuracyQuery.data.map((row, index) => {
+                const lebar = Math.min(100, Math.abs(row.selisih_persen ?? 0));
+                return (
+                  <div key={`${row.indikator}-${row.periode}-${index}`} className="rounded-md border border-garis bg-panel2/60 p-3">
+                    <div className="flex flex-wrap items-center justify-between gap-2 text-xs">
+                      <span className="font-semibold text-tinta">{row.indikator} · {row.periode} {row.tahun}</span>
+                      <span className={`rounded-full px-2 py-0.5 text-[10px] font-bold ${row.status === 'ATAP' ? 'bg-chip-verifikasi-bg text-chip-verifikasi-fg' : 'bg-chip-warn-bg/40 text-chip-warn-fg'}`}>{row.status}</span>
+                    </div>
+                    <div className="mt-2 grid grid-cols-3 gap-2 text-[11px] text-tinta2">
+                      <span>Internal: {num(row.nilai_internal, 2)}</span>
+                      <span>BPS: {num(row.nilai_bps, 2)}</span>
+                      <span>Selisih: {row.selisih_persen === null ? '—' : `${row.selisih_persen > 0 ? '+' : ''}${num(row.selisih_persen, 1)}%`}</span>
+                    </div>
+                    <div className="mt-2 h-2 w-full overflow-hidden rounded-full bg-garis">
+                      <div className="h-full bg-cta" style={{ width: `${lebar}%` }} />
+                    </div>
+                  </div>
+                );
+              })}
+            </div>
+          ) : (
+            <p className="text-sm text-tinta3">Belum ada rilis BPS yang diimpor untuk filter ini.</p>
+          )}
         </Panel>
       )}
     </div>
