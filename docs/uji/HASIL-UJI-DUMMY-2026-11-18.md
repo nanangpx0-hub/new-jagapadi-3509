@@ -1,31 +1,27 @@
 # Hasil Uji Data Dummy JAGAPADI
 
-- Tanggal: 2026-11-18 17:40:29 WIB
-- Seed: 20261118
+- Tanggal: 2026-11-18 18:09:33 WIB
+- Seed: 1
 - Mode kirim: kernel internal (app()->handle)
-- Ringkasan: **82 PASS / 0 FAIL**
+- Ringkasan: **58 PASS / 0 FAIL**
 
 ## Jumlah laporan per jenis × status
 
 | Jenis | Draf | Submitted | Diverifikasi | Ditolak | Diarsipkan |
 |---|---|---|---|---|---|
 | Hama (Pest) | 8 | 5 | 12 | 1 | 1 |
-| Irigasi | 4 | 4 | 3 | 1 | 1 |
-| Pupuk | 4 | 4 | 3 | 1 | 1 |
+| Irigasi | 0 | 0 | 0 | 0 | 0 |
+| Pupuk | 0 | 0 | 0 | 0 | 0 |
 | Panen | 4 | 4 | 4 | 1 | 1 |
-| Cuaca | 4 | 4 | 3 | 1 | 1 |
-| Alsintan | 4 | 4 | 3 | 1 | 1 |
+| Cuaca | 0 | 0 | 0 | 0 | 0 |
+| Alsintan | 0 | 0 | 0 | 0 | 0 |
 
 ## Tabel PASS/FAIL
 
 | Grup | Pemeriksaan | Harapan | Aktual | Status |
 |---|---|---|---|---|
 | Idempotensi | Draf offline pest tersinkron dua kali | 1 baris, respons kedua 200 | count=1, status2=200 | PASS |
-| Idempotensi | Draf offline irrigation tersinkron dua kali | 1 baris, respons kedua 200 | count=1, status2=200 | PASS |
-| Idempotensi | Draf offline fertilizer tersinkron dua kali | 1 baris, respons kedua 200 | count=1, status2=200 | PASS |
 | Idempotensi | Draf offline harvest tersinkron dua kali | 1 baris, respons kedua 200 | count=1, status2=200 | PASS |
-| Idempotensi | Draf offline weather tersinkron dua kali | 1 baris, respons kedua 200 | count=1, status2=200 | PASS |
-| Idempotensi | Draf offline equipment tersinkron dua kali | 1 baris, respons kedua 200 | count=1, status2=200 | PASS |
 | Skenario BPS | Kewajaran produktivitas & harga memicu quality_flags | quality_flags tidak kosong | jumlah flag=2 | PASS |
 | Skenario BPS | Deduplikasi luas berjalan | dedup_ha < raw_sum_ha pada rekap | lihat pemeriksaan rekap | PASS |
 | Skenario BPS | Koordinat di luar kecamatan terdeteksi | is_coordinate_mismatch=true | is_coordinate_mismatch=true | PASS |
@@ -52,31 +48,11 @@
 | Jumlah Status | Hama (Pest) → Diverifikasi | 3 | 12 | PASS |
 | Jumlah Status | Hama (Pest) → Ditolak | 1 | 1 | PASS |
 | Jumlah Status | Hama (Pest) → Diarsipkan | 1 | 1 | PASS |
-| Jumlah Status | Irigasi → Draf | 4 | 4 | PASS |
-| Jumlah Status | Irigasi → Submitted | 4 | 4 | PASS |
-| Jumlah Status | Irigasi → Diverifikasi | 3 | 3 | PASS |
-| Jumlah Status | Irigasi → Ditolak | 1 | 1 | PASS |
-| Jumlah Status | Irigasi → Diarsipkan | 1 | 1 | PASS |
-| Jumlah Status | Pupuk → Draf | 4 | 4 | PASS |
-| Jumlah Status | Pupuk → Submitted | 4 | 4 | PASS |
-| Jumlah Status | Pupuk → Diverifikasi | 3 | 3 | PASS |
-| Jumlah Status | Pupuk → Ditolak | 1 | 1 | PASS |
-| Jumlah Status | Pupuk → Diarsipkan | 1 | 1 | PASS |
 | Jumlah Status | Panen → Draf | 4 | 4 | PASS |
 | Jumlah Status | Panen → Submitted | 4 | 4 | PASS |
 | Jumlah Status | Panen → Diverifikasi | 3 | 4 | PASS |
 | Jumlah Status | Panen → Ditolak | 1 | 1 | PASS |
 | Jumlah Status | Panen → Diarsipkan | 1 | 1 | PASS |
-| Jumlah Status | Cuaca → Draf | 4 | 4 | PASS |
-| Jumlah Status | Cuaca → Submitted | 4 | 4 | PASS |
-| Jumlah Status | Cuaca → Diverifikasi | 3 | 3 | PASS |
-| Jumlah Status | Cuaca → Ditolak | 1 | 1 | PASS |
-| Jumlah Status | Cuaca → Diarsipkan | 1 | 1 | PASS |
-| Jumlah Status | Alsintan → Draf | 4 | 4 | PASS |
-| Jumlah Status | Alsintan → Submitted | 4 | 4 | PASS |
-| Jumlah Status | Alsintan → Diverifikasi | 3 | 3 | PASS |
-| Jumlah Status | Alsintan → Ditolak | 1 | 1 | PASS |
-| Jumlah Status | Alsintan → Diarsipkan | 1 | 1 | PASS |
 | Foto | Setiap laporan non-Draf punya >= 1 foto | 0 tanpa foto | 0 tanpa foto | PASS |
 | Foto | Berkas foto tersedia di disk public | 0 hilang | 0 hilang | PASS |
 | Foto | Semua foto disimpan sebagai WebP | 0 bukan webp | 0 bukan webp | PASS |
@@ -86,22 +62,22 @@
 | Foto | Ada laporan dengan tepat 5 foto | ada | ada | PASS |
 | Nomor Laporan | Draf tidak punya nomor laporan | 0 | 0 | PASS |
 | Nomor Laporan | Laporan diproses selalu punya nomor | 0 tanpa nomor | 0 | PASS |
-| Nomor Laporan | Nomor laporan unik | 65 | 65 | PASS |
+| Nomor Laporan | Nomor laporan unik | 29 | 29 | PASS |
 | Nomor Laporan | Format nomor {PREFIX}-{YYYYMMDD}-{NNNN} | 0 tidak sesuai | 0 | PASS |
 | Riwayat Status | Setiap laporan uji punya riwayat status diawali Draf | 0 tidak sesuai | 0 | PASS |
-| Riwayat Status | Laporan Submitted punya entri submit | >= 1 | 25 | PASS |
+| Riwayat Status | Laporan Submitted punya entri submit | >= 1 | 9 | PASS |
 | Rekap Fenomena | Ringkasan fenomena dapat diakses | HTTP 200 + data | HTTP 200 + data | PASS |
 | Rekap Fenomena | Narasi q-to-q/y-on-y terisi | ada narasi tidak kosong | ada | PASS |
-| Rekap Fenomena | raw_sum_ha cocok dengan perhitungan manual | 62.50 | 62.50 | PASS |
-| Rekap Fenomena | dedup_ha cocok dengan perhitungan manual | 48.00 | 48.00 | PASS |
-| Ekspor | Ekspor CSV berhasil | HTTP 200 & ukuran > 0 | HTTP 200 & 17738 byte | PASS |
-| Ekspor | Ekspor XLSX berhasil | HTTP 200 & ukuran > 0 | HTTP 200 & 18270 byte | PASS |
+| Rekap Fenomena | raw_sum_ha cocok dengan perhitungan manual | 63.00 | 63.00 | PASS |
+| Rekap Fenomena | dedup_ha cocok dengan perhitungan manual | 48.50 | 48.50 | PASS |
+| Ekspor | Ekspor CSV berhasil | HTTP 200 & ukuran > 0 | HTTP 200 & 11081 byte | PASS |
+| Ekspor | Ekspor XLSX berhasil | HTTP 200 & ukuran > 0 | HTTP 200 & 17651 byte | PASS |
 | Hak Akses | Petugas hanya melihat laporan miliknya | 0 laporan orang lain | 0 | PASS |
 | Hak Akses | Viewer menerima koordinat yang dibulatkan | 0 tidak dibulatkan | 0 | PASS |
-| Skenario BPS | Deduplikasi luas berjalan | dedup_ha < raw_sum_ha | 48.00 < 62.50 | PASS |
+| Skenario BPS | Deduplikasi luas berjalan | dedup_ha < raw_sum_ha | 48.50 < 63.00 | PASS |
 | Analitik | Beban kerja mitra uji terisi (3 petugas) | >= 3 mitra uji | 3 | PASS |
-| Notifikasi | Notifikasi verifikasi terbentuk | > 0 | 34 | PASS |
-| Notifikasi | Notifikasi penolakan terbentuk | > 0 | 12 | PASS |
+| Notifikasi | Notifikasi verifikasi terbentuk | > 0 | 18 | PASS |
+| Notifikasi | Notifikasi penolakan terbentuk | > 0 | 4 | PASS |
 
 ## Bug ditemukan
 

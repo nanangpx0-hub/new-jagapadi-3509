@@ -19,6 +19,7 @@
 | 0 | [SERVER-HARDWARE-SPEC.md](SERVER-HARDWARE-SPEC.md) | **Spesifikasi perangkat keras server (`DESKTOP-221G8EB`)**, alokasi RAM 32 GB (WSL2/PostgreSQL/Redis), dan checklist operasional host |
 | 0 | [PHASE0-INFRA-STATUS-2026-11-03.md](PHASE0-INFRA-STATUS-2026-11-03.md) | **Status & bukti verifikasi live infrastruktur Fase 0** (Docker, PostgreSQL 16.4 + PostGIS 3.4.3, Redis 7, Mailpit, PHP 8.3.36, Composer 2.8.12, Node v24.11.0) |
 | 0 | [GAP-CHECK-2026-11-02.md](GAP-CHECK-2026-11-02.md) | Pemeriksaan kekurangan awal & status resolusinya |
+| 0 | [DOKUMENTASI_APLIKASI_V3.md](DOKUMENTASI_APLIKASI_V3.md) | Dokumentasi terpadu analisis fungsi, UI, arsitektur, fitur, peran, dan target pengguna JAGAPADI v3 |
 | 1 | [LARAGON-ENVIRONMENT.md](LARAGON-ENVIRONMENT.md) | **Ikhtisar lingkungan**: versi Laragon, semua komponen runtime + versi, status service, path penting |
 | 2 | [LARAGON-CONFIGURATION.md](LARAGON-CONFIGURATION.md) | **Konfigurasi detail**: struktur direktori, `laragon.ini`, Apache/httpd.conf, virtual hosts, hosts file, alias tools, SSL, akses LAN |
 | 3 | [LARAGON-DATABASE.md](LARAGON-DATABASE.md) | **Database MySQL 8.0.30**: konfigurasi, inventaris 45+ database, kredensial default, backup/restore, catatan upgrade & pemisahan dengan PostgreSQL v3 |
