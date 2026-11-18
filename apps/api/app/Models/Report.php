@@ -50,6 +50,8 @@ class Report extends Model
         'district_id',
         'village_id',
         'sls_id',
+        'sls_idsls_snapshot',
+        'sls_period_snapshot',
         'location_name',
         'address_detail',
         'latitude',

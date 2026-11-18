@@ -16,6 +16,9 @@ class Sls extends Model
         'district_id',
         'village_id',
         'idsls',
+        'period',
+        'valid_from',
+        'valid_to',
         'code',
         'name',
         'latitude',
@@ -33,7 +36,24 @@ class Sls extends Model
             'latitude' => 'float',
             'longitude' => 'float',
             'luas' => 'float',
+            'valid_from' => 'date:Y-m-d',
+            'valid_to' => 'date:Y-m-d',
         ];
+    }
+
+    /** Periode SLS aktif terbaru (berlaku hari ini). */
+    public static function activePeriod(): ?string
+    {
+        $today = now()->toDateString();
+
+        return self::query()
+            ->where(static function ($query) use ($today): void {
+                $query->whereNull('valid_from')->orWhere('valid_from', '<=', $today);
+            })
+            ->where(static function ($query) use ($today): void {
+                $query->whereNull('valid_to')->orWhere('valid_to', '>=', $today);
+            })
+            ->max('period');
     }
 
     public function village(): BelongsTo

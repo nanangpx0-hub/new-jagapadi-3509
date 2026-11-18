@@ -26,7 +26,7 @@
 | P2-5 | Panel evaluasi akurasi | P2 | DONE | `bps_releases` + `/analytics/accuracy` + tab grafik |
 | P3-1 | Metadata Satu Data Indonesia | P3 | DONE | `config/sdi.php`, endpoint metadata, draft SDI |
 | P3-2 | Kerahasiaan data (UU 16/1997, UU 27/2022) | P3 | DONE | `PrivacyService`; koordinat 3 desimal; ambang n≥3 |
-| P3-3 | Versi master wilayah & SLS | P3 | TODO | |
+| P3-3 | Versi master wilayah & SLS | P3 | DONE | `sls.period`, snapshot, crosswalk, `bps:import-sls` |
 | P3-4 | Manajemen mitra | P3 | TODO | |
 | P3-5 | Integrasi WebAPI BPS (bukan scraping) | P3 | TODO | |
 
@@ -37,4 +37,4 @@
 | P0 | 6 | 6 | 0 | 0 |
 | P1 | 6 | 6 | 0 | 0 |
 | P2 | 5 | 5 | 0 | 0 |
-| P3 | 5 | 2 | 0 | 3 |
+| P3 | 5 | 3 | 0 | 2 |

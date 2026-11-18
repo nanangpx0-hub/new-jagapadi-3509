@@ -18,6 +18,7 @@ use App\Models\ReportPestFollowup;
 use App\Models\ReportPhoto;
 use App\Models\ReportStatusHistory;
 use App\Models\ReportWeatherDetail;
+use App\Models\Sls;
 use App\Models\User;
 use App\Models\Village;
 use Carbon\Carbon;
@@ -416,6 +417,17 @@ class ReportService
             $segmentMismatch = $this->segmentMismatch($segmentCode, (int) $data['district_id']);
             $this->enforceSegmentPolicy($segmentMismatch);
 
+            // P3-3: simpan snapshot SLS saat laporan dibuat.
+            $slsSnapshotId = null;
+            $slsSnapshotPeriod = null;
+            if (isset($data['sls_id'])) {
+                $sls = Sls::find((int) $data['sls_id']);
+                if ($sls !== null) {
+                    $slsSnapshotId = (string) $sls->idsls;
+                    $slsSnapshotPeriod = (string) $sls->period;
+                }
+            }
+
             $report = Report::create([
                 'client_uuid' => $data['client_uuid'] ?? null,
                 'report_number' => null,
@@ -432,6 +444,8 @@ class ReportService
                 'district_id' => $data['district_id'],
                 'village_id' => $data['village_id'] ?? null,
                 'sls_id' => $data['sls_id'] ?? null,
+                'sls_idsls_snapshot' => $slsSnapshotId,
+                'sls_period_snapshot' => $slsSnapshotPeriod,
                 'location_name' => $data['location_name'] ?? null,
                 'address_detail' => $data['address_detail'] ?? null,
                 'latitude' => $data['latitude'] ?? null,
@@ -700,6 +714,13 @@ class ReportService
                 if (array_key_exists($field, $data)) {
                     $update[$field] = $data[$field];
                 }
+            }
+
+            // P3-3: snapshot SLS mengikuti perubahan SLS.
+            if (array_key_exists('sls_id', $data)) {
+                $sls = isset($data['sls_id']) ? Sls::find((int) $data['sls_id']) : null;
+                $update['sls_idsls_snapshot'] = $sls?->idsls;
+                $update['sls_period_snapshot'] = $sls?->period;
             }
 
             // Koordinat berubah → update geom & re-check mismatch

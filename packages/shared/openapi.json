@@ -7441,6 +7441,18 @@
                         ],
                         "items": {}
                     },
+                    "sls_idsls_snapshot": {
+                        "type": [
+                            "string",
+                            "null"
+                        ]
+                    },
+                    "sls_period_snapshot": {
+                        "type": [
+                            "string",
+                            "null"
+                        ]
+                    },
                     "subround": {
                         "type": "integer"
                     },
@@ -7479,6 +7491,8 @@
                     "statistical_impacts",
                     "is_segment_mismatch",
                     "quality_flags",
+                    "sls_idsls_snapshot",
+                    "sls_period_snapshot",
                     "subround",
                     "quarter"
                 ],
@@ -7690,6 +7704,23 @@
                             "string",
                             "null"
                         ]
+                    },
+                    "period": {
+                        "type": "string"
+                    },
+                    "valid_from": {
+                        "type": [
+                            "string",
+                            "null"
+                        ],
+                        "format": "date"
+                    },
+                    "valid_to": {
+                        "type": [
+                            "string",
+                            "null"
+                        ],
+                        "format": "date"
                     }
                 },
                 "required": [
@@ -7707,7 +7738,10 @@
                     "latitude",
                     "longitude",
                     "geom",
-                    "centroid"
+                    "centroid",
+                    "period",
+                    "valid_from",
+                    "valid_to"
                 ],
                 "title": "Sls"
             },

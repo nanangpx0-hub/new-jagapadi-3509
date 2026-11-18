@@ -91,7 +91,13 @@ final class DistrictController extends Controller
 
         $nearestSls = null;
         $slsDistance = null;
-        foreach (Sls::where('village_id', $nearestVillage->id)
+        // P3-3: reverse-geocoding hanya memakai SLS periode aktif.
+        $activePeriod = Sls::activePeriod();
+        $slsQuery = Sls::where('village_id', $nearestVillage->id);
+        if ($activePeriod !== null) {
+            $slsQuery->where('period', $activePeriod);
+        }
+        foreach ($slsQuery
             ->whereNotNull('latitude')
             ->whereNotNull('longitude')
             ->get() as $sls) {

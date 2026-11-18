@@ -1037,6 +1037,8 @@ export interface components {
             statistical_impacts: string[] | null;
             is_segment_mismatch: boolean;
             quality_flags: unknown[] | null;
+            sls_idsls_snapshot: string | null;
+            sls_period_snapshot: string | null;
             subround: number;
             quarter: number;
         };
@@ -1089,6 +1091,11 @@ export interface components {
             longitude: number | null;
             geom: string | null;
             centroid: string | null;
+            period: string;
+            /** Format: date */
+            valid_from: string | null;
+            /** Format: date */
+            valid_to: string | null;
         };
         /** Village */
         Village: {

@@ -341,3 +341,19 @@ kerangka dokumentasi dan pusat konfigurasi metodologi BPS (sesuai ATURAN WAJIB #
 **Catatan/Keterbatasan:** Kanal publik belum ada di baseline; saat dibangun wajib memakai `PrivacyService` yang sama. Presisi koordinat 3 desimal (~110 m) dan ambang n≥3 masih default sementara.
 
 ---
+
+## [P3-3] Versi master wilayah & SLS — 2026-11-18
+
+**Status:** DONE
+**Masalah yang diselesaikan:** Temuan 3.12 — tabel `sls` hanya memakai `idsls` unik tanpa periode pemutakhiran, sehingga histori laporan hilang setelah SLS berubah (pemekaran/penggabungan).
+**Perubahan:**
+- Backend: model `Sls` (`period`, `valid_from`, `valid_to`, `activePeriod()`), `SlsCrosswalk` baru, `Report` snapshot fields; `ReportService` mengisi snapshot saat create/update; `DistrictController::locate()` hanya memakai SLS periode aktif; perintah Artisan baru `bps:import-sls {path} {--period=}` (mendukung JSON pola `SlsSeeder` dan GeoJSON FeatureCollection dari `data/poligon sls/` dengan centroid dari geometri).
+- Database: migrasi baru `2026_11_18_120844_add_period_to_sls_and_snapshots_to_reports.php` (unique `(idsls, period)` menggantikan unique `idsls`; backfill snapshot laporan) dan `2026_11_18_120845_create_sls_crosswalk_table.php`.
+- Frontend: tidak ada (field snapshot ditambahkan, bukan dihapus).
+- Konfigurasi: tidak ada.
+**API:** `GET /api/regions/locate` kini mengembalikan SLS periode aktif saja; `GET /api/reports` menyertakan `sls_idsls_snapshot` & `sls_period_snapshot`. Perintah: `php artisan bps:import-sls database/data/sls.json --period=2026-S1`.
+**Test:** `tests/Feature/SlsVersioningTest.php` (5 test: idsls unik per periode, snapshot saat create, reverse-geocoding periode aktif, impor perintah, crosswalk) — **5 lulus, 0 gagal**. Total backend **129 lulus, 0 gagal (631 assertions)**; frontend **3/3 lulus**; semua verifikasi lulus.
+**Cara verifikasi manual:** jalankan `php artisan bps:import-sls <path> --period=2026-S2`, lalu buat laporan dengan SLS tersebut — laporan menyimpan `sls_idsls_snapshot` & `sls_period_snapshot`; `/api/regions/locate` hanya mengembalikan SLS periode aktif.
+**Catatan/Keterbatasan:** Migrasi `down()` memulihkan unique lama tetapi tidak memulihkan nilai snapshot yang di-backfill. Centroid GeoJSON dihitung rata-rata titik (pendekatan), bukan centroid geometri PostGIS sejati.
+
+---
