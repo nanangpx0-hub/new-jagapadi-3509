@@ -227,6 +227,179 @@
                 }
             }
         },
+        "/v1/analytics/monitoring": {
+            "get": {
+                "operationId": "analytics.monitoring",
+                "summary": "Monitoring kelengkapan & ketepatan waktu pelaporan per kecamatan (J-7).\nQuery agregat \u2014 tanpa N+1",
+                "tags": [
+                    "Analytics"
+                ],
+                "parameters": [
+                    {
+                        "name": "year",
+                        "in": "query",
+                        "schema": {
+                            "type": "integer",
+                            "minimum": 2000,
+                            "maximum": 2100
+                        }
+                    },
+                    {
+                        "name": "month",
+                        "in": "query",
+                        "schema": {
+                            "type": "integer",
+                            "minimum": 1,
+                            "maximum": 12
+                        }
+                    },
+                    {
+                        "name": "quarter",
+                        "in": "query",
+                        "schema": {
+                            "type": "integer",
+                            "minimum": 1,
+                            "maximum": 4
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "status": {
+                                            "type": "string",
+                                            "const": "ok"
+                                        },
+                                        "data": {
+                                            "type": "object",
+                                            "properties": {
+                                                "kecamatan": {
+                                                    "type": "array",
+                                                    "items": {
+                                                        "type": "object",
+                                                        "properties": {
+                                                            "district_id": {
+                                                                "type": "string"
+                                                            },
+                                                            "district_code": {
+                                                                "type": "string"
+                                                            },
+                                                            "district_name": {
+                                                                "type": "string"
+                                                            },
+                                                            "jumlah_laporan": {
+                                                                "type": "integer"
+                                                            },
+                                                            "jumlah_terverifikasi": {
+                                                                "type": "integer"
+                                                            },
+                                                            "median_lag_lapor_hari": {
+                                                                "type": [
+                                                                    "number",
+                                                                    "null"
+                                                                ]
+                                                            },
+                                                            "median_lag_verifikasi_hari": {
+                                                                "type": [
+                                                                    "number",
+                                                                    "null"
+                                                                ]
+                                                            },
+                                                            "backlog_submitted": {
+                                                                "type": "integer"
+                                                            },
+                                                            "ksa_luas_panen_ha": {
+                                                                "type": "number"
+                                                            },
+                                                            "ksa_luas_puso_ha": {
+                                                                "type": "number"
+                                                            },
+                                                            "silent": {
+                                                                "type": "boolean"
+                                                            }
+                                                        },
+                                                        "required": [
+                                                            "district_id",
+                                                            "district_code",
+                                                            "district_name",
+                                                            "jumlah_laporan",
+                                                            "jumlah_terverifikasi",
+                                                            "median_lag_lapor_hari",
+                                                            "median_lag_verifikasi_hari",
+                                                            "backlog_submitted",
+                                                            "ksa_luas_panen_ha",
+                                                            "ksa_luas_puso_ha",
+                                                            "silent"
+                                                        ]
+                                                    }
+                                                },
+                                                "ringkasan": {
+                                                    "type": "object",
+                                                    "properties": {
+                                                        "persen_kecamatan_terlapor": {
+                                                            "type": "number"
+                                                        },
+                                                        "persen_laporan_terverifikasi": {
+                                                            "type": "number"
+                                                        },
+                                                        "median_lag_lapor_hari": {
+                                                            "type": [
+                                                                "number",
+                                                                "null"
+                                                            ]
+                                                        },
+                                                        "median_lag_verifikasi_hari": {
+                                                            "type": [
+                                                                "number",
+                                                                "null"
+                                                            ]
+                                                        },
+                                                        "total_backlog": {
+                                                            "type": "integer",
+                                                            "const": 0
+                                                        },
+                                                        "total_kecamatan": {
+                                                            "type": "integer"
+                                                        }
+                                                    },
+                                                    "required": [
+                                                        "persen_kecamatan_terlapor",
+                                                        "persen_laporan_terverifikasi",
+                                                        "median_lag_lapor_hari",
+                                                        "median_lag_verifikasi_hari",
+                                                        "total_backlog",
+                                                        "total_kecamatan"
+                                                    ]
+                                                }
+                                            },
+                                            "required": [
+                                                "kecamatan",
+                                                "ringkasan"
+                                            ]
+                                        }
+                                    },
+                                    "required": [
+                                        "status",
+                                        "data"
+                                    ]
+                                }
+                            }
+                        }
+                    },
+                    "422": {
+                        "$ref": "#/components/responses/ValidationException"
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/AuthenticationException"
+                    }
+                }
+            }
+        },
         "/audit-logs": {
             "get": {
                 "operationId": "audit-logs.index",

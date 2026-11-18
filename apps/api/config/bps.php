@@ -30,6 +30,11 @@ return [
         'tidak_tercakup_catatan' => 'Tidak dicakup oleh laporan lapangan JAGAPADI',
     ],
 
+    'monitoring' => [
+        // KONFIRMASI BPS 3509: default sementara ambang backlog verifikasi (hari, J-7).
+        'backlog_days' => (int) env('BPS_MONITORING_BACKLOG_DAYS', 7),
+    ],
+
     'quality' => [
         // KONFIRMASI BPS 3509: default sementara larangan verifikasi laporan sendiri (four-eyes, J-4).
         'allow_self_verification' => (bool) env('BPS_ALLOW_SELF_VERIFICATION', false),

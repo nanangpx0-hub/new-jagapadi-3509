@@ -37,6 +37,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/v1/analytics/monitoring": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Monitoring kelengkapan & ketepatan waktu pelaporan per kecamatan (J-7).
+         *     Query agregat — tanpa N+1
+         */
+        get: operations["analytics.monitoring"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/audit-logs": {
         parameters: {
             query?: never;
@@ -1360,6 +1380,58 @@ export interface operations {
                 };
             };
             401: components["responses"]["AuthenticationException"];
+        };
+    };
+    "analytics.monitoring": {
+        parameters: {
+            query?: {
+                year?: number;
+                month?: number;
+                quarter?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @constant */
+                        status: "ok";
+                        data: {
+                            kecamatan: {
+                                district_id: string;
+                                district_code: string;
+                                district_name: string;
+                                jumlah_laporan: number;
+                                jumlah_terverifikasi: number;
+                                median_lag_lapor_hari: number | null;
+                                median_lag_verifikasi_hari: number | null;
+                                backlog_submitted: number;
+                                ksa_luas_panen_ha: number;
+                                ksa_luas_puso_ha: number;
+                                silent: boolean;
+                            }[];
+                            ringkasan: {
+                                persen_kecamatan_terlapor: number;
+                                persen_laporan_terverifikasi: number;
+                                median_lag_lapor_hari: number | null;
+                                median_lag_verifikasi_hari: number | null;
+                                /** @constant */
+                                total_backlog: 0;
+                                total_kecamatan: number;
+                            };
+                        };
+                    };
+                };
+            };
+            401: components["responses"]["AuthenticationException"];
+            422: components["responses"]["ValidationException"];
         };
     };
     "audit-logs.index": {

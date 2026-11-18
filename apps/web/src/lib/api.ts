@@ -922,6 +922,40 @@ export async function importReference(
   return res.data;
 }
 
+export interface MonitoringRow {
+  district_id: number;
+  district_code: string;
+  district_name: string;
+  jumlah_laporan: number;
+  jumlah_terverifikasi: number;
+  median_lag_lapor_hari: number | null;
+  median_lag_verifikasi_hari: number | null;
+  backlog_submitted: number;
+  ksa_luas_panen_ha: number;
+  ksa_luas_puso_ha: number;
+  silent: boolean;
+}
+
+export interface MonitoringData {
+  kecamatan: MonitoringRow[];
+  ringkasan: {
+    persen_kecamatan_terlapor: number;
+    persen_laporan_terverifikasi: number;
+    median_lag_lapor_hari: number | null;
+    median_lag_verifikasi_hari: number | null;
+    total_backlog: number;
+    total_kecamatan: number;
+  };
+}
+
+export async function getMonitoring(params: { year: number; month?: number; quarter?: number }): Promise<MonitoringData> {
+  const query = new URLSearchParams({ year: String(params.year) });
+  if (params.month) query.set('month', String(params.month));
+  if (params.quarter) query.set('quarter', String(params.quarter));
+  const res = await apiFetch<{ status: string; data: MonitoringData }>(`/api/v1/analytics/monitoring?${query}`);
+  return res.data;
+}
+
 export interface PeriodClosure {
   id: number;
   year: number;

@@ -6,14 +6,17 @@ namespace App\Http\Controllers\Api;
 
 use App\Http\Controllers\Controller;
 use App\Models\BpsRelease;
+use App\Models\District;
 use App\Models\KsaMonthly;
 use App\Models\Report;
 use App\Models\ReportStatusHistory;
 use App\Models\User;
+use App\Support\PhenomenonFilter;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\Validator;
+use Illuminate\Validation\ValidationException;
 
 /** Analitik/Evaluasi akurasi estimasi internal vs rilis BPS (P2-5). */
 final class AnalyticsController extends Controller
@@ -85,6 +88,152 @@ final class AnalyticsController extends Controller
             'data' => $rows,
             'meta' => ['total' => count($rows)],
         ]);
+    }
+
+    /**
+     * Monitoring kelengkapan & ketepatan waktu pelaporan per kecamatan (J-7).
+     * Query agregat — tanpa N+1.
+     */
+    public function monitoring(Request $request): JsonResponse
+    {
+        $validated = Validator::make($request->query(), [
+            'year' => ['sometimes', 'integer', 'between:2000,2100'],
+            'month' => ['sometimes', 'integer', 'between:1,12'],
+            'quarter' => ['sometimes', 'integer', 'between:1,4'],
+        ])->validate();
+        $year = isset($validated['year']) ? (int) $validated['year'] : (int) now()->year;
+        if (isset($validated['month']) && isset($validated['quarter'])) {
+            throw ValidationException::withMessages([
+                'month' => ['Bulan dan triwulan tidak boleh bersamaan.'],
+            ]);
+        }
+        $months = isset($validated['quarter'])
+            ? range(($validated['quarter'] - 1) * 3 + 1, (int) $validated['quarter'] * 3)
+            : (isset($validated['month']) ? [(int) $validated['month']] : range(1, 12));
+
+        $internalParams = [
+            'year' => $year,
+            'commodity' => 'all',
+            'include_unverified' => 1,
+        ];
+        if (isset($validated['month'])) {
+            $internalParams['month'] = (int) $validated['month'];
+        }
+        if (isset($validated['quarter'])) {
+            $internalParams['quarter'] = (int) $validated['quarter'];
+        }
+        $monitoringRequest = Request::create('/api/phenomena/summary', 'GET', $internalParams);
+        $filter = PhenomenonFilter::fromRequest($monitoringRequest);
+        $query = Report::query();
+        $filter->applyToReportQuery($query);
+        $reports = $query->get(['id', 'district_id', 'user_id', 'status', 'event_date', 'report_date', 'created_at']);
+        $byDistrict = $reports->groupBy('district_id');
+
+        $ids = $reports->pluck('id');
+        $histories = ReportStatusHistory::whereIn('report_id', $ids)
+            ->whereIn('to_status', [Report::STATUS_SUBMITTED, Report::STATUS_VERIFIED])
+            ->get(['report_id', 'to_status', 'created_at'])
+            ->groupBy('report_id');
+        $ksa = KsaMonthly::where('year', $year)
+            ->whereIn('month', $months)
+            ->selectRaw('district_id, SUM(harvest_area_ha) AS panen, SUM(puso_area_ha) AS puso')
+            ->groupBy('district_id')
+            ->get()
+            ->keyBy('district_id');
+        $districts = District::orderBy('code')->get(['id', 'code', 'name']);
+
+        $backlogLimit = now()->subDays((int) config('bps.monitoring.backlog_days'));
+        $pering = [];
+        $allLapor = [];
+        $allVerifikasi = [];
+        $totalBacklog = 0;
+        $totalLaporan = 0;
+        $totalTerverifikasi = 0;
+
+        foreach ($districts as $district) {
+            $rows = $byDistrict->get($district->id, collect());
+            $total = $rows->count();
+            $terverifikasi = $rows->where('status', Report::STATUS_VERIFIED)->count();
+            $lapor = [];
+            $verifikasi = [];
+            $backlog = 0;
+            foreach ($rows as $report) {
+                $tanggalKejadian = $report->event_date ?? $report->report_date;
+                if ($tanggalKejadian && $report->created_at) {
+                    $lag = (int) floor(abs(Carbon::parse((string) $report->created_at)
+                        ->diffInDays(Carbon::parse((string) $tanggalKejadian))));
+                    // Abaikan lag tidak wajar (> batas kejadian) agar median tidak bias.
+                    if ($lag <= (int) config('bps.period.max_event_lag_days')) {
+                        $lapor[] = $lag;
+                    }
+                }
+                if ($report->status === Report::STATUS_SUBMITTED
+                    && $report->created_at && Carbon::parse((string) $report->created_at)->lt($backlogLimit)) {
+                    $backlog++;
+                }
+                $riwayat = $histories->get($report->id, collect());
+                $submitted = $riwayat->firstWhere('to_status', Report::STATUS_SUBMITTED);
+                $verified = $riwayat->firstWhere('to_status', Report::STATUS_VERIFIED);
+                if ($submitted && $verified && $submitted->created_at && $verified->created_at) {
+                    $verifikasi[] = (int) floor(abs(Carbon::parse((string) $verified->created_at)
+                        ->diffInDays(Carbon::parse((string) $submitted->created_at))));
+                }
+            }
+            $allLapor = array_merge($allLapor, $lapor);
+            $allVerifikasi = array_merge($allVerifikasi, $verifikasi);
+            $totalBacklog += $backlog;
+            $totalLaporan += $total;
+            $totalTerverifikasi += $terverifikasi;
+            $ksaRow = $ksa->get($district->id);
+            $panen = $ksaRow ? (float) $ksaRow->getAttribute('panen') : 0.0;
+            $puso = $ksaRow ? (float) $ksaRow->getAttribute('puso') : 0.0;
+
+            $pering[] = [
+                'district_id' => $district->id,
+                'district_code' => (string) $district->code,
+                'district_name' => (string) $district->name,
+                'jumlah_laporan' => $total,
+                'jumlah_terverifikasi' => $terverifikasi,
+                'median_lag_lapor_hari' => $this->median($lapor),
+                'median_lag_verifikasi_hari' => $this->median($verifikasi),
+                'backlog_submitted' => $backlog,
+                'ksa_luas_panen_ha' => round($panen, 2),
+                'ksa_luas_puso_ha' => round($puso, 2),
+                'silent' => $total === 0 && ($panen > 0 || $puso > 0),
+            ];
+        }
+
+        return response()->json([
+            'status' => 'ok',
+            'data' => [
+                'kecamatan' => $pering,
+                'ringkasan' => [
+                    'persen_kecamatan_terlapor' => $districts->count() > 0
+                        ? round(collect($pering)->where('jumlah_laporan', '>', 0)->count() / $districts->count() * 100, 2) : 0.0,
+                    'persen_laporan_terverifikasi' => $totalLaporan > 0
+                        ? round($totalTerverifikasi / $totalLaporan * 100, 2) : 0.0,
+                    'median_lag_lapor_hari' => $this->median($allLapor),
+                    'median_lag_verifikasi_hari' => $this->median($allVerifikasi),
+                    'total_backlog' => $totalBacklog,
+                    'total_kecamatan' => $districts->count(),
+                ],
+            ],
+        ]);
+    }
+
+    /** @param list<float|int> $values */
+    private function median(array $values): ?float
+    {
+        if ($values === []) {
+            return null;
+        }
+        sort($values);
+        $count = count($values);
+        $mid = intdiv($count, 2);
+
+        return $count % 2 === 1
+            ? (float) $values[$mid]
+            : round(((float) $values[$mid - 1] + (float) $values[$mid]) / 2, 2);
     }
 
     /** @return array<int, int>|null */

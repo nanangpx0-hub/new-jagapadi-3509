@@ -1,11 +1,13 @@
-import { Check, ClipboardCopy, Download, Loader2, MapPinned, TriangleAlert } from 'lucide-react';
+import { Activity, Check, ClipboardCopy, Clock3, Download, Loader2, MapPinned, ShieldCheck, TriangleAlert } from 'lucide-react';
 import { useState } from 'react';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { Panel } from '../components/Panel';
+import { KpiCard } from '../components/KpiCard';
 import {
   downloadPhenomenaCsvUrl,
   downloadPhenomenaXlsxUrl,
   getAccuracy,
+  getMonitoring,
   getPdrbPhenomena,
   getPhenomenaSummary,
   listDistricts,
@@ -43,7 +45,7 @@ export function PhenomenaPage() {
   const [commodity, setCommodity] = useState('padi');
   const [districtId, setDistrictId] = useState('');
   const [copied, setCopied] = useState(false);
-  const [tab, setTab] = useState<'rekap' | 'pdrb' | 'akurasi'>('rekap');
+  const [tab, setTab] = useState<'rekap' | 'pdrb' | 'akurasi' | 'monitoring'>('rekap');
   const { hasPermission } = useAuth();
   const queryClient = useQueryClient();
   const [closeType, setCloseType] = useState('quarter');
@@ -76,6 +78,15 @@ export function PhenomenaPage() {
       quarter ? Number(quarter) : Math.ceil((new Date().getMonth() + 1) / 3),
     ),
     enabled: tab === 'pdrb',
+  });
+  const monitoringQuery = useQuery({
+    queryKey: ['monitoring', year, month, quarter],
+    queryFn: () => getMonitoring({
+      year: Number(year) || currentYear,
+      month: month ? Number(month) : undefined,
+      quarter: quarter ? Number(quarter) : undefined,
+    }),
+    enabled: tab === 'monitoring',
   });
   const accuracyQuery = useQuery({
     queryKey: ['accuracy', year, commodity],
@@ -121,7 +132,7 @@ export function PhenomenaPage() {
       </div>
 
       <div className="flex gap-2 border-b border-garis" role="tablist" aria-label="Jenis rekap">
-        {([['rekap', 'Rekap Fenomena'], ['pdrb', 'Fenomena PDRB'], ['akurasi', 'Evaluasi Akurasi']] as const).map(([key, label]) => (
+        {([['rekap', 'Rekap Fenomena'], ['pdrb', 'Fenomena PDRB'], ['akurasi', 'Evaluasi Akurasi'], ['monitoring', 'Monitoring Lapangan']] as const).map(([key, label]) => (
           <button
             key={key}
             type="button"
@@ -581,6 +592,51 @@ export function PhenomenaPage() {
             </div>
           ) : null}
         </Panel>
+      ) : tab === 'monitoring' ? (
+        <div className="space-y-5">
+          <div className="grid gap-3 sm:grid-cols-4">
+            <KpiCard label="Kecamatan Terlapor" value={`${num(monitoringQuery.data?.ringkasan.persen_kecamatan_terlapor, 1)}%`} icon={MapPinned} tone="blue" />
+            <KpiCard label="Laporan Terverifikasi" value={`${num(monitoringQuery.data?.ringkasan.persen_laporan_terverifikasi, 1)}%`} icon={ShieldCheck} tone="green" />
+            <KpiCard label="Median Lag Verifikasi" value={`${num(monitoringQuery.data?.ringkasan.median_lag_verifikasi_hari, 1)} hari`} icon={Clock3} tone="blue" />
+            <KpiCard label="Backlog Verifikasi" value={monitoringQuery.data?.ringkasan.total_backlog ?? '—'} icon={Activity} tone="amber" />
+          </div>
+          <Panel title="Monitoring per Kecamatan" bodyClassName="p-0">
+            <div className="overflow-x-auto">
+              <table className="w-full min-w-[1000px] text-left text-xs">
+                <thead className="bg-panel2 text-[10px] font-bold uppercase tracking-wider text-tinta3">
+                  <tr>
+                    <th className="px-3 py-2.5">Kecamatan</th>
+                    <th className="px-2 py-2.5 text-right">Laporan</th>
+                    <th className="px-2 py-2.5 text-right">Terverifikasi</th>
+                    <th className="px-2 py-2.5 text-right">Lag Lapor (hari)</th>
+                    <th className="px-2 py-2.5 text-right">Lag Verifikasi (hari)</th>
+                    <th className="px-2 py-2.5 text-right">Backlog</th>
+                    <th className="px-2 py-2.5 text-right">KSA Panen (Ha)</th>
+                    <th className="px-2 py-2.5 text-right">KSA Puso (Ha)</th>
+                    <th className="px-2 py-2.5">Status</th>
+                  </tr>
+                </thead>
+                <tbody className="divide-y divide-garis">
+                  {(monitoringQuery.data?.kecamatan ?? []).map((row) => (
+                    <tr key={row.district_id} className={row.silent ? 'bg-chip-ditolak-bg/30' : ''}>
+                      <td className="px-3 py-2 font-semibold"><span className="font-mono text-[10px] text-tinta3">{row.district_code}</span> {row.district_name}</td>
+                      <td className="px-2 py-2 text-right tabular-nums">{row.jumlah_laporan}</td>
+                      <td className="px-2 py-2 text-right tabular-nums">{row.jumlah_terverifikasi}</td>
+                      <td className="px-2 py-2 text-right tabular-nums">{num(row.median_lag_lapor_hari, 1)}</td>
+                      <td className="px-2 py-2 text-right tabular-nums">{num(row.median_lag_verifikasi_hari, 1)}</td>
+                      <td className={`px-2 py-2 text-right tabular-nums ${row.backlog_submitted > 0 ? 'font-bold text-chip-warn-fg' : ''}`}>{row.backlog_submitted}</td>
+                      <td className="px-2 py-2 text-right tabular-nums">{num(row.ksa_luas_panen_ha, 2)}</td>
+                      <td className="px-2 py-2 text-right tabular-nums">{num(row.ksa_luas_puso_ha, 2)}</td>
+                      <td className="px-2 py-2">
+                        {row.silent ? <span className="font-bold text-chip-ditolak-fg">SILENT</span> : 'Aktif'}
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          </Panel>
+        </div>
       ) : (
         <Panel title="Evaluasi Akurasi — Estimasi Internal vs Rilis BPS" bodyClassName="p-5">
           <p className="mb-3 text-[11px] text-tinta3">

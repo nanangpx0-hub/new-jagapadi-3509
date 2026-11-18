@@ -18,7 +18,7 @@ manual, Catatan/Keterbatasan.
 | J-4 | Larang verifikasi laporan sendiri | DONE | (entri berikut) |
 | J-5 | UI impor data referensi & riwayat | DONE | (entri berikut) |
 | J-6 | Struktur lengkap PDRB kategori A | DONE | (entri berikut) |
-| J-7 | Monitoring kelengkapan & ketepatan waktu | TODO | — |
+| J-7 | Monitoring kelengkapan & ketepatan waktu | DONE | (entri berikut) |
 | J-8 | Produksi, harga, & kekuatan bukti PDRB | TODO | — |
 | J-9 | Kalender musim tanam & crosswalk Kemendagri | TODO | — |
 | J-10 | Index komposit & query rentang tanggal | TODO | — |
@@ -169,6 +169,29 @@ urutan penyebab_rinci) — **lulus**. Total backend **161 lulus, 0 gagal (846 as
 frontend **4/4 lulus**; lint/analyse/typecheck/build lulus.
 **Cara verifikasi manual:** buka tab Fenomena PDRB — 9 kartu subkategori A.1.a…A.3; A.1.f bertanda "Tidak dicakup".
 **Catatan:** Rentang kewajaran produktivitas untuk komoditas baru sengaja dikosongkan (belum yakin nilai BPS).
+
+---
+
+## [J-7] Monitoring kelengkapan & ketepatan waktu pelaporan — 2026-11-18
+
+**Status:** DONE
+**Masalah:** Belum ada ukuran mutu proses (cakupan wilayah, keterlambatan, backlog verifikasi); statistisi
+tidak bisa melihat kecamatan "diam" padahal KSA menunjukkan panen/puso.
+**Perubahan:**
+- Backend: `AnalyticsController::monitoring()` — agregat 31 kecamatan (& ringkasan kabupaten) dari
+  laporan + KSA + status histories dalam ±5 query (tanpa N+1): jumlah laporan/terverifikasi, median lag
+  lapor & verifikasi, backlog Submitted, luas panen/puso KSA, dan flag `silent`; median dihitung di PHP
+  (aman pgsql/sqlite); akses hanya `reports.verify`.
+- Database: tidak ada.
+- Frontend: tab "Monitoring Lapangan" di `PhenomenaPage.tsx` — 4 `KpiCard` & tabel 31 kecamatan
+  dengan sorotan merah untuk `silent`/backlog; fungsi API `getMonitoring`.
+- Konfigurasi: `bps.monitoring.backlog_days` = 7 (`BPS_MONITORING_BACKLOG_DAYS`, KONFIRMASI BPS 3509).
+**API:** `GET /api/v1/analytics/monitoring?year=&month=|quarter=` → `{kecamatan:[...], ringkasan:{...}}`.
+**Test:** `tests/Feature/MonitoringTest.php` (3 test: silent & 31 kecamatan, lag/backlog benar,
+jumlah query < 15 & RBAC) — **lulus**. Total backend **164 lulus, 0 gagal (862 assertions)**;
+frontend **4/4 lulus**; lint/analyse/typecheck/build lulus.
+**Cara verifikasi manual:** buka tab Monitoring Lapangan; kecamatan dengan KSA puso tanpa laporan berstatus SILENT.
+**Catatan:** Tidak menampilkan nama petugas; lag diabaikan bila melebihi `bps.period.max_event_lag_days`.
 
 ---
 
