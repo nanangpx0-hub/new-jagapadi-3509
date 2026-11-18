@@ -88,6 +88,21 @@ final class PhenomenonFilter
         );
     }
 
+    /** Salin filter dengan periode berbeda (untuk narasi komparatif P2-2). */
+    public function withPeriod(int $year, ?int $month, ?int $subround, ?int $quarter): self
+    {
+        return new self(
+            year: $year,
+            commodity: $this->commodity,
+            month: $month,
+            subround: $subround,
+            quarter: $quarter,
+            districtId: $this->districtId,
+            onlyVerified: $this->onlyVerified,
+            ownerId: $this->ownerId,
+        );
+    }
+
     /** @return list<string> Status laporan yang diikutsertakan. */
     public function statuses(): array
     {

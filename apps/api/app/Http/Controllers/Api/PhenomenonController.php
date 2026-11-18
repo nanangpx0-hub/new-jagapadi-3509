@@ -19,6 +19,7 @@ use App\Models\Sls;
 use App\Models\Village;
 use App\Services\KsaCrossCheckService;
 use App\Services\PdrbPhenomenonService;
+use App\Services\PhenomenonNarrativeService;
 use App\Support\AreaDeduplicator;
 use App\Support\PhenomenonFilter;
 use Illuminate\Database\Eloquent\Builder;
@@ -35,6 +36,7 @@ final class PhenomenonController extends Controller
         private readonly KsaCrossCheckService $crossCheckService,
         private readonly AreaDeduplicator $areaDeduplicator,
         private readonly PdrbPhenomenonService $pdrbService,
+        private readonly PhenomenonNarrativeService $narrativeService,
     ) {}
 
     /** Template fenomena pendukung PDRB Lapangan Usaha A (P2-1). */
@@ -116,22 +118,47 @@ final class PhenomenonController extends Controller
             'ksa_harvest_ha' => round(array_sum(array_column($matrix, 'ksa_harvest_ha')), 2),
             'ksa_puso_ha' => round(array_sum(array_column($matrix, 'ksa_puso_ha')), 2),
             'ksa_production_ton' => round(array_sum(array_column($matrix, 'ksa_production_ton')), 2),
+            'raw_sum_ha' => $areaTotals['raw_sum'],
+            'dedup_ha' => $areaTotals['dedup'],
         ];
 
+        $comparison = $this->comparisonMatrices($filter);
+        $anomaliesByDistrict = collect($crosscheck['anomalies'])->groupBy('district_id');
+
         $narratives = array_map(
-            fn (array $row): array => [
-                'district_id' => $row['district_id'],
-                'district_code' => $row['district_code'],
-                'district_name' => $row['district_name'],
-                'narrative' => $row['narrative'],
-            ],
+            function (array $row) use ($periodLabel, $comparison, $anomaliesByDistrict): array {
+                return [
+                    'district_id' => $row['district_id'],
+                    'district_code' => $row['district_code'],
+                    'district_name' => $row['district_name'],
+                    'narrative' => $this->narrativeService->generate(
+                        $row,
+                        $periodLabel,
+                        $comparison['previous_matrix']->get($row['district_id']),
+                        $comparison['year_ago_matrix']->get($row['district_id']),
+                        $anomaliesByDistrict->get($row['district_id'], collect())->all(),
+                        false,
+                        $comparison['previous_label'],
+                        $comparison['year_ago_label']
+                    ),
+                ];
+            },
             $reporting
         );
         $narratives[] = [
             'district_id' => 0,
             'district_code' => '3509',
             'district_name' => 'Kabupaten Jember',
-            'narrative' => $this->narrative($regency, $periodLabel, true),
+            'narrative' => $this->narrativeService->generate(
+                $regency,
+                $periodLabel,
+                $comparison['previous_regency'],
+                $comparison['year_ago_regency'],
+                $crosscheck['anomalies'],
+                true,
+                $comparison['previous_label'],
+                $comparison['year_ago_label']
+            ),
         ];
 
         return response()->json([
@@ -349,6 +376,61 @@ final class PhenomenonController extends Controller
     }
 
     /**
+     * Data pembanding (periode sebelumnya & tahun lalu) untuk narasi komparatif (P2-2).
+     *
+     * @return array{previous_matrix: Collection<int|string, array<string, mixed>>, year_ago_matrix: Collection<int|string, array<string, mixed>>, previous_regency: array<string, mixed>, year_ago_regency: array<string, mixed>, previous_label: string, year_ago_label: string}
+     */
+    private function comparisonMatrices(PhenomenonFilter $filter): array
+    {
+        $year = $filter->year;
+        if ($filter->subround !== null && $filter->subround >= 1 && $filter->subround <= 3) {
+            $previousFilter = $filter->withPeriod(
+                $filter->subround > 1 ? $year : $year - 1,
+                null,
+                $filter->subround > 1 ? $filter->subround - 1 : 3,
+                null
+            );
+        } elseif ($filter->quarter !== null && $filter->quarter >= 1 && $filter->quarter <= 4) {
+            $previousFilter = $filter->withPeriod(
+                $filter->quarter > 1 ? $year : $year - 1,
+                null,
+                null,
+                $filter->quarter > 1 ? $filter->quarter - 1 : 4
+            );
+        } elseif ($filter->month !== null && $filter->month >= 1 && $filter->month <= 12) {
+            $previousFilter = $filter->withPeriod(
+                $filter->month > 1 ? $year : $year - 1,
+                $filter->month > 1 ? $filter->month - 1 : 12,
+                null,
+                null
+            );
+        } else {
+            $previousFilter = $filter->withPeriod($year - 1, null, null, null);
+        }
+        $yearAgoFilter = $filter->withPeriod($year - 1, $filter->month, $filter->subround, $filter->quarter);
+
+        $previousMatrix = collect($this->buildMatrix(
+            $previousFilter,
+            $this->periodReports($previousFilter),
+            $previousFilter->periodLabel()
+        ))->keyBy('district_id');
+        $yearAgoMatrix = collect($this->buildMatrix(
+            $yearAgoFilter,
+            $this->periodReports($yearAgoFilter),
+            $yearAgoFilter->periodLabel()
+        ))->keyBy('district_id');
+
+        return [
+            'previous_matrix' => $previousMatrix,
+            'year_ago_matrix' => $yearAgoMatrix,
+            'previous_regency' => ['total_reports' => array_sum(array_column($previousMatrix->all(), 'total_reports'))],
+            'year_ago_regency' => ['total_reports' => array_sum(array_column($yearAgoMatrix->all(), 'total_reports'))],
+            'previous_label' => $previousFilter->periodLabel(),
+            'year_ago_label' => $yearAgoFilter->periodLabel(),
+        ];
+    }
+
+    /**
      * matriks rekap per kecamatan (dipakai summary & ekspor agregat).
      *
      * @param  Collection<int, Report>  $reports
@@ -402,7 +484,7 @@ final class PhenomenonController extends Controller
             'avg_farmer_price_rp' => $harvestMetrics['farmer_price_rp'],
             'above_etl_count' => $pests->filter(fn (Report $r) => (bool) $this->pestDetail($r)?->is_above_etl)->count(),
         ];
-        $row['narrative'] = $this->narrative($row, $periodLabel);
+        $row['narrative'] = $this->narrativeService->generate($row, $periodLabel, null, null, []);
 
         return $row;
     }
@@ -468,47 +550,6 @@ final class PhenomenonController extends Controller
             'production_ton' => round($productionTon, 2),
             'harvest_area_ha' => round($areaHa, 2),
         ];
-    }
-
-    /** @param array<string, mixed> $row */
-    private function narrative(array $row, string $periodLabel, bool $regency = false): string
-    {
-        $subject = $regency
-            ? 'Kabupaten Jember (3509)'
-            : 'Kecamatan '.$row['district_name'].' ('.$row['district_code'].')';
-        $text = $subject.': Tercatat '.$row['total_reports'].' fenomena pada '.$periodLabel.'. ';
-
-        if ($row['pest_count'] > 0) {
-            $text .= 'Serangan OPT '.$row['pest_count'].' laporan, luas terdampak '
-                .number_format((float) $row['affected_pest_ha'], 2, ',', '.').' Ha, '
-                .$row['above_etl_count'].' titik di atas Ambang Ekonomi. ';
-        } else {
-            $text .= 'Tidak tercatat serangan OPT. ';
-        }
-
-        if ($row['weather_count'] > 0) {
-            $text .= 'Kondisi cuaca/iklim '.$row['weather_count'].' laporan, terdampak '
-                .number_format((float) $row['impacted_weather_ha'], 2, ',', '.').' Ha. ';
-        } else {
-            $text .= 'Tidak tercatat fenomena cuaca/iklim. ';
-        }
-
-        if ($row['harvest_count'] > 0) {
-            // P1-1: padi ditampilkan dalam ku/ha GKG (metodologi Ubinan).
-            $produktivitas = $row['avg_productivity_ku_ha_gkg'] ?? null;
-            $produktivitasTeks = $produktivitas !== null
-                ? number_format((float) $produktivitas, 2, ',', '.').' ku/ha GKG'
-                : ($row['avg_productivity_ton_ha'] !== null
-                    ? number_format((float) $row['avg_productivity_ton_ha'], 2, ',', '.').' ton/ha'
-                    : '—');
-            $text .= 'Panen komoditas dengan luas '.number_format((float) $row['harvest_area_ha'], 2, ',', '.')
-                .' Ha, rata-rata produktivitas '.$produktivitasTeks.' dan harga petani Rp'
-                .($row['avg_farmer_price_rp'] !== null ? number_format((float) $row['avg_farmer_price_rp'], 0, ',', '.') : '—').'/kg.';
-        } else {
-            $text .= 'Tidak tercatat laporan panen pada periode ini.';
-        }
-
-        return $text;
     }
 
     private function detailSummary(Report $report): string

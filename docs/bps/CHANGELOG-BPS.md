@@ -243,3 +243,19 @@ kerangka dokumentasi dan pusat konfigurasi metodologi BPS (sesuai ATURAN WAJIB #
 **Catatan/Keterbatasan:** Indikator utama memakai KSA bila tersedia (padi/jagung); jika tidak, memakai luas panen laporan; KSA simulasi ditandai badge "KSA SIMULASI". Narasi P2-2 akan menggantikan generator lama.
 
 ---
+
+## [P2-2] Narasi komparatif — 2026-11-18
+
+**Status:** DONE
+**Masalah yang diselesaikan:** Temuan 4.2 / rekomendasi P2-2 — narasi hanya menghitung laporan, tanpa arah & besaran perubahan terhadap periode sebelumnya/tahun lalu, dan tidak mengaitkan anomali KSA maupun luas terdeduplikasi.
+**Perubahan:**
+- Backend: `app/Services/PhenomenonNarrativeService.php` (baru, rule-based deterministik tanpa LLM); logika lama `PhenomenonController::narrative()` **dihapus**; `PhenomenonFilter::withPeriod()` untuk filter pembanding; `comparisonMatrices()` menghitung matriks periode sebelumnya & tahun lalu; `regency` kini membawa `raw_sum_ha`/`dedup_ha`.
+- Database: tidak ada.
+- Frontend: tidak ada (field `narratives` tidak berubah bentuk).
+- Konfigurasi: tidak ada.
+**API:** `GET /api/phenomena/summary` — isi `data.narratives[].narrative` kini komparatif (mengandung "q-to-q", "y-on-y", anomali KSA, dan luas deduplikasi).
+**Test:** `tests/Unit/PhenomenonNarrativeServiceTest.php` (3 unit test: arah/besaran, deterministik & penurunan, anomali + dedup) dan `tests/Feature/ComparativeNarrativeTest.php` (1 test) — **4 lulus, 0 gagal**. Total backend **113 lulus, 0 gagal (538 assertions)**; lint & analyse lulus.
+**Cara verifikasi manual:** buat 2 laporan pada Tw II dan 1 laporan pada Tw I serta 1 laporan Tw II tahun lalu → narasi kecamatan memuat "Jumlah laporan naik 1 … (q-to-q)" dan "… (y-on-y)".
+**Catatan/Keterbatasan:** Perbandingan hanya untuk `total_reports`; perbandingan luas/productivity dapat ditambahkan kemudian bila diperlukan. Narasi tetap deterministik — tidak ada pemanggilan LLM/API eksternal.
+
+---
