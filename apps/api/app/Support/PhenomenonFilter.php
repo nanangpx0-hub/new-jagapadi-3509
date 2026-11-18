@@ -150,8 +150,13 @@ final class PhenomenonFilter
 
     public function applyToReportQuery(Builder $query): void
     {
-        $query->whereIn('status', $this->statuses())
-            ->whereYear('report_date', $this->year);
+        // J-2: periode dihitung dari tanggal kejadian (COALESCE event_date, report_date)
+        // dengan rentang tanggal agar index terpakai.
+        $months = $this->month !== null
+            ? [$this->month]
+            : ($this->periodMonths() ?? range(1, 12));
+        $query->whereIn('status', $this->statuses());
+        Report::applyReferencePeriod($query, $this->year, $months);
 
         if ($this->commodity !== 'all') {
             // P0-2/P3-fix: laporan panen & OPT difilter ketat per komoditas,
@@ -172,19 +177,8 @@ final class PhenomenonFilter
         if ($this->ownerId !== null) {
             $query->where('user_id', $this->ownerId);
         }
-        if ($this->month !== null) {
-            $query->whereMonth('report_date', $this->month);
-        }
         if ($this->districtId !== null) {
             $query->where('district_id', $this->districtId);
-        }
-        $months = $this->periodMonths();
-        if ($months !== null) {
-            $query->where(function (Builder $q) use ($months): void {
-                foreach ($months as $month) {
-                    $q->orWhereMonth('report_date', $month);
-                }
-            });
         }
     }
 

@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Models;
 
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Casts\Attribute;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
@@ -11,7 +12,9 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Database\Eloquent\Relations\HasOne;
 use Illuminate\Database\Eloquent\SoftDeletes;
+use Illuminate\Contracts\Database\Query\Expression as ExpressionContract;
 use Illuminate\Support\Carbon;
+use Illuminate\Support\Facades\DB;
 
 /**
  * @property-read int $subround
@@ -59,6 +62,7 @@ class Report extends Model
         'user_id',
         'status',
         'report_date',
+        'event_date',
         'regency_bps_code',
         'district_id',
         'village_id',
@@ -81,6 +85,7 @@ class Report extends Model
     {
         return [
             'report_date' => 'date:Y-m-d',
+            'event_date' => 'date:Y-m-d',
             'sls_id' => 'integer',
             'latitude' => 'float',
             'longitude' => 'float',
@@ -111,9 +116,32 @@ class Report extends Model
 
     private function reportMonth(): int
     {
-        return $this->report_date
-            ? (int) Carbon::parse((string) $this->report_date)->format('n')
+        $date = $this->event_date ?? $this->report_date;
+
+        return $date
+            ? (int) Carbon::parse((string) $date)->format('n')
             : (int) now()->format('n');
+    }
+
+    /** Ekspresi SQL tanggal referensi agregasi (J-2). */
+    public static function referenceDateSql(string $alias = 'reports'): ExpressionContract
+    {
+        return DB::raw('COALESCE('.$alias.'.event_date, '.$alias.'.report_date)');
+    }
+
+    /**
+     * Filter periode berdasarkan tanggal kejadian (jika ada), bukan tanggal laporan.
+     * Memakai rentang tanggal agar index terpakai (J-2/J-10).
+     *
+     * @param  list<int>  $months
+     */
+    public static function applyReferencePeriod(Builder $query, int $year, array $months): void
+    {
+        $months = $months === [] ? range(1, 12) : $months;
+        $start = sprintf('%04d-%02d-01', $year, min($months));
+        $end = Carbon::create($year, max($months), 1)->endOfMonth()->toDateString();
+
+        $query->whereBetween(self::referenceDateSql(), [$start, $end]);
     }
 
     public function user(): BelongsTo

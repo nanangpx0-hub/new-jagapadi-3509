@@ -13,6 +13,12 @@ declare(strict_types=1);
  * Semua nilai di bawah adalah DEFAULT SEMENTARA dan bukan angka resmi BPS.
  */
 return [
+    'period' => [
+        // KONFIRMASI BPS 3509: default sementara batas keterlambatan input tanggal kejadian
+        // terhadap tanggal laporan (hari). J-2.
+        'max_event_lag_days' => (int) env('BPS_PERIOD_MAX_EVENT_LAG_DAYS', 45),
+    ],
+
     'conversion' => [
         // KONFIRMASI BPS 3509: default sementara faktor GKP -> GKG (umum dipakai 0,80-0,87).
         'gkp_to_gkg' => (float) env('BPS_CONVERSION_GKP_TO_GKG', 0.83),

@@ -544,6 +544,7 @@ export interface ReportFormPayload {
   report_type: string;
   action?: 'draft' | 'submit';
   report_date?: string;
+  event_date?: string | null;
   district_id: number;
   village_id?: number | null;
   sls_id?: number | null;

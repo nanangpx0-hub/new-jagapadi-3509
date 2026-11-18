@@ -75,6 +75,9 @@ export function ReportForm({
   const [reportDate, setReportDate] = useState(
     report?.report_date ?? new Date().toISOString().slice(0, 10),
   );
+  const [eventDate, setEventDate] = useState(
+    report?.event_date ?? report?.report_date ?? new Date().toISOString().slice(0, 10),
+  );
   const [district, setDistrict] = useState<DistrictItem | null>(() => {
     if (report?.district) return report.district;
     const assigned = user?.assigned_district;
@@ -341,6 +344,7 @@ export function ReportForm({
     client_uuid: stableUuid,
     report_type: reportType,
     report_date: reportDate,
+    event_date: eventDate || null,
     district_id: districtId,
     village_id: villageId,
     sls_id: slsId,
@@ -974,7 +978,12 @@ export function ReportForm({
                 type="date"
                 className={inputClass}
                 value={reportDate}
-                onChange={(e) => setReportDate(e.target.value)}
+                onChange={(e) => {
+                  setReportDate(e.target.value);
+                  // Saat buat baru, tanggal kejadian mengikuti tanggal laporan
+                  // sampai petugas mengubahnya sendiri.
+                  if (mode === 'create' && eventDate === reportDate) setEventDate(e.target.value);
+                }}
               />
               {exifDate && exifDate !== reportDate && (
                 <button
@@ -985,6 +994,20 @@ export function ReportForm({
                   🗓️ Gunakan tanggal foto ({exifDate})
                 </button>
               )}
+            </div>
+            <div>
+              <label className={labelClass} htmlFor="event_date">Tanggal kejadian</label>
+              <input
+                id="event_date"
+                type="date"
+                className={inputClass}
+                value={eventDate}
+                max={reportDate}
+                onChange={(e) => setEventDate(e.target.value)}
+              />
+              <p className="mt-1 text-[11px] text-tinta3">
+                Dipakai sebagai periode referensi KSA/PDRB. Default = tanggal laporan; maks. {45} hari lebih awal.
+              </p>
             </div>
             {mode === 'create' && (
               <fieldset>

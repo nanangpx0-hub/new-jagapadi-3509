@@ -3624,6 +3624,13 @@
                                         ],
                                         "format": "date-time"
                                     },
+                                    "event_date": {
+                                        "type": [
+                                            "string",
+                                            "null"
+                                        ],
+                                        "format": "date-time"
+                                    },
                                     "district_id": {
                                         "type": "integer"
                                     },
@@ -4428,6 +4435,10 @@
                                         ]
                                     },
                                     "report_date": {
+                                        "type": "string",
+                                        "format": "date-time"
+                                    },
+                                    "event_date": {
                                         "type": "string",
                                         "format": "date-time"
                                     },
@@ -7550,6 +7561,13 @@
                             "null"
                         ]
                     },
+                    "event_date": {
+                        "type": [
+                            "string",
+                            "null"
+                        ],
+                        "format": "date"
+                    },
                     "subround": {
                         "type": "integer"
                     },
@@ -7590,6 +7608,7 @@
                     "quality_flags",
                     "sls_idsls_snapshot",
                     "sls_period_snapshot",
+                    "event_date",
                     "subround",
                     "quarter"
                 ],

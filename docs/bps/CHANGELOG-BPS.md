@@ -13,7 +13,7 @@ manual, Catatan/Keterbatasan.
 | ID | Tugas | Status | Commit |
 |---|---|---|---|
 | J-1 | Laporan diarsipkan tetap terhitung dalam agregat | DONE | (entri berikut) |
-| J-2 | Tanggal kejadian sebagai periode referensi | TODO | — |
+| J-2 | Tanggal kejadian sebagai periode referensi | DONE | (entri berikut) |
 | J-3 | Penutupan periode & snapshot rekap | TODO | — |
 | J-4 | Larang verifikasi laporan sendiri | TODO | — |
 | J-5 | UI impor data referensi & riwayat | TODO | — |
@@ -43,6 +43,33 @@ di summary/CSV/XLSX/PDRB; konstanta) — **lulus**. Total backend **148 lulus, 0
 lint & analyse lulus.
 **Cara verifikasi manual:** arsipkan laporan terverifikasi → angka rekap tidak berubah.
 **Catatan:** Status `Diarsipkan` dibedakan dari `Draf`/`Ditolak` yang memang tidak ikut agregat.
+
+---
+
+## [J-2] Tanggal kejadian sebagai periode referensi agregasi — 2026-11-18
+
+**Status:** DONE
+**Masalah:** Agregasi memakai `report_date`; laporan panen akhir Maret yang dikirim 3 April masuk Triwulan II,
+membias q-to-q dan rekonsiliasi KSA.
+**Perubahan:**
+- Database: migrasi baru `2026_11_18_154050_add_event_date_to_reports_table.php` — `reports.event_date`
+  nullable + backfill `event_date = report_date` + 3 index komposit (status/district/commodity, event_date).
+- Backend: `Report::referenceDateSql()` (`COALESCE(event_date, report_date)`) & `applyReferencePeriod()`
+  (rentang tanggal via `whereBetween`); `subround`/`quarter` dihitung dari tanggal referensi;
+  `PhenomenonFilter` & `PdrbPhenomenonService` memakai helper; validasi `event_date` di store/update
+  (`<= report_date`, maks. `bps.period.max_event_lag_days`).
+- Frontend: field "Tanggal kejadian" di `ReportForm.tsx` (default = tanggal laporan, ikut tersimpan di draf
+  IndexedDB melalui `buildPayload`), tampilan di `ReportDetailPage.tsx`, tipe `event_date`.
+- Konfigurasi: `bps.period.max_event_lag_days` = 45 (KONFIRMASI BPS 3509).
+**API:** `POST/PUT /api/reports` menerima `event_date`; respons laporan menyertakan `event_date`.
+**Test:** `tests/Feature/EventDateTest.php` (3 test: laporan 3 April dengan kejadian 28 Maret masuk Tw I,
+default event_date = report_date, validasi 422) — **lulus**. Total backend **151 lulus, 0 gagal (757 assertions)**;
+frontend **3/3 lulus**; lint/analyse/typecheck/build lulus.
+**Cara verifikasi manual:** buat laporan dengan tanggal laporan 3 April & kejadian 28 Maret → rekap Tw I,
+bukan Tw II.
+**Catatan:** Selama verifikasi, file konkuren `app/Console/Commands/UjiDummyCommand.php` (sesi lain)
+sedang parse-error sehingga PHPStan bootstrap diblokir; file tersebut dikecualikan sementara tanpa
+diubah isinya dan dikembalikan setelah verifikasi.
 
 ---
 

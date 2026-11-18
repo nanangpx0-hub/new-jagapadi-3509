@@ -1056,6 +1056,8 @@ export interface components {
             quality_flags: unknown[] | null;
             sls_idsls_snapshot: string | null;
             sls_period_snapshot: string | null;
+            /** Format: date */
+            event_date: string | null;
             subround: number;
             quarter: number;
         };
@@ -2639,6 +2641,8 @@ export interface operations {
                     action?: "draft" | "submit" | null;
                     /** Format: date-time */
                     report_date?: string | null;
+                    /** Format: date-time */
+                    event_date?: string | null;
                     district_id: number;
                     village_id?: number | null;
                     sls_id?: number | null;
@@ -2865,6 +2869,8 @@ export interface operations {
                     report_type?: "pest" | "irrigation" | "fertilizer" | "harvest" | "weather" | "equipment";
                     /** Format: date-time */
                     report_date?: string;
+                    /** Format: date-time */
+                    event_date?: string;
                     district_id?: number;
                     village_id?: number | null;
                     sls_id?: number | null;

@@ -475,6 +475,7 @@ class ReportService
                 'user_id' => $user->id,
                 'status' => 'Draf',
                 'report_date' => $reportDate,
+                'event_date' => $data['event_date'] ?? $reportDate,
                 'regency_bps_code' => '3509',
                 'district_id' => $data['district_id'],
                 'village_id' => $data['village_id'] ?? null,
@@ -745,7 +746,7 @@ class ReportService
 
         return DB::transaction(function () use ($report, $data): Report {
             $update = [];
-            foreach (['report_date', 'district_id', 'village_id', 'sls_id', 'location_name', 'address_detail', 'latitude', 'longitude', 'notes', 'commodity', 'ksa_segment_code', 'ksa_phase', 'statistical_impacts'] as $field) {
+            foreach (['report_date', 'event_date', 'district_id', 'village_id', 'sls_id', 'location_name', 'address_detail', 'latitude', 'longitude', 'notes', 'commodity', 'ksa_segment_code', 'ksa_phase', 'statistical_impacts'] as $field) {
                 if (array_key_exists($field, $data)) {
                     $update[$field] = $data[$field];
                 }

@@ -243,8 +243,14 @@ export function ReportDetailPage() {
                 <dd className="mt-0.5 text-sm font-semibold text-tinta">{REPORT_TYPE_LABEL[report.report_type]}</dd>
               </div>
               <div>
-                <dt className="text-[11px] font-semibold uppercase tracking-wider text-tinta3">Tanggal</dt>
+                <dt className="text-[11px] font-semibold uppercase tracking-wider text-tinta3">Tanggal laporan</dt>
                 <dd className="mt-0.5 text-sm text-tinta">{formatDateTimeId(report.report_date)}</dd>
+              </div>
+              <div>
+                <dt className="text-[11px] font-semibold uppercase tracking-wider text-tinta3">Tanggal kejadian</dt>
+                <dd className="mt-0.5 text-sm text-tinta">
+                  {report.event_date ? formatDateTimeId(report.event_date) : '—'}
+                </dd>
               </div>
               <div>
                 <dt className="text-[11px] font-semibold uppercase tracking-wider text-tinta3">Kecamatan</dt>

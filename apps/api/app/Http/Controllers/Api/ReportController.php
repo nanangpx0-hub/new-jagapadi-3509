@@ -19,6 +19,7 @@ use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Http\UploadedFile;
+use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\Rule;
 use Illuminate\Validation\ValidationException;
@@ -277,6 +278,7 @@ final class ReportController extends Controller
             'report_type' => ['required', 'string', 'in:pest,irrigation,fertilizer,harvest,weather,equipment'],
             'action' => ['nullable', 'string', 'in:draft,submit'],
             'report_date' => ['nullable', 'date'],
+            'event_date' => $this->eventDateRules(false, $request),
             'district_id' => ['required', 'exists:districts,id'],
             'village_id' => ['nullable', 'exists:villages,id'],
             'sls_id' => ['nullable', 'exists:sls,id'],
@@ -424,6 +426,7 @@ final class ReportController extends Controller
         $validated = $request->validate([
             'report_type' => ['sometimes', 'string', 'in:pest,irrigation,fertilizer,harvest,weather,equipment'],
             'report_date' => ['sometimes', 'date'],
+            'event_date' => $this->eventDateRules(true, $request),
             'district_id' => ['sometimes', 'exists:districts,id'],
             'village_id' => ['sometimes', 'nullable', 'exists:villages,id'],
             'sls_id' => ['sometimes', 'nullable', 'exists:sls,id'],
@@ -690,6 +693,25 @@ final class ReportController extends Controller
             'message' => 'Foto berhasil diunggah.',
             'data' => $photo,
         ], 201);
+    }
+
+    /** Aturan tanggal kejadian (J-2): <= tanggal laporan & tidak terlalu lama. */
+    private function eventDateRules(bool $sometimes, Request $request): array
+    {
+        $rules = [$sometimes ? 'sometimes' : 'nullable', 'date', 'before_or_equal:report_date'];
+        $rules[] = function (string $attribute, mixed $value, Closure $fail) use ($request): void {
+            if (! is_string($value) || $value === '') {
+                return;
+            }
+            $reportDate = (string) ($request->input('report_date') ?? now()->toDateString());
+            $batas = Carbon::parse($reportDate)->subDays((int) config('bps.period.max_event_lag_days'));
+            if (Carbon::parse($value)->lt($batas)) {
+                $fail('Tanggal kejadian tidak boleh lebih lama dari '
+                    .config('bps.period.max_event_lag_days').' hari sebelum tanggal laporan.');
+            }
+        };
+
+        return $rules;
     }
 
     /** Komoditas padi (dari laporan atau detail panen) — P1-1. */

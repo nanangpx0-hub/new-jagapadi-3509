@@ -199,6 +199,7 @@ export interface Report {
   report_type: ReportType;
   status: ReportStatus;
   report_date: string;
+  event_date?: string | null;
   commodity?: string | null;
   ksa_segment_code?: string | null;
   ksa_phase?: string | null;

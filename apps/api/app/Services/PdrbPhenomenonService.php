@@ -9,7 +9,6 @@ use App\Models\Report;
 use App\Models\ReportPestDetail;
 use App\Models\ReportWeatherDetail;
 use App\Support\AreaDeduplicator;
-use Illuminate\Support\Carbon;
 
 /**
  * Template fenomena pendukung PDRB Lapangan Usaha A (P2-1).
@@ -93,15 +92,12 @@ final class PdrbPhenomenonService
         $startMonth = ($quarter - 1) * 3 + 1;
         $endMonth = $quarter * 3;
 
-        $reports = Report::with(['harvestDetail', 'pestDetail', 'weatherDetail'])
+        $query = Report::with(['harvestDetail', 'pestDetail', 'weatherDetail'])
             ->whereIn('status', Report::AGGREGATABLE_STATUSES)
-            ->whereYear('report_date', $year)
-            ->whereBetween('report_date', [
-                sprintf('%04d-%02d-01', $year, $startMonth),
-                Carbon::create($year, $endMonth, 1)->endOfMonth()->toDateString(),
-            ])
-            ->whereIn('commodity', $commodities)
-            ->when($ownerId !== null, static fn ($query) => $query->where('user_id', $ownerId))
+            ->whereIn('commodity', $commodities);
+        Report::applyReferencePeriod($query, $year, range($startMonth, $endMonth));
+        $reports = $query
+            ->when($ownerId !== null, static fn ($q) => $q->where('user_id', $ownerId))
             ->orderBy('report_date')
             ->get();
 
