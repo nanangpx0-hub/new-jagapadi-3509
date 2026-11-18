@@ -9,10 +9,13 @@ namespace App\Services;
  *
  * Untuk peran `viewer` dan kanal publik: koordinat dibulatkan, identitas
  * petugas/pemilik disembunyikan, dan sel agregat dengan n di bawah ambang
- * disajikan sebagai "≤n" atau null.
+ * disajikan sebagai "<N" (seragam) atau null.
  */
 final class PrivacyService
 {
+    /** Teks seragam untuk sel & narasi yang disupresi. */
+    public const SUPPRESSED_NARRATIVE = 'Data disupresi (jumlah laporan di bawah ambang minimum kerahasiaan).';
+
     /** Kolom yang mengandung data pribadi / lokasi presisi. */
     private const PII_COLUMNS = [
         'user', 'verifiedByUser', 'user_id', 'verified_by',
@@ -50,21 +53,24 @@ final class PrivacyService
 
         foreach ($matrix as $row) {
             $count = (int) ($row['total_reports'] ?? 0);
-            if ($count >= $minimum) {
+            // FIX-4: 0 laporan bukan data rahasia; yang disupresi hanya 0 < n < ambang.
+            if ($count === 0 || $count >= $minimum) {
                 $result[] = $row;
 
                 continue;
             }
 
+            $label = '<'.$minimum;
             foreach (['total_reports', 'verified_reports', 'pest_count', 'irrigation_count',
                 'fertilizer_count', 'harvest_count', 'weather_count', 'equipment_count',
                 'above_etl_count'] as $field) {
-                $row[$field] = '≤'.$count;
+                $row[$field] = $label;
             }
             foreach (['affected_pest_ha', 'impacted_weather_ha', 'harvest_area_ha',
                 'avg_productivity_ton_ha', 'avg_productivity_ku_ha_gkg', 'avg_farmer_price_rp'] as $field) {
                 $row[$field] = null;
             }
+            $row['narrative'] = self::SUPPRESSED_NARRATIVE;
             $row['suppressed'] = true;
             $result[] = $row;
         }

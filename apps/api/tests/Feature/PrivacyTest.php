@@ -7,6 +7,7 @@ namespace Tests\Feature;
 use App\Models\District;
 use App\Models\Report;
 use App\Models\User;
+use App\Services\PrivacyService;
 use Illuminate\Foundation\Testing\DatabaseTransactions;
 use Tests\TestCase;
 
@@ -56,17 +57,41 @@ final class PrivacyTest extends TestCase
     {
         $admin = User::where('email', 'admin@jagapadi.test')->firstOrFail();
         $viewer = User::where('email', 'viewer@jagapadi.test')->firstOrFail();
-        $district = District::orderBy('code')->firstOrFail();
-        Report::create($this->buatLaporan($district, $admin));
+        $districts = District::orderBy('code')->limit(3)->get()->all();
 
-        $adminRow = collect($this->actingAs($admin)->getJson('/api/phenomena/summary')->assertOk()->json('data.matrix'))
-            ->firstWhere('district_id', $district->id);
-        $this->assertSame(1, $adminRow['total_reports']);
+        foreach ([1 => 1, 2 => 2] as $districtIndex => $jumlah) {
+            for ($i = 0; $i < $jumlah; $i++) {
+                $data = $this->buatLaporan($districts[$districtIndex], $admin);
+                $data['report_date'] = '2078-06-1'.($i + 1);
+                Report::create($data);
+            }
+        }
 
-        $viewerRow = collect($this->actingAs($viewer)->getJson('/api/phenomena/summary')->assertOk()->json('data.matrix'))
-            ->firstWhere('district_id', $district->id);
-        $this->assertSame('≤1', $viewerRow['total_reports']);
-        $this->assertTrue($viewerRow['suppressed']);
-        $this->assertNull($viewerRow['affected_pest_ha']);
+        $data = $this->actingAs($viewer)
+            ->getJson('/api/phenomena/summary?year=2078')
+            ->assertOk()->json('data');
+
+        $rowSatu = collect($data['matrix'])->firstWhere('district_id', $districts[1]->id);
+        $rowDua = collect($data['matrix'])->firstWhere('district_id', $districts[2]->id);
+        $rowNol = collect($data['matrix'])->firstWhere('district_id', $districts[0]->id);
+
+        // n = 1 dan n = 2 harus identik — tidak membocorkan angka eksak.
+        $this->assertSame('<3', $rowSatu['total_reports']);
+        $this->assertSame('<3', $rowDua['total_reports']);
+        $this->assertTrue($rowSatu['suppressed']);
+        $this->assertTrue($rowDua['suppressed']);
+        $this->assertNull($rowSatu['affected_pest_ha']);
+
+        // n = 0 bukan data rahasia.
+        $this->assertSame(0, $rowNol['total_reports']);
+        $this->assertArrayNotHasKey('suppressed', $rowNol);
+
+        // Narasi kecamatan yang disupresi juga disembunyikan.
+        $narasiSatu = collect($data['narratives'])->firstWhere('district_id', $districts[1]->id);
+        $this->assertNotNull($narasiSatu);
+        $this->assertSame(
+            PrivacyService::SUPPRESSED_NARRATIVE,
+            $narasiSatu['narrative']
+        );
     }
 }

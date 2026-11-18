@@ -15,7 +15,7 @@ manual, Catatan/Keterbatasan.
 | FIX-1 | Tuntaskan endpoint `sls-geo` & bersihkan working tree | DONE | (entri berikut) |
 | FIX-2 | Filter `commodity` untuk laporan non-panen | DONE | (entri berikut) |
 | FIX-3 | Integrasi Ubinan ke agregat & cek kewajaran GKG | DONE | (entri berikut) |
-| FIX-4 | Supresi privasi `<N` & sembunyikan narasi sel tersupresi | TODO | — |
+| FIX-4 | Supresi privasi `<N` & sembunyikan narasi sel tersupresi | DONE | (entri berikut) |
 | FIX-5 | `AreaDeduplicator` di `KsaCrossCheckService` + ringkas LBS | TODO | — |
 | FIX-6 | Prefiks segmen KSA 7 digit | TODO | — |
 | FIX-7 | Narasi komparatif di matriks/CSV/XLSX | TODO | — |
@@ -97,6 +97,29 @@ Total backend **140 lulus, 0 gagal (688 assertions)**; lint & analyse lulus.
 agregat kabupaten tetap menampilkan 2.400 ku/ha GKG.
 **Catatan/Keterbatasan:** Estimasi volume ubinan memakai luas panen yang diisi; bila luas 0, ku/ha tetap
 diagregasi dengan bobot 1 per plot tetapi produksi tidak diestimasi.
+
+---
+
+## [FIX-4] Seragamkan label supresi privasi & sembunyikan narasi sel tersupresi — 2026-11-18
+
+**Status:** DONE
+**Masalah yang diselesaikan:** Temuan 3.4 — `PrivacyService` menulis `'≤1'`/`'≤2'` (membocorkan angka
+eksak) dan sel `n = 0` ikut disupresi; narasi kecamatan di `summary()` masih membocorkan angka yang
+baru disupresi di matriks.
+**Perubahan:**
+- Backend: `PrivacyService::applyAggregationThreshold()` — `n = 0` dibiarkan apa adanya, `0 < n < ambang`
+  ditulis seragam `'<3'`, semua luas/harga null, `narrative` diganti teks seragam, `suppressed = true`;
+  konstanta `SUPPRESSED_NARRATIVE`; `PhenomenonController::summary()` mengganti entri `narratives`
+  untuk kecamatan yang `suppressed`.
+- Database: tidak ada.
+- Frontend: komentar helper `num()` disesuaikan (`<3`).
+- Konfigurasi: tidak ada.
+**API:** `GET /api/phenomena/summary` untuk viewer — hitungan sel kecil `<3`, `n = 0` tetap `0`, narasi tersupresi.
+**Test:** `PrivacyTest.php` — test diperluas: `n = 1` dan `n = 2` sama-sama `'<3'`, `n = 0` tetap `0`,
+narasi kecamatan tersupresi — **lulus**. Total backend **140 lulus, 0 gagal (692 assertions)**;
+frontend **3/3 lulus**; semua verifikasi lulus.
+**Cara verifikasi manual:** sebagai viewer, dua kecamatan dengan 1 dan 2 laporan keduanya menampilkan `<3`.
+**Catatan/Keterbatasan:** `regency` (kabupaten) tetap menampilkan total agregat — bukan sel kecil.
 
 ---
 

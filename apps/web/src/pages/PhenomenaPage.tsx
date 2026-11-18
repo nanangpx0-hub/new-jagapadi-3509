@@ -25,7 +25,7 @@ const labelClass = 'mb-1 block text-[11px] font-semibold uppercase tracking-wide
 
 function num(value: number | string | null | undefined, digits = 0): string {
   if (value === null || value === undefined) return '—';
-  if (typeof value === 'string') return value; // nilai tersupresi, mis. "≤1" (P3-2)
+  if (typeof value === 'string') return value; // nilai tersupresi, mis. "<3" (P3-2/FIX-4)
   return value.toLocaleString('id-ID', { minimumFractionDigits: digits, maximumFractionDigits: digits });
 }
 

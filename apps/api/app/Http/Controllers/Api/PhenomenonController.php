@@ -166,9 +166,23 @@ final class PhenomenonController extends Controller
             ),
         ];
 
-        // P3-2: ambang agregasi minimum untuk viewer/kanal publik.
+        // P3-2/FIX-4: ambang agregasi minimum untuk viewer/kanal publik.
         if ($request->user()?->hasRole('viewer')) {
             $matrix = $this->privacyService->applyAggregationThreshold($matrix);
+            $suppressedIds = collect($matrix)
+                ->where('suppressed', true)
+                ->pluck('district_id')
+                ->all();
+            $narratives = array_map(
+                static function (array $narrative) use ($suppressedIds): array {
+                    if (in_array($narrative['district_id'], $suppressedIds, true)) {
+                        $narrative['narrative'] = PrivacyService::SUPPRESSED_NARRATIVE;
+                    }
+
+                    return $narrative;
+                },
+                $narratives
+            );
         }
 
         return response()->json([
