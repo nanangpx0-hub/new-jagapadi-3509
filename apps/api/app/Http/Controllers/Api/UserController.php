@@ -60,6 +60,7 @@ final class UserController extends Controller
             'email' => ['required', 'string', 'email', 'max:255', Rule::unique('users', 'email')->whereNull('deleted_at')],
             'phone' => ['nullable', 'string', 'max:30'],
             'nip' => ['nullable', 'string', 'max:30'],
+            'mitra_code' => ['nullable', 'string', 'max:50', Rule::unique('users', 'mitra_code')],
             'password' => ['required', 'string', 'min:8'],
             'role' => ['required', 'string', Rule::in(self::ROLES)],
             'assigned_district_id' => ['nullable', 'exists:districts,id'],
@@ -78,6 +79,7 @@ final class UserController extends Controller
             'email' => strtolower($validated['email']),
             'phone' => $validated['phone'] ?? null,
             'nip' => $validated['nip'] ?? null,
+            'mitra_code' => $validated['mitra_code'] ?? null,
             'password' => bcrypt($validated['password']),
             'is_active' => true,
             'must_change_password' => true,
@@ -125,6 +127,7 @@ final class UserController extends Controller
             'email' => ['sometimes', 'string', 'email', 'max:255', Rule::unique('users', 'email')->ignore($user->id)->whereNull('deleted_at')],
             'phone' => ['sometimes', 'nullable', 'string', 'max:30'],
             'nip' => ['sometimes', 'nullable', 'string', 'max:30'],
+            'mitra_code' => ['sometimes', 'nullable', 'string', 'max:50', Rule::unique('users', 'mitra_code')->ignore($user->id)],
             'role' => ['sometimes', 'string', Rule::in(self::ROLES)],
             'assigned_district_id' => ['sometimes', 'nullable', 'exists:districts,id'],
         ]);

@@ -144,6 +144,89 @@
                 }
             }
         },
+        "/v1/analytics/mitra-workload": {
+            "get": {
+                "operationId": "analytics.mitra-workload",
+                "summary": "Beban kerja mitra tanpa data pribadi berlebih (P3-4)",
+                "tags": [
+                    "Analytics"
+                ],
+                "responses": {
+                    "200": {
+                        "description": "",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "status": {
+                                            "type": "string",
+                                            "const": "ok"
+                                        },
+                                        "data": {
+                                            "type": "array",
+                                            "items": {
+                                                "type": "object",
+                                                "properties": {
+                                                    "mitra_code": {
+                                                        "type": "string"
+                                                    },
+                                                    "total_laporan": {
+                                                        "type": "integer"
+                                                    },
+                                                    "laporan_per_bulan": {
+                                                        "type": "string"
+                                                    },
+                                                    "ditolak": {
+                                                        "type": "integer"
+                                                    },
+                                                    "tingkat_penolakan_pct": {
+                                                        "type": "number"
+                                                    },
+                                                    "median_verifikasi_jam": {
+                                                        "type": [
+                                                            "null",
+                                                            "number"
+                                                        ]
+                                                    }
+                                                },
+                                                "required": [
+                                                    "mitra_code",
+                                                    "total_laporan",
+                                                    "laporan_per_bulan",
+                                                    "ditolak",
+                                                    "tingkat_penolakan_pct",
+                                                    "median_verifikasi_jam"
+                                                ]
+                                            }
+                                        },
+                                        "meta": {
+                                            "type": "object",
+                                            "properties": {
+                                                "total": {
+                                                    "type": "integer"
+                                                }
+                                            },
+                                            "required": [
+                                                "total"
+                                            ]
+                                        }
+                                    },
+                                    "required": [
+                                        "status",
+                                        "data",
+                                        "meta"
+                                    ]
+                                }
+                            }
+                        }
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/AuthenticationException"
+                    }
+                }
+            }
+        },
         "/audit-logs": {
             "get": {
                 "operationId": "audit-logs.index",
@@ -6162,6 +6245,13 @@
                                         ],
                                         "maxLength": 30
                                     },
+                                    "mitra_code": {
+                                        "type": [
+                                            "string",
+                                            "null"
+                                        ],
+                                        "maxLength": 50
+                                    },
                                     "password": {
                                         "type": "string",
                                         "minLength": 8
@@ -6542,6 +6632,13 @@
                                             "null"
                                         ],
                                         "maxLength": 30
+                                    },
+                                    "mitra_code": {
+                                        "type": [
+                                            "string",
+                                            "null"
+                                        ],
+                                        "maxLength": 50
                                     },
                                     "role": {
                                         "type": "string",

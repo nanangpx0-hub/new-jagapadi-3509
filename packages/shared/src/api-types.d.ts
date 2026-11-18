@@ -20,6 +20,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/v1/analytics/mitra-workload": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Beban kerja mitra tanpa data pribadi berlebih (P3-4) */
+        get: operations["analytics.mitra-workload"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/audit-logs": {
         parameters: {
             query?: never;
@@ -1204,6 +1221,40 @@ export interface operations {
             };
             401: components["responses"]["AuthenticationException"];
             422: components["responses"]["ValidationException"];
+        };
+    };
+    "analytics.mitra-workload": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @constant */
+                        status: "ok";
+                        data: {
+                            mitra_code: string;
+                            total_laporan: number;
+                            laporan_per_bulan: string;
+                            ditolak: number;
+                            tingkat_penolakan_pct: number;
+                            median_verifikasi_jam: null | number;
+                        }[];
+                        meta: {
+                            total: number;
+                        };
+                    };
+                };
+            };
+            401: components["responses"]["AuthenticationException"];
         };
     };
     "audit-logs.index": {
@@ -3480,6 +3531,7 @@ export interface operations {
                     email: string;
                     phone?: string | null;
                     nip?: string | null;
+                    mitra_code?: string | null;
                     password: string;
                     /** @enum {string} */
                     role: "superadmin" | "admin" | "operator" | "statistisi" | "petugas" | "viewer";
@@ -3603,6 +3655,7 @@ export interface operations {
                     email?: string;
                     phone?: string | null;
                     nip?: string | null;
+                    mitra_code?: string | null;
                     /** @enum {string} */
                     role?: "superadmin" | "admin" | "operator" | "statistisi" | "petugas" | "viewer";
                     assigned_district_id?: number | null;

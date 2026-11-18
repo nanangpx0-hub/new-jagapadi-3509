@@ -103,6 +103,8 @@ Route::middleware('auth:sanctum')->group(function () {
     Route::prefix('v1/analytics')->group(function () {
         Route::get('/accuracy', [AnalyticsController::class, 'accuracy'])
             ->middleware('permission:dashboard.view')->name('analytics.accuracy');
+        Route::get('/mitra-workload', [AnalyticsController::class, 'mitraWorkload'])
+            ->middleware('permission:reports.verify')->name('analytics.mitra-workload');
     });
 
     // Template fenomena pendukung PDRB (v1) — P2-1

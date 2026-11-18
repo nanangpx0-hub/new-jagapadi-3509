@@ -357,3 +357,19 @@ kerangka dokumentasi dan pusat konfigurasi metodologi BPS (sesuai ATURAN WAJIB #
 **Catatan/Keterbatasan:** Migrasi `down()` memulihkan unique lama tetapi tidak memulihkan nilai snapshot yang di-backfill. Centroid GeoJSON dihitung rata-rata titik (pendekatan), bukan centroid geometri PostGIS sejati.
 
 ---
+
+## [P3-4] Manajemen mitra — 2026-11-18
+
+**Status:** DONE
+**Masalah yang diselesaikan:** Rekomendasi P3-4 — belum ada rekap beban kerja mitra statistik (laporan/bulan, penolakan, median waktu verifikasi) sebagai bahan evaluasi.
+**Perubahan:**
+- Backend: migrasi `users.mitra_code` (nullable, unik); `User` fillable; `UserController` store/update menerima & memvalidasi `mitra_code`; `UserSeeder` mengisi `MITRA-3509-001`; `AnalyticsController::mitraWorkload()` menghitung laporan per bulan, tingkat penolakan, dan median `Submitted → Diverifikasi` dari `report_status_histories` — **tanpa nama/email**.
+- Database: migrasi baru `2026_11_18_121942_add_mitra_code_to_users_table.php`.
+- Frontend: tidak ada.
+- Konfigurasi: tidak ada.
+**API:** `GET /api/v1/analytics/mitra-workload` (permission `reports.verify`: superadmin/admin/operator/statistisi) → `{data:[{mitra_code,total_laporan,laporan_per_bulan,ditolak,tingkat_penolakan_pct,median_verifikasi_jam}]}`.
+**Test:** `tests/Feature/MitraWorkloadTest.php` (2 test: rekap tanpa PII & RBAC petugas/viewer ditolak) — **2 lulus, 0 gagal**. Total backend **131 lulus, 0 gagal (641 assertions)**; frontend **3/3 lulus**; semua verifikasi lulus.
+**Cara verifikasi manual:** sebagai admin GET `/api/v1/analytics/mitra-workload` — setiap entri hanya berisi `mitra_code`, bukan nama/email.
+**Catatan/Keterbatasan:** Tidak ada sinkronisasi data pribadi dengan sistem luar (SOBAT) — hanya kode mitra. `mitra_code` untuk mitra lama yang belum diisi otomatis memakai hash user_id berprefiks `MITRA-`.
+
+---

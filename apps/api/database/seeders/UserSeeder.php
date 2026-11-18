@@ -48,6 +48,7 @@ class UserSeeder extends Seeder
                 'email' => 'petugas@jagapadi.test',
                 'phone' => '081234567893',
                 'nip' => '199204042016041004',
+                'mitra_code' => 'MITRA-3509-001',
                 'role' => 'petugas',
             ],
             [

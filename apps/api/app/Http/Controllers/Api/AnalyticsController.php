@@ -7,13 +7,73 @@ namespace App\Http\Controllers\Api;
 use App\Http\Controllers\Controller;
 use App\Models\BpsRelease;
 use App\Models\KsaMonthly;
+use App\Models\Report;
+use App\Models\ReportStatusHistory;
+use App\Models\User;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\Validator;
 
 /** Analitik/Evaluasi akurasi estimasi internal vs rilis BPS (P2-5). */
 final class AnalyticsController extends Controller
 {
+    /** Beban kerja mitra tanpa data pribadi berlebih (P3-4). */
+    public function mitraWorkload(): JsonResponse
+    {
+        /** @var list<array<string, mixed>> $rows */
+        $rows = [];
+        foreach (User::role('petugas')->get(['id', 'mitra_code']) as $mitra) {
+            $reports = Report::where('user_id', $mitra->id)->get(['id', 'status', 'report_date']);
+            /** @var array<string, int> $perBulan */
+            $perBulan = [];
+            foreach ($reports as $report) {
+                $bulan = Carbon::parse((string) $report->report_date)->format('Y-m');
+                $perBulan[$bulan] = ($perBulan[$bulan] ?? 0) + 1;
+            }
+            ksort($perBulan);
+
+            $total = $reports->count();
+            $ditolak = $reports->where('status', 'Ditolak')->count();
+            /** @var list<float> $durasi */
+            $durasi = [];
+            foreach ($reports->where('status', 'Diverifikasi') as $report) {
+                $submitted = ReportStatusHistory::where('report_id', $report->id)
+                    ->where('to_status', 'Submitted')->orderBy('created_at')->first();
+                $verified = ReportStatusHistory::where('report_id', $report->id)
+                    ->where('to_status', 'Diverifikasi')->orderBy('created_at')->first();
+                if ($submitted !== null && $verified !== null && $verified->created_at !== null && $submitted->created_at !== null) {
+                    $durasi[] = abs(Carbon::parse((string) $verified->created_at)
+                        ->diffInHours(Carbon::parse((string) $submitted->created_at)));
+                }
+            }
+            sort($durasi);
+            $count = count($durasi);
+            $median = $count === 0
+                ? null
+                : ($count % 2 === 1
+                    ? $durasi[intdiv($count, 2)]
+                    : round(($durasi[intdiv($count, 2) - 1] + $durasi[intdiv($count, 2)]) / 2, 2));
+
+            $rows[] = [
+                'mitra_code' => $mitra->mitra_code !== null
+                    ? (string) $mitra->mitra_code
+                    : 'MITRA-'.substr(hash('sha256', (string) $mitra->id), 0, 8),
+                'total_laporan' => $total,
+                'laporan_per_bulan' => $perBulan,
+                'ditolak' => $ditolak,
+                'tingkat_penolakan_pct' => $total > 0 ? round($ditolak / $total * 100, 2) : 0.0,
+                'median_verifikasi_jam' => $median,
+            ];
+        }
+
+        return response()->json([
+            'status' => 'ok',
+            'data' => $rows,
+            'meta' => ['total' => count($rows)],
+        ]);
+    }
+
     /** @return array<int, int>|null */
     private function periodMonths(string $period): ?array
     {
