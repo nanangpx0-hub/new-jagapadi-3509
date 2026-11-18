@@ -66,6 +66,8 @@ final class PhenomenonController extends Controller
             array_filter($matrix, fn (array $row): bool => $row['total_reports'] === 0)
         ));
 
+        $regencyHarvest = $this->weightedHarvestMetrics($reports->where('report_type', 'harvest'));
+
         $regency = [
             'district_id' => 0,
             'district_code' => '3509',
@@ -81,8 +83,8 @@ final class PhenomenonController extends Controller
             'affected_pest_ha' => round(array_sum(array_column($matrix, 'affected_pest_ha')), 2),
             'impacted_weather_ha' => round(array_sum(array_column($matrix, 'impacted_weather_ha')), 2),
             'harvest_area_ha' => round(array_sum(array_column($matrix, 'harvest_area_ha')), 2),
-            'avg_productivity_ton_ha' => $this->averageColumn($matrix, 'avg_productivity_ton_ha'),
-            'avg_farmer_price_rp' => $this->averageColumn($matrix, 'avg_farmer_price_rp'),
+            'avg_productivity_ton_ha' => $regencyHarvest['productivity_ton_ha'],
+            'avg_farmer_price_rp' => $regencyHarvest['farmer_price_rp'],
             'above_etl_count' => array_sum(array_column($matrix, 'above_etl_count')),
             'ksa_harvest_ha' => round(array_sum(array_column($matrix, 'ksa_harvest_ha')), 2),
             'ksa_puso_ha' => round(array_sum(array_column($matrix, 'ksa_puso_ha')), 2),
@@ -261,11 +263,7 @@ final class PhenomenonController extends Controller
         $pests = $reports->where('report_type', 'pest');
         $weather = $reports->where('report_type', 'weather');
         $harvest = $reports->where('report_type', 'harvest');
-
-        $productivity = $harvest->map(fn (Report $r) => $this->harvestDetail($r)?->productivity_ton_ha)
-            ->filter(fn ($value): bool => $value !== null);
-        $prices = $harvest->map(fn (Report $r) => $this->harvestDetail($r)?->farmer_price_per_kg)
-            ->filter(fn ($value): bool => $value !== null);
+        $harvestMetrics = $this->weightedHarvestMetrics($harvest);
 
         $row = [
             'district_id' => $district->id,
@@ -282,8 +280,8 @@ final class PhenomenonController extends Controller
             'affected_pest_ha' => round($pests->sum(fn (Report $r) => $this->pestAffectedHa($r)), 2),
             'impacted_weather_ha' => round($weather->sum(fn (Report $r) => $this->weatherImpactedHa($r)), 2),
             'harvest_area_ha' => round($harvest->sum(fn (Report $r) => $this->harvestAreaHa($r)), 2),
-            'avg_productivity_ton_ha' => $productivity->isNotEmpty() ? round((float) $productivity->avg(), 2) : null,
-            'avg_farmer_price_rp' => $prices->isNotEmpty() ? round((float) $prices->avg(), 2) : null,
+            'avg_productivity_ton_ha' => $harvestMetrics['productivity_ton_ha'],
+            'avg_farmer_price_rp' => $harvestMetrics['farmer_price_rp'],
             'above_etl_count' => $pests->filter(fn (Report $r) => (bool) $this->pestDetail($r)?->is_above_etl)->count(),
         ];
         $row['narrative'] = $this->narrative($row, $periodLabel);
@@ -291,15 +289,60 @@ final class PhenomenonController extends Controller
         return $row;
     }
 
-    /** @param list<array<string, mixed>> $rows */
-    private function averageColumn(array $rows, string $column): ?float
+    /**
+     * Rata-rata tertimbang dari data mikro panen (P0-4).
+     *
+     * Produktivitas = total produksi / total luas panen (tertimbang luas).
+     * Harga petani = rata-rata harga tertimbang volume panen (kg).
+     * Angka kabupaten dihitung dari seluruh data mikro, bukan rata-rata
+     * dari rata-rata kecamatan.
+     *
+     * @param  Collection<int, Report>  $harvestReports
+     * @return array{productivity_ton_ha: float|null, farmer_price_rp: float|null, production_ton: float, harvest_area_ha: float}
+     */
+    private function weightedHarvestMetrics(Collection $harvestReports): array
     {
-        $values = array_filter(array_column($rows, $column), fn ($value): bool => $value !== null);
-        if ($values === []) {
-            return null;
+        $productionTon = 0.0;
+        $areaHa = 0.0;
+        $weightedPrice = 0.0;
+        $priceVolumeKg = 0.0;
+
+        foreach ($harvestReports as $report) {
+            $detail = $this->harvestDetail($report);
+            if ($detail === null) {
+                continue;
+            }
+
+            $volume = (float) $detail->harvest_volume;
+            $area = (float) $detail->harvest_area_ha;
+            $tonFactor = match ($detail->volume_unit) {
+                'kg' => 0.001,
+                'kuintal' => 0.1,
+                default => 1.0,
+            };
+            $kgFactor = match ($detail->volume_unit) {
+                'kg' => 1.0,
+                'kuintal' => 100.0,
+                default => 1000.0,
+            };
+
+            $volumeTon = $volume * $tonFactor;
+            $volumeKg = $volume * $kgFactor;
+            $productionTon += $volumeTon;
+            $areaHa += $area;
+
+            if ($detail->farmer_price_per_kg !== null && $volumeKg > 0) {
+                $weightedPrice += (float) $detail->farmer_price_per_kg * $volumeKg;
+                $priceVolumeKg += $volumeKg;
+            }
         }
 
-        return round(array_sum($values) / count($values), 2);
+        return [
+            'productivity_ton_ha' => $areaHa > 0 ? round($productionTon / $areaHa, 2) : null,
+            'farmer_price_rp' => $priceVolumeKg > 0 ? round($weightedPrice / $priceVolumeKg, 2) : null,
+            'production_ton' => round($productionTon, 2),
+            'harvest_area_ha' => round($areaHa, 2),
+        ];
     }
 
     /** @param array<string, mixed> $row */

@@ -83,3 +83,19 @@ kerangka dokumentasi dan pusat konfigurasi metodologi BPS (sesuai ATURAN WAJIB #
 **Catatan/Keterbatasan:** Parameter `only_verified` dan `include_submitted` tetap didukung tetapi **deprecated**; akan dihapus setelah semua klien internal bermigrasi.
 
 ---
+
+## [P0-4] Rata-rata tertimbang — 2026-11-18
+
+**Status:** DONE
+**Masalah yang diselesaikan:** Temuan 3.6 — produktivitas & harga dihitung sebagai rata-rata sederhana, dan angka kabupaten merupakan rata-rata dari rata-rata kecamatan.
+**Perubahan:**
+- Backend: `PhenomenonController` — method baru `weightedHarvestMetrics()`; `matrixRow()` memakainya per kecamatan; angka kabupaten dihitung ulang dari seluruh laporan mikro; method `averageColumn()` **dihapus**.
+- Database: tidak ada.
+- Frontend: tidak ada (nama field respons tidak berubah).
+- Konfigurasi: tidak ada.
+**API:** `GET /api/phenomena/summary` — nilai `matrix[].avg_productivity_ton_ha`, `matrix[].avg_farmer_price_rp`, `regency.avg_productivity_ton_ha`, `regency.avg_farmer_price_rp` kini tertimbang (bukan rata-rata sederhana).
+**Test:** `tests/Feature/WeightedAverageTest.php` — **1 lulus** (dengan sengaja data yang hasil tertimbangnya berbeda: kabupaten 8,73 t/ha vs rata-rata kecamatan 5,7; harga Rp5.979,17 vs Rp6.478,72). Total backend **74 lulus, 0 gagal (394 assertions)**.
+**Cara verifikasi manual:** buat 2 laporan panen pada satu kecamatan dengan luas 1 ha/4 ton dan 9 ha/90 ton — produktivitas harus 9,4 t/ha (bukan 7).
+**Catatan/Keterbatasan:** Volume dinormalisasi ke ton/kg dari `volume_unit` (`ton`, `kuintal`, `kg`); P1-1 akan menambahkan output ku/ha GKG dan P1-4 deduplikasi luas.
+
+---

@@ -10,7 +10,7 @@
 | P0-1 | Impor KSA resmi & penandaan data simulasi | P0 | DONE | CSV saja; XLSX tugas lanjutan; banner merah aktif |
 | P0-2 | Sinkronkan filter periode & komoditas KSA vs laporan | P0 | DONE | DTO `PhenomenonFilter`; 422 untuk subround+quarter |
 | P0-3 | Default hanya laporan "Diverifikasi" | P0 | DONE | `include_unverified`; alias deprecated |
-| P0-4 | Rata-rata tertimbang | P0 | TODO | |
+| P0-4 | Rata-rata tertimbang | P0 | DONE | `averageColumn()` dihapus; kabupaten dari mikro |
 | P0-5 | Hak akses ekspor & ringkasan | P0 | TODO | |
 | P0-6 | Label estimasi indikatif KSA kecamatan | P0 | TODO | |
 | P1-1 | Panen versi Ubinan (GKP/GKG, ku/ha) | P1 | TODO | |
@@ -34,7 +34,7 @@
 
 | Fase | Total | DONE | BLOCKED | TODO |
 |---|---|---|---|---|
-| P0 | 6 | 3 | 0 | 3 |
+| P0 | 6 | 4 | 0 | 2 |
 | P1 | 6 | 0 | 0 | 6 |
 | P2 | 5 | 0 | 0 | 5 |
 | P3 | 5 | 0 | 0 | 5 |
