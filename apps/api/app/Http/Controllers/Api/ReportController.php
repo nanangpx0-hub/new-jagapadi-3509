@@ -149,37 +149,35 @@ final class ReportController extends Controller
      */
     private function applyPeriodFilters(Builder $query, Request $request): void
     {
-        if ($request->filled('year')) {
-            $query->whereYear('report_date', (int) $request->query('year'));
-        }
+        $year = $request->filled('year') ? (int) $request->query('year') : (int) now()->year;
+        $months = range(1, 12);
         if ($request->filled('month')) {
-            $query->whereMonth('report_date', (int) $request->query('month'));
+            $months = [(int) $request->query('month')];
+        } else {
+            $subroundMonths = match ((int) $request->query('subround', 0)) {
+                1 => [1, 2, 3, 4],
+                2 => [5, 6, 7, 8],
+                3 => [9, 10, 11, 12],
+                default => null,
+            };
+            $quarter = (int) $request->query('quarter', 0);
+            $quarterMonths = $quarter >= 1 && $quarter <= 4
+                ? range(($quarter - 1) * 3 + 1, $quarter * 3)
+                : null;
+            if ($subroundMonths !== null && $quarterMonths !== null) {
+                $months = array_values(array_intersect($subroundMonths, $quarterMonths));
+            } elseif ($subroundMonths !== null || $quarterMonths !== null) {
+                $months = $subroundMonths ?? $quarterMonths;
+            }
         }
+        // J-10: rentang tanggal pada kolom referensi (event_date) agar index terpakai.
+        if ($request->filled('year') || $request->filled('month')
+            || $request->filled('subround') || $request->filled('quarter')) {
+            Report::applyReferencePeriod($query, $year, $months);
+        }
+
         if ($request->filled('commodity')) {
             $query->where('commodity', (string) $request->query('commodity'));
-        }
-
-        $subroundMonths = match ((int) $request->query('subround', 0)) {
-            1 => [1, 2, 3, 4],
-            2 => [5, 6, 7, 8],
-            3 => [9, 10, 11, 12],
-            default => [],
-        };
-        if ($subroundMonths !== []) {
-            $query->where(function (Builder $q) use ($subroundMonths): void {
-                foreach ($subroundMonths as $month) {
-                    $q->orWhereMonth('report_date', $month);
-                }
-            });
-        }
-
-        $quarter = (int) $request->query('quarter', 0);
-        if ($quarter >= 1 && $quarter <= 4) {
-            $query->where(function (Builder $q) use ($quarter): void {
-                foreach (range(($quarter - 1) * 3 + 1, $quarter * 3) as $month) {
-                    $q->orWhereMonth('report_date', $month);
-                }
-            });
         }
 
         if ($request->filled('statistical_impact')) {
