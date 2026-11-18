@@ -88,6 +88,8 @@ Route::middleware('auth:sanctum')->group(function () {
             ->middleware('permission:reference-data.view')->name('reference.ksa.index');
         Route::get('/ksa-phases', [ReferenceController::class, 'ksaPhases'])
             ->middleware('permission:reference-data.view')->name('reference.ksa-phases');
+        Route::get('/crop-phases', [ReferenceController::class, 'cropPhases'])
+            ->middleware('permission:reference-data.view')->name('reference.crop-phases');
         Route::get('/commodities', [ReferenceController::class, 'commodities'])
             ->middleware('permission:reference-data.view')->name('reference.commodities');
         Route::get('/metadata', [ReferenceController::class, 'metadata'])

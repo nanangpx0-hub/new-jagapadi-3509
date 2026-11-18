@@ -6,6 +6,7 @@ namespace App\Http\Controllers\Api;
 
 use App\Http\Controllers\Controller;
 use App\Models\Commodity;
+use App\Models\CropPhase;
 use App\Models\KsaPhase;
 use App\Models\Report;
 use App\Models\ReportPestFollowup;
@@ -304,7 +305,7 @@ final class ReportController extends Controller
             'pest_detail.opt_id' => [Rule::requiredIf($pestReq), 'exists:opts,id'],
             'pest_detail.crop_type' => ['sometimes', 'nullable', 'string', 'max:100'],
             'pest_detail.crop_age_days' => ['sometimes', 'nullable', 'integer', 'min:1'],
-            'pest_detail.crop_phase' => ['sometimes', 'nullable', 'string', 'max:50'],
+            'pest_detail.crop_phase' => $this->cropPhaseRules($request),
             'pest_detail.intensity_level' => [Rule::requiredIf($pestReq), 'string', 'in:Ringan,Sedang,Berat,Puso'],
             'pest_detail.affected_area_ha' => [Rule::requiredIf($pestReq), 'numeric', 'min:0'],
             'pest_detail.threatened_area_ha' => ['sometimes', 'nullable', 'numeric', 'min:0'],
@@ -446,7 +447,7 @@ final class ReportController extends Controller
             'pest_detail.opt_id' => ['required_with:pest_detail', 'exists:opts,id'],
             'pest_detail.crop_type' => ['sometimes', 'nullable', 'string', 'max:100'],
             'pest_detail.crop_age_days' => ['sometimes', 'nullable', 'integer', 'min:1'],
-            'pest_detail.crop_phase' => ['sometimes', 'nullable', 'string', 'max:50'],
+            'pest_detail.crop_phase' => $this->cropPhaseRules($request, $report),
             'pest_detail.intensity_level' => ['required_with:pest_detail', 'string', 'in:Ringan,Sedang,Berat,Puso'],
             'pest_detail.affected_area_ha' => ['required_with:pest_detail', 'numeric', 'min:0'],
             'pest_detail.threatened_area_ha' => ['sometimes', 'nullable', 'numeric', 'min:0'],
@@ -740,8 +741,11 @@ final class ReportController extends Controller
      */
     private function commodityRules(bool $sometimes): array
     {
+        // Saat update tetap nullable: form mengirim null untuk field kosong
+        // (mis. laporan hama yang tidak menampilkan Konteks Statistik BPS).
         return [
-            $sometimes ? 'sometimes' : 'nullable',
+            ...($sometimes ? ['sometimes'] : []),
+            'nullable',
             'string',
             'max:100',
             static function (string $attribute, mixed $value, Closure $fail): void {
@@ -781,7 +785,7 @@ final class ReportController extends Controller
      */
     private function ksaPhaseRules(Request $request, bool $sometimes): array
     {
-        $rules = [$sometimes ? 'sometimes' : 'nullable', 'string', 'max:40'];
+        $rules = [...($sometimes ? ['sometimes'] : []), 'nullable', 'string', 'max:40'];
         $rules[] = function (string $attribute, mixed $value, Closure $fail) use ($request): void {
             if (! is_string($value) || $value === '') {
                 return;
@@ -809,6 +813,59 @@ final class ReportController extends Controller
         };
 
         return $rules;
+    }
+
+    /**
+     * Aturan fase tanaman pengamatan OPT berbasis tabel referensi crop_phases.
+     * Nilai lama vegetatif, generatif, panen tetap diterima (backward compatible).
+     *
+     * @return array<int, mixed>
+     */
+    private function cropPhaseRules(Request $request, ?Report $report = null): array
+    {
+        return [
+            'sometimes',
+            'nullable',
+            'string',
+            'max:50',
+            function (string $attribute, mixed $value, Closure $fail) use ($request, $report): void {
+                if (! is_string($value) || trim($value) === '') {
+                    return;
+                }
+
+                $legacy = ['vegetatif', 'generatif', 'panen'];
+                if (in_array(strtolower(trim($value)), $legacy, true)) {
+                    return;
+                }
+
+                $pestCropType = $request->input('pest_detail.crop_type');
+                if (! is_string($pestCropType) || trim($pestCropType) === '') {
+                    if ($report !== null) {
+                        $report->loadMissing('pestDetail');
+                        $pestCropType = $report->pestDetail?->crop_type;
+                    }
+                }
+
+                $commodity = is_string($pestCropType) && trim($pestCropType) !== ''
+                    ? strtolower(trim($pestCropType))
+                    : 'padi';
+
+                $hasPhases = CropPhase::where('commodity', $commodity)
+                    ->where('is_active', true)
+                    ->exists();
+
+                $targetCommodity = $hasPhases ? $commodity : 'lainnya';
+
+                $exists = CropPhase::where('commodity', $targetCommodity)
+                    ->where('code', $value)
+                    ->where('is_active', true)
+                    ->exists();
+
+                if (! $exists) {
+                    $fail('Fase tanaman '.$value.' tidak dikenal untuk komoditas '.$commodity.'.');
+                }
+            },
+        ];
     }
 
     /**

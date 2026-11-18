@@ -477,6 +477,51 @@ query tetap konstan.
 
 ---
 
+## Perubahan Form Laporan
+
+## [UI-1] Hapus blok "Konteks Statistik BPS (Opsional)" dari semua jenis laporan — 2026-11-18
+
+**Status:** DONE
+**Masalah yang diselesaikan:** Form laporan baru/edit (`/reports/new`) menampilkan blok
+"Konteks Statistik BPS (Opsional)" (Komoditas, Kode Segmen KSA, Fase Amatan KSA, Dampak Indikator BPS)
+untuk jenis Irigasi, Pupuk, Panen, Cuaca, dan Alat & Sarana. Sebelumnya blok ini sudah disembunyikan
+khusus untuk Hama & Penyakit (`PROMPT-HAPUS-KONTEKS-BPS-LAPORAN-HAMA.md`). Kini dihapus untuk semua jenis.
+**Perubahan:**
+- Frontend: `apps/web/src/components/ReportForm.tsx`
+  - Blok JSX "Konteks Statistik BPS (Opsional)" dihapus seluruhnya.
+  - State `commodity`, `ksaSegment`, `ksaPhase`, `impacts` beserta setter-nya diganti konstanta baca-saja
+    (`existingCommodity`, `existingKsaSegment`, `existingKsaPhase`, `existingImpacts`) dari laporan yang diedit.
+  - `ksaPhasesQuery` dan import `listKsaPhases` dihapus (tidak ada lagi pemakai di form).
+    `commoditiesQuery` tetap dipakai select komoditas panen.
+  - `buildPayload()` — aturan pengisian field top-level:
+
+    | Field | Hama & Penyakit | Panen | Jenis lain |
+    |---|---|---|---|
+    | `commodity` | `crop_type` | komoditas panen | nilai lama laporan (atau `null`) |
+    | `ksa_segment_code` | nilai lama / `null` | nilai lama / `null` | nilai lama / `null` |
+    | `ksa_phase` | nilai lama / `null` | nilai lama / `null` | nilai lama / `null` |
+    | `statistical_impacts` | nilai lama / `null` | nilai lama / `null` | nilai lama / `null` |
+
+    "Nilai lama" berarti nilai laporan yang sedang diedit dikirim ulang apa adanya, sehingga data KSA
+    laporan lama tidak terhapus saat diedit. Laporan baru selalu mengirim `null`.
+- Backend: tidak ada (field tetap nullable; validasi `ReportController` tidak diubah).
+- Database: tidak ada.
+- Konfigurasi: tidak ada. Build ulang `apps/web/dist` diperlukan karena `jagapadi.test` melayani hasil build.
+**API:** tidak ada perubahan kontrak.
+**Test:** `npx tsc --noEmit` lulus; `npx vitest run` — **9 lulus, 0 gagal** (3 file).
+**Cara verifikasi manual:** jalankan `npm run build` di `apps/web`, buka `http://jagapadi.test/reports/new`
+(hard refresh Ctrl+F5 bila service worker PWA masih menyimpan versi lama), pilih tiap jenis laporan —
+teks "Konteks Statistik BPS" tidak muncul di keenam jenis (sudah dicek 2026-11-18).
+**Catatan/Keterbatasan:**
+- Panel "Konteks Statistik BPS" di `ReportDetailPage.tsx` tetap ada untuk menampilkan data laporan lama;
+  panel hanya tampil bila ada field yang terisi.
+- Laporan baru jenis Irigasi, Pupuk, Cuaca, dan Alat & Sarana kini tidak punya `commodity`, sehingga hanya
+  ikut fenomena PDRB lewat filter laporan non-komoditas ([FIX-2]).
+- Segmen/fase KSA dan dampak indikator tidak bisa lagi diisi dari form laporan. API tetap menerimanya,
+  jadi klien lain (mis. impor atau skrip) masih bisa mengisinya.
+
+---
+
 ## [BPS-000] Baseline dan Kerangka Dokumentasi — 2026-11-18
 
 **Status:** DONE

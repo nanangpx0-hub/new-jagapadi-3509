@@ -36,6 +36,7 @@ import {
   REPORT_STATUS_LABEL,
   REPORT_TYPE_LABEL,
 } from '../lib/types';
+import { formatCropPhaseLabel } from '../lib/cropPhases';
 
 function formatDateTimeId(value: string): string {
   return new Intl.DateTimeFormat('id-ID', {
@@ -367,7 +368,7 @@ export function ReportDetailPage() {
                 <Detail label="OPT" value={report.pestDetail.opt?.name ?? `#${report.pestDetail.opt_id}`} />
                 <Detail label="Komoditas" value={report.pestDetail.crop_type ?? '—'} />
                 <Detail label="Umur tanaman" value={report.pestDetail.crop_age_days != null ? `${report.pestDetail.crop_age_days} hari` : '—'} />
-                <Detail label="Fase" value={report.pestDetail.crop_phase ?? '—'} />
+                <Detail label="Fase" value={formatCropPhaseLabel(report.pestDetail.crop_type, report.pestDetail.crop_phase)} />
                 <Detail label="Intensitas" value={report.pestDetail.intensity_level} />
                 <Detail
                   label="Populasi terukur"

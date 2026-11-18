@@ -156,8 +156,9 @@ php artisan migrate --force
 php artisan db:seed --class=RolePermissionSeeder --force
 php artisan db:seed --class=UserSeeder --force          # mitra_code petugas
 php artisan db:seed --class=KsaPhaseSeeder --force
+php artisan db:seed --class=CropPhaseSeeder --force         # opsional: migrasi crop_phases sudah mengisi data awal
 php artisan db:seed --class=CommoditySeeder --force
-# atau: php artisan db:seed (memanggil keempatnya)
+# atau: php artisan db:seed (memanggil semuanya)
 cd ../..
 npm run sync-types && npm run build
 ```

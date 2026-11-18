@@ -23,7 +23,7 @@ import { saveDraft, uuid } from '../offline/database';
 import {
   createReportWithPhotos,
   listCommodities,
-  listKsaPhases,
+  listCropPhases,
   listOpts,
   locateRegionByGps,
   updateReport,
@@ -31,6 +31,7 @@ import {
   villageSlsGeo,
   type ReportFormPayload,
 } from '../lib/api';
+import { CROP_PHASE_FALLBACK, formatLegacyPhaseLabel } from '../lib/cropPhases';
 import { useAuth } from '../lib/auth';
 import type {
   DistrictItem,
@@ -130,11 +131,12 @@ export function ReportForm({
   const [repairStatus, setRepairStatus] = useState(report?.irrigationDetail?.repair_status ?? 'Normal');
   const [actionTaken, setActionTaken] = useState(report?.irrigationDetail?.action_taken ?? '');
 
-  // Konteks Statistik BPS (KSA / Ubinan / PDRB)
-  const [commodity, setCommodity] = useState(report?.commodity ?? '');
-  const [ksaSegment, setKsaSegment] = useState(report?.ksa_segment_code ?? '');
-  const [ksaPhase, setKsaPhase] = useState(report?.ksa_phase ?? '');
-  const [impacts, setImpacts] = useState<string[]>(report?.statistical_impacts ?? []);
+  // Konteks Statistik BPS (KSA / Ubinan / PDRB) tidak lagi diisi lewat form.
+  // Nilai lama laporan yang diedit tetap dipertahankan agar tidak terhapus.
+  const existingCommodity = report?.commodity ?? '';
+  const existingKsaSegment = report?.ksa_segment_code ?? null;
+  const existingKsaPhase = report?.ksa_phase ?? null;
+  const existingImpacts = report?.statistical_impacts?.length ? report.statistical_impacts : null;
 
   // Domain tambahan: Pupuk, Panen, Cuaca, Alsintan
   const [fertType, setFertType] = useState(report?.fertilizerDetail?.fertilizer_type ?? '');
@@ -214,13 +216,27 @@ export function ReportForm({
     staleTime: 5 * 60_000,
   });
 
-  // Fase KSA berasal dari tabel referensi (P1-2), mengikuti komoditas aktif.
-  const ksaCommodity = (commodity || harvestCommodity || 'padi').toLowerCase();
-  const ksaPhasesQuery = useQuery({
-    queryKey: ['ksa-phases', ksaCommodity],
-    queryFn: () => listKsaPhases(ksaCommodity),
+  // Fase pertumbuhan tanaman untuk laporan hama & penyakit mengikuti komoditas.
+  const cropPhasesQuery = useQuery({
+    queryKey: ['crop-phases', cropType],
+    queryFn: () => listCropPhases(cropType),
+    enabled: reportType === 'pest',
     staleTime: 5 * 60_000,
   });
+
+  const activeCropPhases = (cropPhasesQuery.data && cropPhasesQuery.data.length > 0)
+    ? cropPhasesQuery.data
+    : (CROP_PHASE_FALLBACK[cropType] ?? CROP_PHASE_FALLBACK.lainnya);
+
+  const hasCurrentPhase = !cropPhase || activeCropPhases.some((p) => p.code === cropPhase);
+
+  const handleCropTypeChange = (newCropType: string) => {
+    setCropType(newCropType);
+    const nextPhases = CROP_PHASE_FALLBACK[newCropType] ?? CROP_PHASE_FALLBACK.lainnya;
+    if (cropPhase && !nextPhases.some((p) => p.code === cropPhase)) {
+      setCropPhase('');
+    }
+  };
 
   useEffect(() => {
     const timer = window.setTimeout(() => setDebouncedOptSearch(optSearch.trim()), 300);
@@ -340,25 +356,32 @@ export function ReportForm({
     }
   };
 
-  const buildPayload = (): ReportFormPayload => ({
-    client_uuid: stableUuid,
-    report_type: reportType,
-    report_date: reportDate,
-    event_date: eventDate || null,
-    district_id: districtId,
-    village_id: villageId,
-    sls_id: slsId,
-    location_name: locationName || null,
-    address_detail: addressDetail || null,
-    latitude: latitude ? Number(latitude) : null,
-    longitude: longitude ? Number(longitude) : null,
-    notes: notes || null,
-    commodity: commodity || null,
-    ksa_segment_code: ksaSegment || null,
-    ksa_phase: ksaPhase || null,
-    statistical_impacts: impacts.length ? impacts : null,
-    ...domainPayload(),
-  });
+  const buildPayload = (): ReportFormPayload => {
+    // Blok Konteks Statistik BPS tidak ditampilkan untuk semua jenis laporan:
+    // komoditas top-level diturunkan dari field domain (crop_type hama /
+    // komoditas panen) agar tetap ikut fenomena PDRB, termasuk draf offline.
+    const derivedCommodity =
+      reportType === 'pest' ? cropType : reportType === 'harvest' ? harvestCommodity : existingCommodity;
+    return {
+      client_uuid: stableUuid,
+      report_type: reportType,
+      report_date: reportDate,
+      event_date: eventDate || null,
+      district_id: districtId,
+      village_id: villageId,
+      sls_id: slsId,
+      location_name: locationName || null,
+      address_detail: addressDetail || null,
+      latitude: latitude ? Number(latitude) : null,
+      longitude: longitude ? Number(longitude) : null,
+      notes: notes || null,
+      commodity: derivedCommodity || existingCommodity || null,
+      ksa_segment_code: existingKsaSegment,
+      ksa_phase: existingKsaPhase,
+      statistical_impacts: existingImpacts,
+      ...domainPayload(),
+    };
+  };
 
   const handleOptSelect = (item: OptItem) => {
     OptItemCache.set(item.id, item);
@@ -1033,78 +1056,6 @@ export function ReportForm({
             )}
           </div>
 
-          {/* Konteks Statistik BPS */}
-          <div className="mt-5 rounded-md border border-garis bg-panel2/60 p-4">
-            <h3 className="text-sm font-bold text-tinta">Konteks Statistik BPS (Opsional)</h3>
-            <p className="mt-0.5 text-[11px] text-tinta3">
-              Menautkan laporan ke segmen KSA / Ubinan dan indikator PDRB.
-            </p>
-            <div className="mt-3 grid gap-4 sm:grid-cols-2">
-              <div>
-                <label className={labelClass} htmlFor="commodity">Komoditas</label>
-                <select id="commodity" className={inputClass} value={commodity} onChange={(e) => setCommodity(e.target.value)}>
-                  <option value="">-- Pilih komoditas --</option>
-                  {(commoditiesQuery.data ?? []).map((item) => (
-                    <option key={item.code} value={item.code}>{item.name}</option>
-                  ))}
-                </select>
-              </div>
-              <div>
-                <label className={labelClass} htmlFor="ksa_segment">Kode Segmen KSA</label>
-                <input
-                  id="ksa_segment"
-                  className={inputClass}
-                  value={ksaSegment}
-                  onChange={(e) => setKsaSegment(e.target.value)}
-                  placeholder="350901001-A1"
-                />
-              </div>
-              <div className="sm:col-span-2">
-                <label className={labelClass} htmlFor="ksa_phase">Fase Amatan KSA</label>
-                <select id="ksa_phase" className={inputClass} value={ksaPhase} onChange={(e) => setKsaPhase(e.target.value)}>
-                  <option value="">-- Pilih fase --</option>
-                  {(ksaPhasesQuery.data ?? []).map((phase) => (
-                    <option key={phase.code} value={phase.label}>{phase.code} — {phase.label}</option>
-                  ))}
-                  {/* Label lama tetap tersedia bila endpoint belum termuat (backward compatible). */}
-                  {ksaPhasesQuery.data === undefined
-                    ? ['Vegetatif 1', 'Vegetatif 2', 'Generatif', 'Panen', 'Persiapan Lahan', 'Bera', 'Puso', 'Bukan Sawah'].map((item) => (
-                        <option key={item} value={item}>{item}</option>
-                      ))
-                    : null}
-                </select>
-              </div>
-              <div className="sm:col-span-2">
-                <span className={labelClass}>Dampak Indikator BPS</span>
-                <div className="flex flex-wrap gap-2">
-                  {([
-                    ['luas_panen', 'Luas Panen'],
-                    ['produktivitas', 'Produktivitas'],
-                    ['jadwal_tanam', 'Jadwal Tanam'],
-                    ['harga_petani', 'Harga Petani'],
-                    ['alih_fungsi_lahan', 'Alih Fungsi Lahan'],
-                  ] as const).map(([value, label]) => (
-                    <button
-                      key={value}
-                      type="button"
-                      aria-pressed={impacts.includes(value)}
-                      onClick={() => setImpacts((prev) =>
-                        prev.includes(value) ? prev.filter((item) => item !== value) : [...prev, value],
-                      )}
-                      className={`min-h-9 rounded-full border px-3 py-1.5 text-xs font-semibold transition-colors ${
-                        impacts.includes(value)
-                          ? 'border-cta bg-cta text-ctafg'
-                          : 'border-garis bg-panel text-tinta2 hover:text-tinta'
-                      }`}
-                    >
-                      {label}
-                    </button>
-                  ))}
-                </div>
-              </div>
-            </div>
-          </div>
-
           {reportType === 'pest' ? (
             <div className="mt-4 grid gap-4 sm:grid-cols-2">
               <div className="sm:col-span-2">
@@ -1228,7 +1179,7 @@ export function ReportForm({
               )}
               <div>
                 <label className={labelClass} htmlFor="crop_type">Komoditas</label>
-                <select id="crop_type" className={inputClass} value={cropType} onChange={(e) => setCropType(e.target.value)}>
+                <select id="crop_type" className={inputClass} value={cropType} onChange={(e) => handleCropTypeChange(e.target.value)}>
                   <option value="padi">Padi</option>
                   <option value="jagung">Jagung</option>
                   <option value="kedelai">Kedelai</option>
@@ -1244,9 +1195,16 @@ export function ReportForm({
                 <label className={labelClass} htmlFor="crop_phase">Fase tanaman</label>
                 <select id="crop_phase" className={inputClass} value={cropPhase} onChange={(e) => setCropPhase(e.target.value)}>
                   <option value="">-- Pilih fase --</option>
-                  <option value="vegetatif">Vegetatif</option>
-                  <option value="generatif">Generatif</option>
-                  <option value="panen">Panen</option>
+                  {!hasCurrentPhase && (
+                    <option value={cropPhase}>
+                      {formatLegacyPhaseLabel(cropPhase)}
+                    </option>
+                  )}
+                  {activeCropPhases.map((phase) => (
+                    <option key={phase.code} value={phase.code}>
+                      {phase.label}
+                    </option>
+                  ))}
                 </select>
               </div>
               <div>
