@@ -1,0 +1,94 @@
+<?php
+
+declare(strict_types=1);
+
+/**
+ * Pusat konfigurasi metodologi BPS Kabupaten Jember (3509).
+ *
+ * ATURAN WAJIB #4: semua angka/format metodologi BPS (faktor konversi, format ID
+ * segmen, daftar kode fase, batas kewajaran, HPP, dll.) HARUS didefinisikan di
+ * file ini, dapat dioverride lewat .env (variabel BPS_*), diberi komentar
+ * "KONFIRMASI BPS 3509", dan dicatat di docs/bps/KONFIRMASI-METODOLOGI.md.
+ *
+ * Semua nilai di bawah adalah DEFAULT SEMENTARA dan bukan angka resmi BPS.
+ */
+return [
+    'conversion' => [
+        // KONFIRMASI BPS 3509: default sementara faktor GKP -> GKG (umum dipakai 0,80-0,87).
+        'gkp_to_gkg' => (float) env('BPS_CONVERSION_GKP_TO_GKG', 0.83),
+
+        // KONFIRMASI BPS 3509: default sementara luas plot ubinan baku 2,5 m x 2,5 m = 6,25 m2.
+        'ubinan_plot_m2' => (float) env('BPS_CONVERSION_UBINAN_PLOT_M2', 6.25),
+    ],
+
+    'ksa' => [
+        // KONFIRMASI BPS 3509: default sementara pola ID segmen KSA 9 digit + opsional subsegmen [A-C][1-3].
+        'segment_regex' => (string) env('BPS_KSA_SEGMENT_REGEX', '/^\d{9}(-[A-C][1-3])?$/'),
+
+        // KONFIRMASI BPS 3509: default sementara panjang prefiks kode kecamatan pada ID segmen (3509xx).
+        'segment_prefix_length' => (int) env('BPS_KSA_SEGMENT_PREFIX_LENGTH', 6),
+
+        // KONFIRMASI BPS 3509: default sementara 'warning' (ragu -> tandai is_segment_mismatch, bukan tolak).
+        'segment_prefix_match' => (string) env('BPS_KSA_SEGMENT_PREFIX_MATCH', 'warning'),
+
+        // KONFIRMASI BPS 3509: teks label indikatif KSA tingkat kecamatan (bukan angka resmi BPS).
+        'level_note' => 'Estimasi KSA tingkat kecamatan bersifat indikatif, bukan angka resmi BPS.',
+    ],
+
+    'crosscheck' => [
+        // KONFIRMASI BPS 3509: default sementara ambang minimum puso KSA (ha) untuk memicu under-reporting.
+        'min_puso_ha' => (float) env('BPS_CROSSCHECK_MIN_PUSO_HA', 10.0),
+
+        // KONFIRMASI BPS 3509: default sementara rasio minimum luas laporan lapangan terhadap puso KSA (%).
+        'under_reporting_ratio_pct' => (float) env('BPS_CROSSCHECK_UNDER_REPORTING_RATIO_PCT', 25.0),
+
+        // KONFIRMASI BPS 3509: default sementara rasio maksimum luas terdampak terhadap LBS kecamatan (%).
+        'over_reporting_lbs_pct' => (float) env('BPS_CROSSCHECK_OVER_REPORTING_LBS_PCT', 10.0),
+
+        // KONFIRMASI BPS 3509: default sementara deviasi luas panen laporan vs KSA (%).
+        'harvest_deviation_pct' => (float) env('BPS_CROSSCHECK_HARVEST_DEVIATION_PCT', 20.0),
+    ],
+
+    'dedup' => [
+        // KONFIRMASI BPS 3509: default sementara strategi deduplikasi luas: 'max' atau 'sum'.
+        'strategy' => (string) env('BPS_DEDUP_STRATEGY', 'max'),
+    ],
+
+    'plausibility' => [
+        // KONFIRMASI BPS 3509: default sementara rentang produktivitas wajar per komoditas (ton/ha).
+        // Padi dinyatakan dalam GKG; batas atas 12 t/ha GKG mengikuti catatan analisis 3.6.
+        'productivity' => [
+            'padi' => [1.0, 12.0],
+            'jagung' => [1.0, 11.0],
+            'kedelai' => [0.4, 3.5],
+            'tebu' => [30.0, 150.0],
+            'tembakau' => [0.5, 4.0],
+        ],
+
+        // KONFIRMASI BPS 3509: default sementara toleransi harga petani terhadap HPP (± persen).
+        'price_hpp_margin_pct' => (float) env('BPS_PLAUSIBILITY_PRICE_HPP_MARGIN_PCT', 25.0),
+
+        // KONFIRMASI BPS 3509: default sementara rasio maksimum luas laporan terhadap luas SLS (%).
+        'area_vs_sls_pct' => (float) env('BPS_PLAUSIBILITY_AREA_VS_SLS_PCT', 100.0),
+    ],
+
+    'hpp' => [
+        // KONFIRMASI BPS 3509: default sementara HPP gabah (Rp/kg) untuk perbandingan harga produsen.
+        'gabah_gkp' => (float) env('BPS_HPP_GABAH_GKP', 4600.0),
+        'gabah_gkg' => (float) env('BPS_HPP_GABAH_GKG', 5300.0),
+    ],
+
+    'privacy' => [
+        // KONFIRMASI BPS 3509: default sementara jumlah desimal koordinat untuk viewer/publik (coarsening).
+        'coord_decimals' => (int) env('BPS_PRIVACY_COORD_DECIMALS', 3),
+
+        // KONFIRMASI BPS 3509: default sementara ambang minimum sel agregat (n < ambang disembunyikan).
+        'min_cell_count' => (int) env('BPS_PRIVACY_MIN_CELL_COUNT', 3),
+    ],
+
+    'webapi' => [
+        // KONFIRMASI BPS 3509: alamat dasar WebAPI BPS (bukan scraping HTML). Kunci disimpan di .env.
+        'base_url' => (string) env('BPS_WEBAPI_BASE_URL', 'https://webapi.bps.go.id/v1/api'),
+        'key' => (string) env('BPS_WEBAPI_KEY', ''),
+    ],
+];
