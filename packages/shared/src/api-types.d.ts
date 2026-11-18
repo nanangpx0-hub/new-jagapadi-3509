@@ -340,6 +340,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/v1/phenomena/pdrb": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Template fenomena pendukung PDRB Lapangan Usaha A (P2-1) */
+        get: operations["phenomena.pdrb"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/phenomena/summary": {
         parameters: {
             query?: never;
@@ -1872,6 +1889,75 @@ export interface operations {
                             buffer_radius_m: 2000;
                             /** @constant */
                             eps_degrees: 0.02;
+                        };
+                    };
+                };
+            };
+            401: components["responses"]["AuthenticationException"];
+            422: components["responses"]["ValidationException"];
+        };
+    };
+    "phenomena.pdrb": {
+        parameters: {
+            query: {
+                year?: number;
+                quarter: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @constant */
+                        status: "ok";
+                        data: {
+                            period_label: string;
+                            tahun: number;
+                            triwulan: number;
+                            subkategori: {
+                                kode: string;
+                                nama: string;
+                                komoditas: string;
+                                indikator_utama: {
+                                    /** @constant */
+                                    nama: "Luas panen (Ha)";
+                                    nilai: number;
+                                    /** @constant */
+                                    satuan: "Ha";
+                                    /** @enum {string} */
+                                    sumber_nilai: "KSA" | "laporan";
+                                };
+                                perubahan: {
+                                    luas_panen_q_to_q: {
+                                        absolut: number;
+                                        persen: number | null;
+                                    };
+                                    luas_panen_y_on_y: {
+                                        absolut: number;
+                                        persen: number | null;
+                                    };
+                                    jumlah_laporan_q_to_q: {
+                                        absolut: number;
+                                        persen: number | null;
+                                    };
+                                    jumlah_laporan_y_on_y: {
+                                        absolut: number;
+                                        persen: number | null;
+                                    };
+                                };
+                                penyebab: unknown[];
+                                sumber: unknown[];
+                                luas_terdampak_ha: number;
+                                ksa_simulasi: boolean;
+                            }[];
+                            catatan: string;
                         };
                     };
                 };

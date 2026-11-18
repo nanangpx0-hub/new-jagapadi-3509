@@ -4,6 +4,7 @@ import { useQuery } from '@tanstack/react-query';
 import { Panel } from '../components/Panel';
 import {
   downloadPhenomenaCsvUrl,
+  getPdrbPhenomena,
   getPhenomenaSummary,
   listDistricts,
   type PhenomenaParams,
@@ -34,6 +35,7 @@ export function PhenomenaPage() {
   const [commodity, setCommodity] = useState('');
   const [districtId, setDistrictId] = useState('');
   const [copied, setCopied] = useState(false);
+  const [tab, setTab] = useState<'rekap' | 'pdrb'>('rekap');
 
   const params: PhenomenaParams = {
     year: Number(year) || undefined,
@@ -49,6 +51,14 @@ export function PhenomenaPage() {
     queryFn: () => getPhenomenaSummary(params),
   });
   const districtsQuery = useQuery({ queryKey: ['districts'], queryFn: listDistricts });
+  const pdrbQuery = useQuery({
+    queryKey: ['phenomena-pdrb', year, quarter],
+    queryFn: () => getPdrbPhenomena(
+      Number(year) || currentYear,
+      quarter ? Number(quarter) : Math.ceil((new Date().getMonth() + 1) / 3),
+    ),
+    enabled: tab === 'pdrb',
+  });
 
   const summary = summaryQuery.data;
   const narratives = summary?.narratives ?? [];
@@ -86,6 +96,25 @@ export function PhenomenaPage() {
         ) : null}
       </div>
 
+      <div className="flex gap-2 border-b border-garis" role="tablist" aria-label="Jenis rekap">
+        {([['rekap', 'Rekap Fenomena'], ['pdrb', 'Fenomena PDRB']] as const).map(([key, label]) => (
+          <button
+            key={key}
+            type="button"
+            role="tab"
+            aria-selected={tab === key}
+            onClick={() => setTab(key)}
+            className={`-mb-px border-b-2 px-3 py-2 text-sm font-semibold ${
+              tab === key ? 'border-cta text-cta' : 'border-transparent text-tinta3 hover:text-tinta'
+            }`}
+          >
+            {label}
+          </button>
+        ))}
+      </div>
+
+      {tab === 'rekap' ? (
+        <>
       <Panel title="Filter Periode & Wilayah" bodyClassName="p-4">
         <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-6">
           <label>
@@ -349,6 +378,50 @@ export function PhenomenaPage() {
           </Panel>
         </>
       ) : null}
+        </>
+      ) : (
+        <Panel title="Fenomena Pendukung PDRB Lapangan Usaha A" bodyClassName="p-5">
+          {pdrbQuery.isLoading ? (
+            <div className="flex h-40 items-center justify-center"><Loader2 size={26} className="animate-spin text-tinta3" /></div>
+          ) : pdrbQuery.isError ? (
+            <p role="alert" className="text-sm font-semibold text-chip-ditolak-fg">Gagal memuat template PDRB.</p>
+          ) : pdrbQuery.data ? (
+            <div className="space-y-4">
+              <p className="text-xs text-tinta2">
+                Periode {pdrbQuery.data.period_label} · sumber: laporan terverifikasi &amp; KSA · {pdrbQuery.data.catatan}
+              </p>
+              {pdrbQuery.data.subkategori.map((item) => (
+                <div key={item.kode} className="rounded-lg border border-garis bg-panel2/60 p-4">
+                  <div className="flex flex-wrap items-center justify-between gap-2">
+                    <h3 className="text-sm font-bold text-tinta">{item.nama}</h3>
+                    {item.ksa_simulasi ? (
+                      <span className="rounded-full bg-red-50 px-2 py-0.5 text-[10px] font-bold text-red-700">KSA SIMULASI</span>
+                    ) : null}
+                  </div>
+                  <p className="mt-1 text-xs text-tinta2">
+                    {item.indikator_utama.nama}: <strong>{num(item.indikator_utama.nilai, 2)} {item.indikator_utama.satuan}</strong>
+                    <span className="ml-2 text-tinta3">(sumber: {item.indikator_utama.sumber_nilai})</span>
+                  </p>
+                  <div className="mt-2 grid gap-2 sm:grid-cols-2">
+                    {Object.entries(item.perubahan).map(([kode, perubahan]) => (
+                      <p key={kode} className="text-[11px] text-tinta3">
+                        <span className="font-mono">{kode}</span>: {perubahan.absolut > 0 ? '+' : ''}{num(perubahan.absolut, 2)}
+                        {perubahan.persen !== null ? ` (${perubahan.persen > 0 ? '+' : ''}${num(perubahan.persen, 2)}%)` : ''}
+                      </p>
+                    ))}
+                  </div>
+                  {item.penyebab.length > 0 ? (
+                    <p className="mt-2 text-[11px] text-tinta2">Penyebab: {item.penyebab.join('; ')}</p>
+                  ) : null}
+                  {item.sumber.length > 0 ? (
+                    <p className="mt-1 font-mono text-[10px] text-tinta3">Sumber: {item.sumber.join(', ')}</p>
+                  ) : null}
+                </div>
+              ))}
+            </div>
+          ) : null}
+        </Panel>
+      )}
     </div>
   );
 }

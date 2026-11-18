@@ -92,6 +92,10 @@ Route::middleware('auth:sanctum')->group(function () {
             ->middleware('permission:reference-data.manage')->name('reference.lbs.import');
     });
 
+    // Template fenomena pendukung PDRB (v1) — P2-1
+    Route::get('/v1/phenomena/pdrb', [PhenomenonController::class, 'pdrb'])
+        ->middleware('permission:dashboard.view')->name('phenomena.pdrb');
+
     // Rekapitulasi & narasi fenomena BPS (KSA / Ubinan / PDRB)
     Route::prefix('phenomena')->group(function () {
         Route::get('/summary', [PhenomenonController::class, 'summary'])

@@ -19,7 +19,7 @@
 | P1-4 | Deduplikasi luas | P1 | DONE | `AreaDeduplicator`; `raw_sum_ha`/`dedup_ha` |
 | P1-5 | Satu sumber kebenaran komoditas | P1 | DONE | Tabel `commodities`; auto-fill & cek konsistensi |
 | P1-6 | Pemeriksaan kewajaran otomatis | P1 | DONE | `quality_flags` + badge ⚠ Mutu + filter |
-| P2-1 | Template fenomena pendukung PDRB Lapangan Usaha A | P2 | TODO | |
+| P2-1 | Template fenomena pendukung PDRB Lapangan Usaha A | P2 | DONE | Endpoint + tab UI "Fenomena PDRB" |
 | P2-2 | Narasi komparatif | P2 | TODO | |
 | P2-3 | Ekspor XLSX multi-sheet | P2 | TODO | |
 | P2-4 | Dukungan Harga Produsen Gabah & NTP | P2 | TODO | |
@@ -36,5 +36,5 @@
 |---|---|---|---|---|
 | P0 | 6 | 6 | 0 | 0 |
 | P1 | 6 | 6 | 0 | 0 |
-| P2 | 5 | 0 | 0 | 5 |
+| P2 | 5 | 1 | 0 | 4 |
 | P3 | 5 | 0 | 0 | 5 |

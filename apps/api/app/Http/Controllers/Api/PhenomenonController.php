@@ -18,6 +18,7 @@ use App\Models\ReportWeatherDetail;
 use App\Models\Sls;
 use App\Models\Village;
 use App\Services\KsaCrossCheckService;
+use App\Services\PdrbPhenomenonService;
 use App\Support\AreaDeduplicator;
 use App\Support\PhenomenonFilter;
 use Illuminate\Database\Eloquent\Builder;
@@ -25,6 +26,7 @@ use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Collection;
+use Illuminate\Support\Facades\Validator;
 use Symfony\Component\HttpFoundation\StreamedResponse;
 
 final class PhenomenonController extends Controller
@@ -32,7 +34,31 @@ final class PhenomenonController extends Controller
     public function __construct(
         private readonly KsaCrossCheckService $crossCheckService,
         private readonly AreaDeduplicator $areaDeduplicator,
+        private readonly PdrbPhenomenonService $pdrbService,
     ) {}
+
+    /** Template fenomena pendukung PDRB Lapangan Usaha A (P2-1). */
+    public function pdrb(Request $request): JsonResponse
+    {
+        $validated = Validator::make($request->query(), [
+            'year' => ['sometimes', 'integer', 'between:2000,2100'],
+            'quarter' => ['required', 'integer', 'between:1,4'],
+        ])->validate();
+
+        $year = isset($validated['year']) ? (int) $validated['year'] : (int) now()->year;
+        $quarter = (int) $validated['quarter'];
+
+        return response()->json([
+            'status' => 'ok',
+            'data' => [
+                'period_label' => 'Triwulan '.['I', 'II', 'III', 'IV'][$quarter - 1].' '.$year,
+                'tahun' => $year,
+                'triwulan' => $quarter,
+                'subkategori' => $this->pdrbService->build($year, $quarter),
+                'catatan' => (string) config('bps.ksa.level_note'),
+            ],
+        ]);
+    }
 
     public function summary(Request $request): JsonResponse
     {

@@ -851,6 +851,38 @@ export interface PhenomenonSummary {
   }>;
 }
 
+export interface PdrbChange {
+  absolut: number;
+  persen: number | null;
+}
+
+export interface PdrbSubkategori {
+  kode: string;
+  nama: string;
+  komoditas: string[];
+  indikator_utama: { nama: string; nilai: number; satuan: string; sumber_nilai: string };
+  perubahan: Record<string, PdrbChange>;
+  penyebab: string[];
+  sumber: string[];
+  luas_terdampak_ha: number;
+  ksa_simulasi: boolean;
+}
+
+export interface PdrbPhenomena {
+  period_label: string;
+  tahun: number;
+  triwulan: number;
+  subkategori: PdrbSubkategori[];
+  catatan: string;
+}
+
+export async function getPdrbPhenomena(year: number, quarter: number): Promise<PdrbPhenomena> {
+  const res = await apiFetch<{ status: string; data: PdrbPhenomena }>(
+    `/api/v1/phenomena/pdrb?year=${year}&quarter=${quarter}`,
+  );
+  return res.data;
+}
+
 export interface PhenomenaParams {
   year?: number;
   month?: number;

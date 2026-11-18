@@ -227,3 +227,19 @@ kerangka dokumentasi dan pusat konfigurasi metodologi BPS (sesuai ATURAN WAJIB #
 **Catatan/Keterbatasan:** Satuan `sls.luas` belum dipastikan (nilai ±0,06 diduga km²). Faktor konversi 100 dan semua batas kewajaran adalah **default sementara** yang menunggu konfirmasi BPS 3509.
 
 ---
+
+## [P2-1] Template fenomena pendukung PDRB Lapangan Usaha A — 2026-11-18
+
+**Status:** DONE
+**Masalah yang diselesaikan:** Temuan 3.13 — fitur template PDRB yang dijanjikan PRD belum ada di kode.
+**Perubahan:**
+- Backend: `app/Services/PdrbPhenomenonService.php` (baru) — 3 subkategori (tanaman pangan, hortikultura, perkebunan termasuk tembakau & tebu), indikator utama, perubahan q-to-q & y-on-y, penyebab dari `statistical_impacts` + domain laporan, daftar nomor laporan; `PhenomenonController::pdrb()`.
+- Database: tidak ada.
+- Frontend: `PhenomenaPage.tsx` tab baru **"Fenomena PDRB"**; `lib/api.ts` — `getPdrbPhenomena`, tipe `PdrbPhenomena`/`PdrbSubkategori`.
+- Konfigurasi: tidak ada (memakai `ksa.level_note` sebagai catatan).
+**API:** `GET /api/v1/phenomena/pdrb?year=2093&quarter=3` (permission `dashboard.view`) → `{data:{period_label,tahun,triwulan,subkategori:[...],catatan}}`.
+**Test:** `tests/Feature/PdrbPhenomenonTest.php` (2 test: struktur 3 subkategori + q-to-q 25% & y-on-y 100% + sumber & penyebab; validasi quarter) — **2 lulus, 0 gagal**. Total backend **109 lulus, 0 gagal (527 assertions)**; frontend **3/3 lulus**; semua verifikasi lulus.
+**Cara verifikasi manual:** buka halaman Rekap Fenomena → tab "Fenomena PDRB" → pilih triwulan; kartu per subkategori menampilkan arah & besaran perubahan, penyebab, dan nomor laporan.
+**Catatan/Keterbatasan:** Indikator utama memakai KSA bila tersedia (padi/jagung); jika tidak, memakai luas panen laporan; KSA simulasi ditandai badge "KSA SIMULASI". Narasi P2-2 akan menggantikan generator lama.
+
+---
