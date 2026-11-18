@@ -25,8 +25,10 @@ return [
         // KONFIRMASI BPS 3509: default sementara pola ID segmen KSA 9 digit + opsional subsegmen [A-C][1-3].
         'segment_regex' => (string) env('BPS_KSA_SEGMENT_REGEX', '/^\d{9}(-[A-C][1-3])?$/'),
 
-        // KONFIRMASI BPS 3509: default sementara panjang prefiks kode kecamatan pada ID segmen (3509xx).
-        'segment_prefix_length' => (int) env('BPS_KSA_SEGMENT_PREFIX_LENGTH', 6),
+        // KONFIRMASI BPS 3509: default sementara panjang prefiks kode kecamatan pada ID segmen.
+        // FIX-6: districts.code di DB berformat 7 digit (3509xxx), jadi default 7.
+        // Kompatibilitas dengan konvensi 6 digit tetap ditangani di ReportService::segmentMismatch().
+        'segment_prefix_length' => (int) env('BPS_KSA_SEGMENT_PREFIX_LENGTH', 7),
 
         // KONFIRMASI BPS 3509: default sementara 'warning' (ragu -> tandai is_segment_mismatch, bukan tolak).
         'segment_prefix_match' => (string) env('BPS_KSA_SEGMENT_PREFIX_MATCH', 'warning'),

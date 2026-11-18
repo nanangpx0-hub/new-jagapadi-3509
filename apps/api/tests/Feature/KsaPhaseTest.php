@@ -79,13 +79,20 @@ final class KsaPhaseTest extends TestCase
         $district = District::orderBy('code')->firstOrFail();
         $other = District::orderByDesc('code')->firstOrFail();
 
-        $cocok = $this->actingAs($petugas)->postJson('/api/reports',
+        // Konvensi 7 digit penuh (FIX-6): district code + 2 digit segmen.
+        $cocokTujuh = $this->actingAs($petugas)->postJson('/api/reports',
+            $this->payload($district, 'Panen', (string) $district->code.'01-A1'))
+            ->assertCreated()->json('data.is_segment_mismatch');
+        $this->assertFalse($cocokTujuh);
+
+        // Konvensi 6 digit lama tetap diterima bila kode kecamatan berakhiran 0.
+        $cocokEnam = $this->actingAs($petugas)->postJson('/api/reports',
             $this->payload($district, 'Panen', substr($district->code, 0, 6).'001-A1'))
             ->assertCreated()->json('data.is_segment_mismatch');
-        $this->assertFalse($cocok);
+        $this->assertFalse($cocokEnam);
 
         $tidakCocok = $this->actingAs($petugas)->postJson('/api/reports',
-            $this->payload($district, 'Panen', substr($other->code, 0, 6).'001-A1'))
+            $this->payload($district, 'Panen', (string) $other->code.'01-A1'))
             ->assertCreated()->json('data.is_segment_mismatch');
         $this->assertTrue($tidakCocok);
     }

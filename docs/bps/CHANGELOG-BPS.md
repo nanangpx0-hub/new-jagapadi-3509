@@ -17,7 +17,7 @@ manual, Catatan/Keterbatasan.
 | FIX-3 | Integrasi Ubinan ke agregat & cek kewajaran GKG | DONE | (entri berikut) |
 | FIX-4 | Supresi privasi `<N` & sembunyikan narasi sel tersupresi | DONE | (entri berikut) |
 | FIX-5 | `AreaDeduplicator` di `KsaCrossCheckService` + ringkas LBS | DONE | (entri berikut) |
-| FIX-6 | Prefiks segmen KSA 7 digit | TODO | — |
+| FIX-6 | Prefiks segmen KSA 7 digit | DONE | (entri berikut) |
 | FIX-7 | Narasi komparatif di matriks/CSV/XLSX | TODO | — |
 | FIX-8 | Dedup & filter petugas di PDRB | TODO | — |
 | FIX-9 | Eliminasi query N+1 | TODO | — |
@@ -145,6 +145,27 @@ lint & analyse lulus.
 `over_reporting`.
 **Catatan/Keterbatasan:** Intensitas Puso/Berat masih dihitung per laporan (tidak dideduplikasi), sesuai
 desain penandaan kejadian.
+
+---
+
+## [FIX-6] Sesuaikan prefiks segmen KSA dengan kode kecamatan 7 digit — 2026-11-18
+
+**Status:** DONE
+**Masalah yang diselesaikan:** Temuan 3.6 — `districts.code` berformat 7 digit (`3509010`) tetapi
+`config('bps.ksa.segment_prefix_length')` = 6, sehingga pencocokan prefiks bisa salah kecamatan.
+**Perubahan:**
+- Backend: `ReportService::segmentMismatch()` memakai `min(length, strlen(kode), strlen(segmen))`,
+  mencocokkan 7 digit penuh, dan menerima konvensi 6 digit lama bila kode kecamatan berakhiran `0`.
+- Database: tidak ada.
+- Frontend: tidak ada.
+- Konfigurasi: `config/bps.php` — `ksa.segment_prefix_length` default `6 → 7` (`BPS_KSA_SEGMENT_PREFIX_LENGTH`),
+  komentar `KONFIRMASI BPS 3509` diperbarui; `KONFIRMASI-METODOLOGI.md` disesuaikan.
+**API:** tidak ada perubahan bentuk; `is_segment_mismatch` kini lebih akurat untuk kode 7 digit.
+**Test:** `KsaPhaseTest.php` — prefiks 7 digit penuh & 6 digit lama keduanya `false`, kecamatan lain `true`
+— **lulus**. Total backend **141 lulus, 0 gagal (698 assertions)**; lint & analyse lulus.
+**Cara verifikasi manual:** segmen `350901001-A1` pada kecamatan `3509010` tetap dianggap cocok;
+segmen dari kecamatan lain ditandai `is_segment_mismatch = true`.
+**Catatan/Keterbatasan:** Konvensi final ID segmen BPS masih menunggu konfirmasi (lihat KONFIRMASI-METODOLOGI).
 
 ---
 

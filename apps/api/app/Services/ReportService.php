@@ -169,11 +169,27 @@ class ReportService
         if ($district === null) {
             return false;
         }
-        $length = (int) config('bps.ksa.segment_prefix_length');
-        $prefix = substr($segmentCode, 0, $length);
-        $districtPrefix = substr((string) $district->code, 0, $length);
+        $districtCode = (string) $district->code;
+        $length = min(
+            (int) config('bps.ksa.segment_prefix_length'),
+            strlen($districtCode),
+            strlen($segmentCode)
+        );
+        if ($length <= 0) {
+            return false;
+        }
+        if (substr($segmentCode, 0, $length) === substr($districtCode, 0, $length)) {
+            return false;
+        }
 
-        return $prefix !== $districtPrefix;
+        // FIX-6: kompatibel dengan dua konvensi penomoran. Kode kecamatan di DB
+        // 7 digit (cth 3509010); segmen BPS lama memakai 6 digit (350901).
+        if (strlen($districtCode) === 7 && str_ends_with($districtCode, '0')
+            && substr($segmentCode, 0, 6) === substr($districtCode, 0, 6)) {
+            return false;
+        }
+
+        return true;
     }
 
     /** Terapkan kebijakan prefiks segmen: peringatan (default) atau penolakan. */
