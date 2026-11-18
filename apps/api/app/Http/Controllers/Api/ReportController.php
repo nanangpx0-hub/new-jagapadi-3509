@@ -325,6 +325,23 @@ final class ReportController extends Controller
             'harvest_detail.volume_unit' => [Rule::requiredIf($harvestReq), 'string', 'max:20', 'in:ton,kuintal,kg'],
             'harvest_detail.farmer_price_per_kg' => ['nullable', 'numeric', 'min:0'],
 
+            // Panen versi Ubinan (P1-1); padi wajib mencantumkan jenis hasil & metode.
+            'harvest_detail.yield_type' => [
+                Rule::requiredIf(fn (): bool => $harvestReq() && $this->isPadiHarvest($request)),
+                'nullable', 'string', 'max:30',
+                'in:GKP,GKG,pipilan_kering,tongkol_basah,segar,lainnya',
+            ],
+            'harvest_detail.measurement_method' => [
+                Rule::requiredIf(fn (): bool => $harvestReq() && $this->isPadiHarvest($request)),
+                'nullable', 'string', 'max:30',
+                'in:ubinan_2_5x2_5,timbang,taksiran_petani',
+            ],
+            'harvest_detail.plot_weight_kg' => [
+                Rule::requiredIf(fn (): bool => $request->input('harvest_detail.measurement_method') === 'ubinan_2_5x2_5'),
+                'nullable', 'numeric', 'min:0', 'max:999999.99',
+            ],
+            'harvest_detail.plot_size_m2' => ['nullable', 'numeric', 'min:0.01', 'max:100000'],
+
             // §5.6 Cuaca
             'weather_detail' => [Rule::requiredIf($weatherReq), 'array'],
             'weather_detail.weather_condition' => [Rule::requiredIf($weatherReq), 'string', 'max:100', 'in:Cerah,Berawan,Hujan Ringan,Hujan Lebat,Angin Kencang,Banjir,Kekeringan'],
@@ -439,6 +456,10 @@ final class ReportController extends Controller
             'harvest_detail.harvest_volume' => ['sometimes', 'nullable', 'numeric', 'min:0'],
             'harvest_detail.volume_unit' => ['sometimes', 'nullable', 'string', 'max:20'],
             'harvest_detail.farmer_price_per_kg' => ['nullable', 'numeric', 'min:0'],
+            'harvest_detail.yield_type' => ['sometimes', 'nullable', 'string', 'max:30', 'in:GKP,GKG,pipilan_kering,tongkol_basah,segar,lainnya'],
+            'harvest_detail.measurement_method' => ['sometimes', 'nullable', 'string', 'max:30', 'in:ubinan_2_5x2_5,timbang,taksiran_petani'],
+            'harvest_detail.plot_weight_kg' => ['sometimes', 'nullable', 'numeric', 'min:0', 'max:999999.99'],
+            'harvest_detail.plot_size_m2' => ['sometimes', 'nullable', 'numeric', 'min:0.01', 'max:100000'],
 
             'weather_detail' => ['sometimes', 'array'],
             'weather_detail.weather_condition' => ['sometimes', 'nullable', 'string', 'max:100'],
@@ -644,6 +665,17 @@ final class ReportController extends Controller
             'message' => 'Foto berhasil diunggah.',
             'data' => $photo,
         ], 201);
+    }
+
+    /** Komoditas padi (dari laporan atau detail panen) — P1-1. */
+    private function isPadiHarvest(Request $request): bool
+    {
+        $commodity = $request->input('commodity');
+        if (! is_string($commodity) || trim($commodity) === '') {
+            $commodity = $request->input('harvest_detail.commodity');
+        }
+
+        return is_string($commodity) && strtolower(trim($commodity)) === 'padi';
     }
 
     /**

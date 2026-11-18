@@ -24,6 +24,12 @@ class ReportHarvestDetail extends Model
         'volume_unit',
         'productivity_ton_ha',
         'farmer_price_per_kg',
+        'yield_type',
+        'measurement_method',
+        'plot_weight_kg',
+        'plot_size_m2',
+        'productivity_ku_ha_gkg',
+        'conversion_factor_used',
     ];
 
     protected function casts(): array
@@ -33,6 +39,10 @@ class ReportHarvestDetail extends Model
             'harvest_volume' => 'float',
             'productivity_ton_ha' => 'float',
             'farmer_price_per_kg' => 'float',
+            'plot_weight_kg' => 'float',
+            'plot_size_m2' => 'float',
+            'productivity_ku_ha_gkg' => 'float',
+            'conversion_factor_used' => 'float',
         ];
     }
 

@@ -150,6 +150,14 @@ export function ReportForm({
   const [farmerPrice, setFarmerPrice] = useState(
     report?.harvestDetail?.farmer_price_per_kg != null ? String(report.harvestDetail.farmer_price_per_kg) : '',
   );
+  const [yieldType, setYieldType] = useState(report?.harvestDetail?.yield_type ?? '');
+  const [measurementMethod, setMeasurementMethod] = useState(report?.harvestDetail?.measurement_method ?? '');
+  const [plotWeight, setPlotWeight] = useState(
+    report?.harvestDetail?.plot_weight_kg != null ? String(report.harvestDetail.plot_weight_kg) : '',
+  );
+  const [plotSize, setPlotSize] = useState(
+    report?.harvestDetail?.plot_size_m2 != null ? String(report.harvestDetail.plot_size_m2) : '',
+  );
   const [weatherCondition, setWeatherCondition] = useState(report?.weatherDetail?.weather_condition ?? '');
   const [temperature, setTemperature] = useState(
     report?.weatherDetail?.temperature_c != null ? String(report.weatherDetail.temperature_c) : '',
@@ -270,6 +278,10 @@ export function ReportForm({
             ...(harvestVolume ? { harvest_volume: Number(harvestVolume) } : {}),
             ...(volumeUnit ? { volume_unit: volumeUnit } : {}),
             ...(farmerPrice ? { farmer_price_per_kg: Number(farmerPrice) } : {}),
+            ...(yieldType ? { yield_type: yieldType } : {}),
+            ...(measurementMethod ? { measurement_method: measurementMethod } : {}),
+            ...(plotWeight ? { plot_weight_kg: Number(plotWeight) } : {}),
+            ...(plotSize ? { plot_size_m2: Number(plotSize) } : {}),
           },
         };
       case 'weather':
@@ -474,6 +486,8 @@ export function ReportForm({
       if (!harvestArea) return 'Isi luas panen.';
       if (!harvestVolume) return 'Isi volume panen.';
       if (!volumeUnit) return 'Pilih satuan volume.';
+      if (harvestCommodity.toLowerCase() === 'padi' && !yieldType) return 'Pilih jenis hasil padi (GKP/GKG).';
+      if (measurementMethod === 'ubinan_2_5x2_5' && !plotWeight) return 'Isi berat plot ubinan (kg).';
     } else if (reportType === 'weather') {
       if (!weatherCondition) return 'Pilih kondisi cuaca.';
     } else if (reportType === 'equipment') {
@@ -653,7 +667,33 @@ export function ReportForm({
             <label className={labelClass} htmlFor="farmer_price">Harga petani (Rp/kg)</label>
             <input id="farmer_price" type="number" min={0} className={inputClass} value={farmerPrice} onChange={(e) => setFarmerPrice(e.target.value)} placeholder="6500" />
           </div>
-          <p className="sm:col-span-2 text-[11px] text-tinta3">Produktivitas (ton/ha) dihitung otomatis dari volume dan luas panen.</p>
+          <div>
+            <label className={labelClass} htmlFor="yield_type">Jenis hasil (padi wajib)</label>
+            <select id="yield_type" className={inputClass} value={yieldType} onChange={(e) => setYieldType(e.target.value)}>
+              <option value="">— pilih —</option>
+              {['GKP', 'GKG', 'pipilan_kering', 'tongkol_basah', 'segar', 'lainnya'].map((item) => <option key={item} value={item}>{item}</option>)}
+            </select>
+          </div>
+          <div>
+            <label className={labelClass} htmlFor="measurement_method">Metode ukur (padi wajib)</label>
+            <select id="measurement_method" className={inputClass} value={measurementMethod} onChange={(e) => setMeasurementMethod(e.target.value)}>
+              <option value="">— pilih —</option>
+              <option value="ubinan_2_5x2_5">Ubinan 2,5 × 2,5 m</option>
+              <option value="timbang">Timbang</option>
+              <option value="taksiran_petani">Taksiran petani</option>
+            </select>
+          </div>
+          <div>
+            <label className={labelClass} htmlFor="plot_weight">Berat plot ubinan (kg)</label>
+            <input id="plot_weight" type="number" min={0} step="0.01" className={inputClass} value={plotWeight} onChange={(e) => setPlotWeight(e.target.value)} />
+          </div>
+          <div>
+            <label className={labelClass} htmlFor="plot_size">Luas plot (m², default 6,25)</label>
+            <input id="plot_size" type="number" min={0.01} step="0.01" className={inputClass} value={plotSize} onChange={(e) => setPlotSize(e.target.value)} placeholder="6.25" />
+          </div>
+          <p className="sm:col-span-2 text-[11px] text-tinta3">
+            Produktivitas dihitung otomatis: ubinan → ku/ha GKG (GKP dikonversi); metode lain → ku/ha dari volume ÷ luas.
+          </p>
         </div>
       );
     }

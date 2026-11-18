@@ -131,3 +131,19 @@ kerangka dokumentasi dan pusat konfigurasi metodologi BPS (sesuai ATURAN WAJIB #
 **Catatan/Keterbatasan:** Teks label merupakan konstanta di `config/bps.php` (bukan variabel `.env`) dan perlu disetujui BPS 3509 — lihat `KONFIRMASI-METODOLOGI.md`.
 
 ---
+
+## [P1-1] Panen versi Ubinan (GKP/GKG, ku/ha) — 2026-11-18
+
+**Status:** DONE
+**Masalah yang diselesaikan:** Temuan 3.6 — tidak ada jenis hasil (GKP/GKG), metode ubinan, atau konversi GKP→GKG; angka ton/ha "campuran" tidak bisa dibandingkan dengan Ubinan BPS.
+**Perubahan:**
+- Backend: migrasi + model `ReportHarvestDetail`; `ReportService::productivityKuHaGkg()` (ubinan: berat plot ÷ luas plot × 100; metode lain: volume ku ÷ luas; GKP dikalikan `config('bps.conversion.gkp_to_gkg')`); `productivityTonHa()` tetap dipertahankan untuk kompatibilitas; validasi store/update di `ReportController` (padi wajib `yield_type` & `measurement_method` saat submit); `PhenomenonController` — `weightedHarvestMetrics()` menghasilkan `productivity_ku_ha_gkg` tertimbang, narasi memakai "ku/ha GKG".
+- Database: migrasi baru `2026_11_18_101212_add_ubinan_fields_to_report_harvest_details_table.php` — `yield_type`, `measurement_method`, `plot_weight_kg`, `plot_size_m2`, `productivity_ku_ha_gkg`, `conversion_factor_used`.
+- Frontend: `ReportForm.tsx` (4 field baru + validasi klien); `PhenomenaPage.tsx` kolom "Produktivitas (ku/ha GKG)"; tipe `HarvestDetail` & `PhenomenonMatrixRow`. `ReportNewPage`/`ReportEditPage` memakai `ReportForm` yang sama.
+- Konfigurasi: `conversion.gkp_to_gkg` (0,83) & `conversion.ubinan_plot_m2` (6,25) — sudah didefinisikan BPS-000.
+**API:** `POST/PUT /api/reports` menerima `harvest_detail.yield_type`, `measurement_method`, `plot_weight_kg`, `plot_size_m2`; respons detail panen menyertakan `productivity_ku_ha_gkg` & `conversion_factor_used`. `GET /api/phenomena/summary` — field baru `avg_productivity_ku_ha_gkg`.
+**Test:** `tests/Feature/UbinanProductivityTest.php` (5 test: ubinan GKP → 1.328 ku/ha, ubinan GKG → 1.600, taksiran petani → 20, validasi padi, summary ku/ha GKG) — **5 lulus, 0 gagal**. Total backend **84 lulus, 0 gagal (436 assertions)**; frontend **3/3 lulus**; semua verifikasi lulus.
+**Cara verifikasi manual:** buat laporan panen padi dengan metode ubinan, berat plot 100 kg — produktivitas harus tampil 1.328 ku/ha GKG (GKP) atau 1.600 (GKG).
+**Catatan/Keterbatasan:** Faktor konversi 0,83 dan ukuran plot 6,25 m² adalah **default sementara**, wajib dikonfirmasi BPS 3509 (lihat `KONFIRMASI-METODOLOGI.md`).
+
+---

@@ -261,7 +261,7 @@ export function PhenomenaPage() {
                     <th className="px-2 py-2.5 text-right">Luas Cuaca (Ha)</th>
                     <th className="px-2 py-2.5 text-right">Panen KSA (Ha)</th>
                     <th className="px-2 py-2.5 text-right">Puso KSA (Ha)</th>
-                    <th className="px-2 py-2.5 text-right">Produktivitas (ton/ha)</th>
+                    <th className="px-2 py-2.5 text-right">Produktivitas (ku/ha GKG)</th>
                     <th className="px-2 py-2.5 text-right">Harga Petani (Rp)</th>
                   </tr>
                 </thead>
@@ -285,7 +285,7 @@ export function PhenomenaPage() {
                       <td className={`px-2 py-2 text-right tabular-nums ${(row.ksa_puso_ha ?? 0) > 0 ? 'font-bold text-chip-warn-fg' : ''}`}>
                         {num(row.ksa_puso_ha, 2)}
                       </td>
-                      <td className="px-2 py-2 text-right tabular-nums">{num(row.avg_productivity_ton_ha, 2)}</td>
+                      <td className="px-2 py-2 text-right tabular-nums">{num(row.avg_productivity_ku_ha_gkg ?? row.avg_productivity_ton_ha, 2)}</td>
                       <td className="px-2 py-2 text-right tabular-nums">{num(row.avg_farmer_price_rp, 0)}</td>
                     </tr>
                   ))}

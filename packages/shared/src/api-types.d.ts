@@ -1840,6 +1840,7 @@ export interface operations {
                                 impacted_weather_ha: number;
                                 harvest_area_ha: number;
                                 avg_productivity_ton_ha: number | null;
+                                avg_productivity_ku_ha_gkg: number | null;
                                 avg_farmer_price_rp: number | null;
                                 above_etl_count: number;
                                 narrative: string;
@@ -1866,6 +1867,7 @@ export interface operations {
                                 impacted_weather_ha: number;
                                 harvest_area_ha: number;
                                 avg_productivity_ton_ha: number | null;
+                                avg_productivity_ku_ha_gkg: number | null;
                                 avg_farmer_price_rp: number | null;
                                 above_etl_count: number;
                                 ksa_harvest_ha: number;
@@ -2146,6 +2148,15 @@ export interface operations {
                         /** @enum {string} */
                         volume_unit?: "ton" | "kuintal" | "kg";
                         farmer_price_per_kg?: number | null;
+                        /**
+                         * @description Panen versi Ubinan (P1-1); padi wajib mencantumkan jenis hasil & metode.
+                         * @enum {string|null}
+                         */
+                        yield_type?: "GKP" | "GKG" | "pipilan_kering" | "tongkol_basah" | "segar" | "lainnya" | null;
+                        /** @enum {string|null} */
+                        measurement_method?: "ubinan_2_5x2_5" | "timbang" | "taksiran_petani" | null;
+                        plot_weight_kg?: number | null;
+                        plot_size_m2?: number | null;
                     };
                     /** @description §5.6 Cuaca */
                     weather_detail?: {
@@ -2349,6 +2360,12 @@ export interface operations {
                         harvest_volume?: number | null;
                         volume_unit?: string | null;
                         farmer_price_per_kg?: number | null;
+                        /** @enum {string|null} */
+                        yield_type?: "GKP" | "GKG" | "pipilan_kering" | "tongkol_basah" | "segar" | "lainnya" | null;
+                        /** @enum {string|null} */
+                        measurement_method?: "ubinan_2_5x2_5" | "timbang" | "taksiran_petani" | null;
+                        plot_weight_kg?: number | null;
+                        plot_size_m2?: number | null;
                     };
                     weather_detail?: {
                         weather_condition?: string | null;

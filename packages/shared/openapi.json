@@ -2130,6 +2130,12 @@
                                                                     "null"
                                                                 ]
                                                             },
+                                                            "avg_productivity_ku_ha_gkg": {
+                                                                "type": [
+                                                                    "number",
+                                                                    "null"
+                                                                ]
+                                                            },
                                                             "avg_farmer_price_rp": {
                                                                 "type": [
                                                                     "number",
@@ -2168,6 +2174,7 @@
                                                             "impacted_weather_ha",
                                                             "harvest_area_ha",
                                                             "avg_productivity_ton_ha",
+                                                            "avg_productivity_ku_ha_gkg",
                                                             "avg_farmer_price_rp",
                                                             "above_etl_count",
                                                             "narrative",
@@ -2231,6 +2238,12 @@
                                                                 "null"
                                                             ]
                                                         },
+                                                        "avg_productivity_ku_ha_gkg": {
+                                                            "type": [
+                                                                "number",
+                                                                "null"
+                                                            ]
+                                                        },
                                                         "avg_farmer_price_rp": {
                                                             "type": [
                                                                 "number",
@@ -2266,6 +2279,7 @@
                                                         "impacted_weather_ha",
                                                         "harvest_area_ha",
                                                         "avg_productivity_ton_ha",
+                                                        "avg_productivity_ku_ha_gkg",
                                                         "avg_farmer_price_rp",
                                                         "above_etl_count",
                                                         "ksa_harvest_ha",
@@ -3154,6 +3168,52 @@
                                                     "null"
                                                 ],
                                                 "minimum": 0
+                                            },
+                                            "yield_type": {
+                                                "type": [
+                                                    "string",
+                                                    "null"
+                                                ],
+                                                "description": "Panen versi Ubinan (P1-1); padi wajib mencantumkan jenis hasil & metode.",
+                                                "enum": [
+                                                    "GKP",
+                                                    "GKG",
+                                                    "pipilan_kering",
+                                                    "tongkol_basah",
+                                                    "segar",
+                                                    "lainnya",
+                                                    null
+                                                ],
+                                                "maxLength": 30
+                                            },
+                                            "measurement_method": {
+                                                "type": [
+                                                    "string",
+                                                    "null"
+                                                ],
+                                                "enum": [
+                                                    "ubinan_2_5x2_5",
+                                                    "timbang",
+                                                    "taksiran_petani",
+                                                    null
+                                                ],
+                                                "maxLength": 30
+                                            },
+                                            "plot_weight_kg": {
+                                                "type": [
+                                                    "number",
+                                                    "null"
+                                                ],
+                                                "minimum": 0,
+                                                "maximum": 999999.99
+                                            },
+                                            "plot_size_m2": {
+                                                "type": [
+                                                    "number",
+                                                    "null"
+                                                ],
+                                                "minimum": 0.01,
+                                                "maximum": 100000
                                             }
                                         }
                                     },
@@ -3875,6 +3935,51 @@
                                                     "null"
                                                 ],
                                                 "minimum": 0
+                                            },
+                                            "yield_type": {
+                                                "type": [
+                                                    "string",
+                                                    "null"
+                                                ],
+                                                "enum": [
+                                                    "GKP",
+                                                    "GKG",
+                                                    "pipilan_kering",
+                                                    "tongkol_basah",
+                                                    "segar",
+                                                    "lainnya",
+                                                    null
+                                                ],
+                                                "maxLength": 30
+                                            },
+                                            "measurement_method": {
+                                                "type": [
+                                                    "string",
+                                                    "null"
+                                                ],
+                                                "enum": [
+                                                    "ubinan_2_5x2_5",
+                                                    "timbang",
+                                                    "taksiran_petani",
+                                                    null
+                                                ],
+                                                "maxLength": 30
+                                            },
+                                            "plot_weight_kg": {
+                                                "type": [
+                                                    "number",
+                                                    "null"
+                                                ],
+                                                "minimum": 0,
+                                                "maximum": 999999.99
+                                            },
+                                            "plot_size_m2": {
+                                                "type": [
+                                                    "number",
+                                                    "null"
+                                                ],
+                                                "minimum": 0.01,
+                                                "maximum": 100000
                                             }
                                         }
                                     },

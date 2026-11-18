@@ -113,6 +113,12 @@ export interface HarvestDetail {
   volume_unit: string;
   productivity_ton_ha?: number | string | null;
   farmer_price_per_kg?: number | string | null;
+  yield_type?: string | null;
+  measurement_method?: string | null;
+  plot_weight_kg?: number | string | null;
+  plot_size_m2?: number | string | null;
+  productivity_ku_ha_gkg?: number | string | null;
+  conversion_factor_used?: number | string | null;
 }
 
 export interface WeatherDetail {

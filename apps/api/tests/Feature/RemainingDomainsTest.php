@@ -65,13 +65,16 @@ final class RemainingDomainsTest extends TestCase
                 'harvest_volume' => 14000,
                 'volume_unit' => 'kg',
                 'farmer_price_per_kg' => 6500,
+                'yield_type' => 'GKP',
+                'measurement_method' => 'timbang',
             ],
         ]));
 
         $response->assertCreated()
             ->assertJsonPath('data.status', 'Submitted')
             // 14.000 kg = 14 ton / 2 ha = 7 ton/ha
-            ->assertJsonPath('data.harvest_detail.productivity_ton_ha', 7);
+            ->assertJsonPath('data.harvest_detail.productivity_ton_ha', 7)
+            ->assertJsonPath('data.harvest_detail.yield_type', 'GKP');
         $this->assertStringStartsWith('LPA-', (string) $response->json('data.report_number'));
     }
 

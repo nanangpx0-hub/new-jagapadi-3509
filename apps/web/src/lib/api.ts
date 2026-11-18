@@ -769,6 +769,7 @@ export interface PhenomenonMatrixRow {
   impacted_weather_ha: number;
   harvest_area_ha: number;
   avg_productivity_ton_ha: number | null;
+  avg_productivity_ku_ha_gkg?: number | null;
   avg_farmer_price_rp: number | null;
   above_etl_count: number;
   ksa_harvest_ha?: number;

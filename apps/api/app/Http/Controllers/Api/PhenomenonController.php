@@ -74,6 +74,7 @@ final class PhenomenonController extends Controller
             'impacted_weather_ha' => round(array_sum(array_column($matrix, 'impacted_weather_ha')), 2),
             'harvest_area_ha' => round(array_sum(array_column($matrix, 'harvest_area_ha')), 2),
             'avg_productivity_ton_ha' => $regencyHarvest['productivity_ton_ha'],
+            'avg_productivity_ku_ha_gkg' => $regencyHarvest['productivity_ku_ha_gkg'],
             'avg_farmer_price_rp' => $regencyHarvest['farmer_price_rp'],
             'above_etl_count' => array_sum(array_column($matrix, 'above_etl_count')),
             'ksa_harvest_ha' => round(array_sum(array_column($matrix, 'ksa_harvest_ha')), 2),
@@ -354,6 +355,7 @@ final class PhenomenonController extends Controller
             'impacted_weather_ha' => round($weather->sum(fn (Report $r) => $this->weatherImpactedHa($r)), 2),
             'harvest_area_ha' => round($harvest->sum(fn (Report $r) => $this->harvestAreaHa($r)), 2),
             'avg_productivity_ton_ha' => $harvestMetrics['productivity_ton_ha'],
+            'avg_productivity_ku_ha_gkg' => $harvestMetrics['productivity_ku_ha_gkg'],
             'avg_farmer_price_rp' => $harvestMetrics['farmer_price_rp'],
             'above_etl_count' => $pests->filter(fn (Report $r) => (bool) $this->pestDetail($r)?->is_above_etl)->count(),
         ];
@@ -371,7 +373,7 @@ final class PhenomenonController extends Controller
      * dari rata-rata kecamatan.
      *
      * @param  Collection<int, Report>  $harvestReports
-     * @return array{productivity_ton_ha: float|null, farmer_price_rp: float|null, production_ton: float, harvest_area_ha: float}
+     * @return array{productivity_ton_ha: float|null, productivity_ku_ha_gkg: float|null, farmer_price_rp: float|null, production_ton: float, harvest_area_ha: float}
      */
     private function weightedHarvestMetrics(Collection $harvestReports): array
     {
@@ -379,6 +381,8 @@ final class PhenomenonController extends Controller
         $areaHa = 0.0;
         $weightedPrice = 0.0;
         $priceVolumeKg = 0.0;
+        $weightedKuHa = 0.0;
+        $kuAreaHa = 0.0;
 
         foreach ($harvestReports as $report) {
             $detail = $this->harvestDetail($report);
@@ -408,10 +412,15 @@ final class PhenomenonController extends Controller
                 $weightedPrice += (float) $detail->farmer_price_per_kg * $volumeKg;
                 $priceVolumeKg += $volumeKg;
             }
+            if ($detail->productivity_ku_ha_gkg !== null && $area > 0) {
+                $weightedKuHa += (float) $detail->productivity_ku_ha_gkg * $area;
+                $kuAreaHa += $area;
+            }
         }
 
         return [
             'productivity_ton_ha' => $areaHa > 0 ? round($productionTon / $areaHa, 2) : null,
+            'productivity_ku_ha_gkg' => $kuAreaHa > 0 ? round($weightedKuHa / $kuAreaHa, 2) : null,
             'farmer_price_rp' => $priceVolumeKg > 0 ? round($weightedPrice / $priceVolumeKg, 2) : null,
             'production_ton' => round($productionTon, 2),
             'harvest_area_ha' => round($areaHa, 2),
@@ -442,10 +451,15 @@ final class PhenomenonController extends Controller
         }
 
         if ($row['harvest_count'] > 0) {
+            // P1-1: padi ditampilkan dalam ku/ha GKG (metodologi Ubinan).
+            $produktivitas = $row['avg_productivity_ku_ha_gkg'] ?? null;
+            $produktivitasTeks = $produktivitas !== null
+                ? number_format((float) $produktivitas, 2, ',', '.').' ku/ha GKG'
+                : ($row['avg_productivity_ton_ha'] !== null
+                    ? number_format((float) $row['avg_productivity_ton_ha'], 2, ',', '.').' ton/ha'
+                    : '—');
             $text .= 'Panen komoditas dengan luas '.number_format((float) $row['harvest_area_ha'], 2, ',', '.')
-                .' Ha, rata-rata produktivitas '
-                .($row['avg_productivity_ton_ha'] !== null ? number_format((float) $row['avg_productivity_ton_ha'], 2, ',', '.') : '—')
-                .' ton/ha dan harga petani Rp'
+                .' Ha, rata-rata produktivitas '.$produktivitasTeks.' dan harga petani Rp'
                 .($row['avg_farmer_price_rp'] !== null ? number_format((float) $row['avg_farmer_price_rp'], 0, ',', '.') : '—').'/kg.';
         } else {
             $text .= 'Tidak tercatat laporan panen pada periode ini.';

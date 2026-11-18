@@ -195,6 +195,57 @@ class ReportService
         return round($volume * $factor / $area, 2);
     }
 
+    /**
+     * Produktivitas versi Ubinan dalam ku/ha GKG (P1-1).
+     *
+     * - Ubinan 2,5 x 2,5 m: (berat plot kg / luas plot m2) x 100 = ku/ha.
+     * - Metode lain: volume yang dinormalisasi ke kuintal / luas panen (ha).
+     * - Bila jenis hasil GKP, hasil dikalikan faktor konversi GKP -> GKG dari config.
+     *
+     * @param  array<string, mixed>  $detail
+     * @return array{productivity_ku_ha_gkg: float|null, conversion_factor_used: float|null, plot_size_m2: float|null}
+     */
+    private function productivityKuHaGkg(array $detail): array
+    {
+        $yieldType = isset($detail['yield_type']) ? (string) $detail['yield_type'] : '';
+        $method = isset($detail['measurement_method']) ? (string) $detail['measurement_method'] : '';
+        $factor = $yieldType === 'GKP'
+            ? (float) config('bps.conversion.gkp_to_gkg')
+            : 1.0;
+        $plotSize = null;
+
+        if ($method === 'ubinan_2_5x2_5') {
+            $plotSize = isset($detail['plot_size_m2']) && is_numeric($detail['plot_size_m2'])
+                ? (float) $detail['plot_size_m2']
+                : (float) config('bps.conversion.ubinan_plot_m2');
+            $weight = is_numeric($detail['plot_weight_kg'] ?? null) ? (float) $detail['plot_weight_kg'] : 0.0;
+            if ($plotSize <= 0 || $weight <= 0) {
+                return ['productivity_ku_ha_gkg' => null, 'conversion_factor_used' => $factor, 'plot_size_m2' => $plotSize];
+            }
+
+            $value = $weight / $plotSize * 100.0 * $factor;
+        } else {
+            $area = is_numeric($detail['harvest_area_ha'] ?? null) ? (float) $detail['harvest_area_ha'] : 0.0;
+            $volume = is_numeric($detail['harvest_volume'] ?? null) ? (float) $detail['harvest_volume'] : 0.0;
+            $kuFactor = match ($detail['volume_unit'] ?? 'ton') {
+                'kg' => 0.01,
+                'kuintal' => 1.0,
+                default => 10.0,
+            };
+            if ($area <= 0 || $volume <= 0) {
+                return ['productivity_ku_ha_gkg' => null, 'conversion_factor_used' => $factor, 'plot_size_m2' => null];
+            }
+
+            $value = $volume * $kuFactor / $area * $factor;
+        }
+
+        return [
+            'productivity_ku_ha_gkg' => round($value, 2),
+            'conversion_factor_used' => $factor,
+            'plot_size_m2' => $plotSize,
+        ];
+    }
+
     /** Simpan detail domain tambahan (pupuk, panen, cuaca, alsintan). */
     private function createDomainDetails(Report $report, array $data): void
     {
@@ -213,6 +264,7 @@ class ReportService
 
         if ($report->report_type === 'harvest' && ! empty($data['harvest_detail'])) {
             $d = $data['harvest_detail'];
+            $ubinan = $this->productivityKuHaGkg($d);
             ReportHarvestDetail::create([
                 'report_id' => $report->id,
                 'commodity' => $d['commodity'] ?? '',
@@ -222,6 +274,12 @@ class ReportService
                 'volume_unit' => $d['volume_unit'] ?? 'ton',
                 'productivity_ton_ha' => $this->productivityTonHa($d),
                 'farmer_price_per_kg' => $d['farmer_price_per_kg'] ?? null,
+                'yield_type' => $d['yield_type'] ?? null,
+                'measurement_method' => $d['measurement_method'] ?? null,
+                'plot_weight_kg' => $d['plot_weight_kg'] ?? null,
+                'plot_size_m2' => $ubinan['plot_size_m2'],
+                'productivity_ku_ha_gkg' => $ubinan['productivity_ku_ha_gkg'],
+                'conversion_factor_used' => $ubinan['conversion_factor_used'],
             ]);
         }
 
