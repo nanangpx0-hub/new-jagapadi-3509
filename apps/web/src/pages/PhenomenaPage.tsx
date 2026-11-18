@@ -128,6 +128,16 @@ export function PhenomenaPage() {
         </div>
       </Panel>
 
+      {summary?.ksa_meta?.is_simulated ? (
+        <div role="alert" className="rounded-md border-2 border-red-600 bg-red-50 px-4 py-3 text-sm font-bold text-red-700">
+          <TriangleAlert size={16} className="mr-2 inline-block align-text-bottom" aria-hidden="true" />
+          DATA KSA SIMULASI — bukan angka BPS
+          <span className="ml-2 font-normal">
+            (sumber: {summary.ksa_meta.source ?? '—'}, status: {summary.ksa_meta.release_status ?? '—'}, versi: {summary.ksa_meta.data_version ?? '—'})
+          </span>
+        </div>
+      ) : null}
+
       {summaryQuery.isLoading ? (
         <div className="flex h-48 items-center justify-center">
           <Loader2 size={28} className="animate-spin text-tinta3" aria-hidden="true" />

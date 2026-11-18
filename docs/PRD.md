@@ -72,7 +72,9 @@ Keterangan:
 | **Laporan — Hapus (Soft Delete)** | `reports.delete` | **G (Semua)** | — | — | **O (Hanya `Draf` miliknya)** | — |
 | **Dashboard & Peta Sebaran** | `dashboard.view` | **G** (+ opsi `include_draft`) | **G** (Resmi) | **G** (Resmi) | **O** (Scoped miliknya + opsi `include_draft`) | **G** (Resmi) |
 | **Data Referensi (KSA, BPS, Harga, Iklim)** — Lihat | `reference-data.view` | **G (R)** | **G (R)** | **G (R)** | **G (R)** | **G (R)** |
-| **Data Referensi (KSA, BPS, Harga, Iklim)** — Impor/Input/Scraper | `reference-data.manage` | **G (CRUD)** | **G (CRU)** | **G (CRU)** | — | — |
+| **Data Referensi (KSA, BPS, Harga, Iklim)** — Impor/Input/Integrasi WebAPI | `reference-data.manage` | **G (CRUD)** | **G (CRU)** | **G (CRU)** | — | — |
+| **Impor KSA resmi** (`POST /api/v1/reference/ksa/import`, CSV) | `reference-data.manage` | **G** | **G** | **G** | — | — |
+| **Ekspor data mikro** (identitas petugas) | `exports.microdata` | **G** | **G** | **G** | — | — |
 | **Ekspor Data (XLSX, CSV, PDF)** | `exports.generate` | **G** | **G** | **G** | **O (Miliknya)** | **G** |
 
 ---

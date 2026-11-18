@@ -2270,6 +2270,23 @@
                                                     "type": "array",
                                                     "items": {}
                                                 },
+                                                "ksa_meta": {
+                                                    "type": "object",
+                                                    "properties": {
+                                                        "source": {},
+                                                        "release_status": {},
+                                                        "data_version": {},
+                                                        "is_simulated": {
+                                                            "type": "boolean"
+                                                        }
+                                                    },
+                                                    "required": [
+                                                        "source",
+                                                        "release_status",
+                                                        "data_version",
+                                                        "is_simulated"
+                                                    ]
+                                                },
                                                 "narratives": {
                                                     "type": "array",
                                                     "items": {}
@@ -2281,6 +2298,7 @@
                                                 "matrix",
                                                 "regency",
                                                 "ksa_anomalies",
+                                                "ksa_meta",
                                                 "narratives"
                                             ]
                                         }
@@ -2327,6 +2345,246 @@
                                 }
                             }
                         }
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/AuthenticationException"
+                    }
+                }
+            }
+        },
+        "/v1/reference/ksa": {
+            "get": {
+                "operationId": "reference.ksa.index",
+                "tags": [
+                    "Reference"
+                ],
+                "responses": {
+                    "200": {
+                        "description": "",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "status": {
+                                            "type": "string",
+                                            "const": "ok"
+                                        },
+                                        "data": {
+                                            "type": "array",
+                                            "items": {
+                                                "type": "object",
+                                                "properties": {
+                                                    "id": {
+                                                        "type": "integer"
+                                                    },
+                                                    "district_id": {
+                                                        "type": "integer"
+                                                    },
+                                                    "year": {
+                                                        "type": "integer"
+                                                    },
+                                                    "month": {
+                                                        "type": "integer"
+                                                    },
+                                                    "commodity": {
+                                                        "type": "string"
+                                                    },
+                                                    "harvest_area_ha": {
+                                                        "type": "number"
+                                                    },
+                                                    "puso_area_ha": {
+                                                        "type": "number"
+                                                    },
+                                                    "bera_area_ha": {
+                                                        "type": "number"
+                                                    },
+                                                    "planted_area_ha": {
+                                                        "type": "number"
+                                                    },
+                                                    "estimated_production_ton": {
+                                                        "type": "number"
+                                                    },
+                                                    "created_at": {
+                                                        "type": [
+                                                            "string",
+                                                            "null"
+                                                        ],
+                                                        "format": "date-time"
+                                                    },
+                                                    "updated_at": {
+                                                        "type": [
+                                                            "string",
+                                                            "null"
+                                                        ],
+                                                        "format": "date-time"
+                                                    },
+                                                    "source": {
+                                                        "type": "string"
+                                                    },
+                                                    "release_status": {
+                                                        "type": "string"
+                                                    },
+                                                    "released_at": {
+                                                        "type": [
+                                                            "string",
+                                                            "null"
+                                                        ],
+                                                        "format": "date"
+                                                    },
+                                                    "data_version": {
+                                                        "type": [
+                                                            "string",
+                                                            "null"
+                                                        ]
+                                                    },
+                                                    "imported_by": {
+                                                        "type": [
+                                                            "integer",
+                                                            "null"
+                                                        ]
+                                                    },
+                                                    "imported_at": {
+                                                        "type": [
+                                                            "string",
+                                                            "null"
+                                                        ],
+                                                        "format": "date-time"
+                                                    },
+                                                    "kode_kecamatan": {
+                                                        "type": "string"
+                                                    },
+                                                    "is_simulated": {
+                                                        "type": "boolean"
+                                                    }
+                                                },
+                                                "required": [
+                                                    "id",
+                                                    "district_id",
+                                                    "year",
+                                                    "month",
+                                                    "commodity",
+                                                    "harvest_area_ha",
+                                                    "puso_area_ha",
+                                                    "bera_area_ha",
+                                                    "planted_area_ha",
+                                                    "estimated_production_ton",
+                                                    "created_at",
+                                                    "updated_at",
+                                                    "source",
+                                                    "release_status",
+                                                    "released_at",
+                                                    "data_version",
+                                                    "imported_by",
+                                                    "imported_at",
+                                                    "kode_kecamatan",
+                                                    "is_simulated"
+                                                ]
+                                            }
+                                        },
+                                        "meta": {
+                                            "type": "object",
+                                            "properties": {
+                                                "total": {
+                                                    "type": "integer"
+                                                }
+                                            },
+                                            "required": [
+                                                "total"
+                                            ]
+                                        }
+                                    },
+                                    "required": [
+                                        "status",
+                                        "data",
+                                        "meta"
+                                    ]
+                                }
+                            }
+                        }
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/AuthenticationException"
+                    }
+                }
+            }
+        },
+        "/v1/reference/ksa/import": {
+            "post": {
+                "operationId": "reference.ksa.import",
+                "tags": [
+                    "Reference"
+                ],
+                "requestBody": {
+                    "required": true,
+                    "content": {
+                        "multipart/form-data": {
+                            "schema": {
+                                "type": "object",
+                                "properties": {
+                                    "file": {
+                                        "type": "string",
+                                        "format": "binary",
+                                        "contentMediaType": "application/octet-stream",
+                                        "description": "Maximum file size: 5120 kilobytes."
+                                    }
+                                },
+                                "required": [
+                                    "file"
+                                ]
+                            }
+                        }
+                    }
+                },
+                "responses": {
+                    "200": {
+                        "description": "",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "status": {
+                                            "type": "string",
+                                            "const": "ok"
+                                        },
+                                        "data": {
+                                            "type": "object",
+                                            "properties": {
+                                                "inserted": {
+                                                    "type": "integer",
+                                                    "const": 0
+                                                },
+                                                "updated": {
+                                                    "type": "integer",
+                                                    "const": 0
+                                                },
+                                                "rejected": {
+                                                    "type": "array",
+                                                    "items": {
+                                                        "type": "string"
+                                                    },
+                                                    "minItems": 0,
+                                                    "maxItems": 0
+                                                }
+                                            },
+                                            "required": [
+                                                "inserted",
+                                                "updated",
+                                                "rejected"
+                                            ]
+                                        }
+                                    },
+                                    "required": [
+                                        "status",
+                                        "data"
+                                    ]
+                                }
+                            }
+                        }
+                    },
+                    "422": {
+                        "$ref": "#/components/responses/ValidationException"
                     },
                     "401": {
                         "$ref": "#/components/responses/AuthenticationException"

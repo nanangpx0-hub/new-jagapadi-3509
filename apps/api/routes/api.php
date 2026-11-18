@@ -11,6 +11,7 @@ use App\Http\Controllers\Api\OptController;
 use App\Http\Controllers\Api\OptProposalController;
 use App\Http\Controllers\Api\PestClusterController;
 use App\Http\Controllers\Api\PhenomenonController;
+use App\Http\Controllers\Api\ReferenceController;
 use App\Http\Controllers\Api\ReportController;
 use App\Http\Controllers\Api\SlsController;
 use App\Http\Controllers\Api\UserController;
@@ -75,6 +76,14 @@ Route::middleware('auth:sanctum')->group(function () {
         Route::post('/', [OptController::class, 'store'])->name('opts.store');
         Route::put('/{opt}', [OptController::class, 'update'])->name('opts.update');
         Route::delete('/{opt}', [OptController::class, 'destroy'])->name('opts.destroy');
+    });
+
+    // Data Referensi BPS (v1) — P0-1
+    Route::prefix('v1/reference')->group(function () {
+        Route::get('/ksa', [ReferenceController::class, 'ksaIndex'])
+            ->middleware('permission:reference-data.view')->name('reference.ksa.index');
+        Route::post('/ksa/import', [ReferenceController::class, 'ksaImport'])
+            ->middleware('permission:reference-data.manage')->name('reference.ksa.import');
     });
 
     // Rekapitulasi & narasi fenomena BPS (KSA / Ubinan / PDRB)

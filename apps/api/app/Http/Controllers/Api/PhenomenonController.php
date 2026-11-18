@@ -18,6 +18,7 @@ use App\Models\ReportWeatherDetail;
 use App\Models\Sls;
 use App\Models\User;
 use App\Models\Village;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Carbon;
@@ -124,6 +125,7 @@ final class PhenomenonController extends Controller
                 'matrix' => $matrix,
                 'regency' => $regency,
                 'ksa_anomalies' => $ksaAnomalies,
+                'ksa_meta' => $this->ksaMeta($request),
                 'narratives' => $narratives,
             ],
         ]);
@@ -189,11 +191,9 @@ final class PhenomenonController extends Controller
     }
 
     /**
-     * Agregat KSA bulanan per kecamatan sesuai filter periode aktif.
-     *
-     * @return Collection<int|string, array{harvest: float, puso: float, production: float}>
+     * Query KSA sesuai filter periode aktif (dipakai bersama oleh agregat & metadata).
      */
-    private function ksaByDistrict(Request $request): Collection
+    private function ksaQuery(Request $request): Builder
     {
         $query = KsaMonthly::query()
             ->where('year', (int) $request->query('year', now()->year))
@@ -215,6 +215,45 @@ final class PhenomenonController extends Controller
         if ($quarter >= 1 && $quarter <= 4) {
             $query->whereBetween('month', [($quarter - 1) * 3 + 1, $quarter * 3]);
         }
+
+        return $query;
+    }
+
+    /**
+     * Metadata sumber data KSA pada filter aktif (P0-1).
+     *
+     * @return array{source: string|null, release_status: string|null, data_version: string|null, is_simulated: bool}
+     */
+    private function ksaMeta(Request $request): array
+    {
+        $rows = $this->ksaQuery($request)->get(['source', 'release_status', 'data_version']);
+        $sources = $rows->pluck('source')->filter()->unique()->values()->all();
+        $statuses = $rows->pluck('release_status')->filter()->unique()->values()->all();
+        $versions = $rows->pluck('data_version')->filter()->unique()->values()->all();
+
+        $isSimulated = $this->ksaQuery($request)
+            ->where(static function (Builder $query): void {
+                $query->where('source', 'seeder_simulasi')
+                    ->orWhere('release_status', 'simulasi');
+            })
+            ->exists();
+
+        return [
+            'source' => count($sources) === 1 ? $sources[0] : (count($sources) > 1 ? 'campuran' : null),
+            'release_status' => count($statuses) === 1 ? $statuses[0] : (count($statuses) > 1 ? 'campuran' : null),
+            'data_version' => count($versions) === 1 ? $versions[0] : (count($versions) > 1 ? 'campuran' : null),
+            'is_simulated' => $isSimulated,
+        ];
+    }
+
+    /**
+     * Agregat KSA bulanan per kecamatan sesuai filter periode aktif.
+     *
+     * @return Collection<int|string, array{harvest: float, puso: float, production: float}>
+     */
+    private function ksaByDistrict(Request $request): Collection
+    {
+        $query = $this->ksaQuery($request);
 
         return $query->get()->groupBy('district_id')->map(fn (Collection $rows): array => [
             'harvest' => round((float) $rows->sum('harvest_area_ha'), 2),

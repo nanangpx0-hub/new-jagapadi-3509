@@ -7,7 +7,7 @@
 | ID | Tugas | Fase | Status | Catatan |
 |---|---|---|---|---|
 | BPS-000 | Baseline & kerangka dokumentasi | 0 | DONE | Baseline hijau (63 backend, 3 frontend) |
-| P0-1 | Impor KSA resmi & penandaan data simulasi | P0 | TODO | |
+| P0-1 | Impor KSA resmi & penandaan data simulasi | P0 | DONE | CSV saja; XLSX tugas lanjutan; banner merah aktif |
 | P0-2 | Sinkronkan filter periode & komoditas KSA vs laporan | P0 | TODO | |
 | P0-3 | Default hanya laporan "Diverifikasi" | P0 | TODO | |
 | P0-4 | Rata-rata tertimbang | P0 | TODO | |
@@ -34,7 +34,7 @@
 
 | Fase | Total | DONE | BLOCKED | TODO |
 |---|---|---|---|---|
-| P0 | 6 | 0 | 0 | 6 |
+| P0 | 6 | 1 | 0 | 5 |
 | P1 | 6 | 0 | 0 | 6 |
 | P2 | 5 | 0 | 0 | 5 |
 | P3 | 5 | 0 | 0 | 5 |

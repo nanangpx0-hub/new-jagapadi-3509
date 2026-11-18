@@ -26,3 +26,25 @@ kerangka dokumentasi dan pusat konfigurasi metodologi BPS (sesuai ATURAN WAJIB #
 **Catatan/Keterbatasan:** Pada pengukuran awal, `HealthCheckTest` sempat gagal (503) karena server Redis tidak berjalan di lingkungan lokal. Redis subsequently dijalankan (`C:\laragon\bin\redis\redis-x64-5.0.14.1\redis-server.exe`) sehingga baseline hijau. Ini adalah masalah lingkungan, bukan kode. Semua nilai metodologi di `config/bps.php` menunggu konfirmasi BPS 3509 (lihat `KONFIRMASI-METODOLOGI.md`).
 
 ---
+
+## [P0-1] Impor KSA resmi & penandaan data simulasi — 2026-11-18
+
+**Status:** DONE
+**Masalah yang diselesaikan:** Temuan 3.1 — data KSA masih sintetis namun disajikan seperti data resmi (risiko reputasi paling besar). Kini setiap baris KSA memiliki jejak sumber/status rilis dan data simulasi diberi banner merah.
+**Perubahan:**
+- Backend: `app/Http/Controllers/Api/ReferenceController.php` (baru: `ksaIndex`, `ksaImport` dengan validasi per baris + upsert + audit log); `app/Models/KsaMonthly.php` (kolom baru, `isSimulated()`); `PhenomenonController` (`ksaQuery()` dipakai bersama + `ksaMeta()`); `routes/api.php`.
+- Database: migrasi baru `2026_11_18_094437_add_import_metadata_to_ksa_monthly_table.php` — kolom `source`, `release_status`, `released_at`, `data_version`, `imported_by` (FK users), `imported_at` + index; baris lama di-backfill sebagai `seeder_simulasi`/`simulasi`.
+- Frontend: `PhenomenaPage.tsx` banner merah **"DATA KSA SIMULASI — bukan angka BPS"** bila `ksa_meta.is_simulated=true`; `lib/api.ts` tipe `ksa_meta`.
+- Konfigurasi: tidak ada kunci baru (memakai `config/bps.php` yang sudah dibuat BPS-000). Template: `docs/bps/templates/ksa-import-template.csv`.
+**API:**
+- `POST /api/v1/reference/ksa/import` (permission `reference-data.manage`) — `multipart/form-data` field `file` (CSV). Contoh respons:
+  ```json
+  {"status":"ok","data":{"inserted":1,"updated":0,"rejected":[{"baris":3,"alasan":"Bulan harus 1–12: 13"}]}}
+  ```
+- `GET /api/v1/reference/ksa?tahun=2026&bulan=1&komoditas=padi&kecamatan=350901` (permission `reference-data.view`).
+- `GET /api/phenomena/summary` — field baru `data.ksa_meta = {source, release_status, data_version, is_simulated}`.
+**Test:** `tests/Feature/KsaImportTest.php` (5 test: impor valid + metadata, upsert & baris invalid, RBAC petugas/viewer, filter daftar, flag simulasi pada summary) — **5 lulus, 0 gagal**. Total backend **68 lulus, 0 gagal (363 assertions)**; frontend **3/3 lulus**; lint/analyse/typecheck/build lulus.
+**Cara verifikasi manual:** jalankan `php artisan migrate`, buka halaman Rekap Fenomena (banner merah muncul), unggah template CSV yang sudah diisi melalui `POST /api/v1/reference/ksa/import` sebagai admin, lalu cek `GET /api/v1/reference/ksa` — baris impor memiliki `source=impor_bps` dan `is_simulated=false`.
+**Catatan/Keterbatasan:** Pembaca XLSX belum tersedia di `composer.json`, sehingga impor baru mendukung **CSV saja** (XLSX = tugas lanjutan). Nilai `source`/`release_status`/format tanggal masih perlu disepakati dengan BPS 3509 (lihat `KONFIRMASI-METODOLOGI.md`).
+
+---

@@ -792,6 +792,12 @@ export interface PhenomenonSummary {
     district_name: string;
     ksa_puso_ha: number;
   }>;
+  ksa_meta: {
+    source: string | null;
+    release_status: string | null;
+    data_version: string | null;
+    is_simulated: boolean;
+  };
   narratives: Array<{
     district_id: number;
     district_code: string;

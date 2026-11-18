@@ -1,0 +1,240 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Http\Controllers\Api;
+
+use App\Http\Controllers\Controller;
+use App\Models\District;
+use App\Models\KsaMonthly;
+use App\Models\User;
+use Carbon\Carbon;
+use Illuminate\Http\JsonResponse;
+use Illuminate\Http\Request;
+use Illuminate\Http\UploadedFile;
+use Illuminate\Support\Collection;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Validation\ValidationException;
+use Throwable;
+
+/**
+ * Data referensi BPS (KSA, dan subsequently LBS/rilis) — P0-1.
+ *
+ * Pembaca berkas memakai fgetcsv bawaan PHP. XLSX belum didukung karena belum
+ * ada library pembaca XLSX di composer.json (dicatat sebagai tugas lanjutan).
+ */
+final class ReferenceController extends Controller
+{
+    /** Kolom wajib pada berkas impor KSA. */
+    private const KSA_COLUMNS = [
+        'kode_kecamatan', 'tahun', 'bulan', 'komoditas',
+        'luas_panen_ha', 'luas_puso_ha', 'luas_bera_ha', 'luas_tanam_ha',
+        'produksi_ton', 'status_rilis', 'tanggal_rilis', 'versi',
+    ];
+
+    public function ksaIndex(Request $request): JsonResponse
+    {
+        $query = KsaMonthly::with('district')->orderBy('year')->orderBy('month')->orderBy('commodity');
+
+        if ($request->filled('tahun')) {
+            $query->where('year', (int) $request->query('tahun'));
+        }
+        if ($request->filled('bulan')) {
+            $query->where('month', (int) $request->query('bulan'));
+        }
+        if ($request->filled('komoditas')) {
+            $query->where('commodity', (string) $request->query('komoditas'));
+        }
+        if ($request->filled('kecamatan')) {
+            $code = (string) $request->query('kecamatan');
+            $districtIds = District::where('code', $code)->pluck('id');
+            $query->whereIn('district_id', $districtIds);
+        }
+
+        $rows = $query->get()->map(static function (KsaMonthly $row): array {
+            $data = $row->toArray();
+            $data['kode_kecamatan'] = $row->district?->code;
+            $data['is_simulated'] = $row->isSimulated();
+            unset($data['district']);
+
+            return $data;
+        })->values()->all();
+
+        return response()->json([
+            'status' => 'ok',
+            'data' => $rows,
+            'meta' => ['total' => count($rows)],
+        ]);
+    }
+
+    public function ksaImport(Request $request): JsonResponse
+    {
+        $validated = $request->validate([
+            'file' => ['required', 'file', 'extensions:csv,txt', 'max:5120'],
+        ]);
+
+        /** @var User $user */
+        $user = $request->user();
+        /** @var UploadedFile $file */
+        $file = $validated['file'];
+
+        $handle = fopen($file->getRealPath(), 'r');
+        if ($handle === false) {
+            throw ValidationException::withMessages(['file' => ['Berkas tidak dapat dibaca.']]);
+        }
+
+        $inserted = 0;
+        $updated = 0;
+        /** @var list<array{baris: int, alasan: string}> $rejected */
+        $rejected = [];
+
+        try {
+            $header = fgetcsv($handle);
+            if ($header === false) {
+                throw ValidationException::withMessages(['file' => ['Berkas CSV kosong.']]);
+            }
+            $header = array_map(static fn ($h): string => strtolower(trim((string) preg_replace('/^\xEF\xBB\xBF/', '', (string) $h))), $header);
+
+            foreach ($header as $column) {
+                if (! in_array($column, self::KSA_COLUMNS, true)) {
+                    throw ValidationException::withMessages([
+                        'file' => ['Kolom tidak dikenal: '.$column.'. Kolom wajib: '.implode(', ', self::KSA_COLUMNS)],
+                    ]);
+                }
+            }
+
+            $districtCodes = District::pluck('id', 'code');
+            $line = 1;
+
+            DB::transaction(function () use ($handle, $header, $districtCodes, $user, &$line, &$inserted, &$updated, &$rejected): void {
+                while (($row = fgetcsv($handle)) !== false) {
+                    $line++;
+                    if (count(array_filter($row, static fn ($v): bool => trim((string) $v) !== '')) === 0) {
+                        continue;
+                    }
+
+                    $data = [];
+                    foreach ($header as $index => $column) {
+                        $data[$column] = trim((string) ($row[$index] ?? ''));
+                    }
+
+                    $alasan = $this->validateRow($data, $districtCodes);
+                    if ($alasan !== null) {
+                        $rejected[] = ['baris' => $line, 'alasan' => $alasan];
+
+                        continue;
+                    }
+
+                    $districtId = (int) $districtCodes[$data['kode_kecamatan']];
+                    $attributes = [
+                        'district_id' => $districtId,
+                        'year' => (int) $data['tahun'],
+                        'month' => (int) $data['bulan'],
+                        'commodity' => strtolower($data['komoditas']),
+                    ];
+                    $statusRilis = $data['status_rilis'] !== '' ? $data['status_rilis'] : 'sementara';
+                    $values = [
+                        'harvest_area_ha' => (float) $data['luas_panen_ha'],
+                        'puso_area_ha' => (float) $data['luas_puso_ha'],
+                        'bera_area_ha' => (float) $data['luas_bera_ha'],
+                        'planted_area_ha' => (float) $data['luas_tanam_ha'],
+                        'estimated_production_ton' => (float) $data['produksi_ton'],
+                        'source' => 'impor_bps',
+                        'release_status' => $statusRilis,
+                        'released_at' => $data['tanggal_rilis'] !== '' ? Carbon::parse($data['tanggal_rilis'])->toDateString() : null,
+                        'data_version' => $data['versi'] !== '' ? $data['versi'] : null,
+                        'imported_by' => $user->id,
+                        'imported_at' => now(),
+                    ];
+
+                    $existing = KsaMonthly::where($attributes)->exists();
+                    KsaMonthly::updateOrCreate($attributes, $values);
+                    if ($existing) {
+                        $updated++;
+                    } else {
+                        $inserted++;
+                    }
+                }
+            });
+        } catch (ValidationException $e) {
+            throw $e;
+        } catch (Throwable $e) {
+            throw ValidationException::withMessages([
+                'file' => ['Gagal memproses berkas CSV: '.$e->getMessage()],
+            ]);
+        } finally {
+            fclose($handle);
+        }
+
+        activity('reference-data')
+            ->causedBy($user)
+            ->withProperties([
+                'inserted' => $inserted,
+                'updated' => $updated,
+                'rejected' => count($rejected),
+                'filename' => $file->getClientOriginalName(),
+            ])
+            ->log('Impor data KSA bulanan dari CSV.');
+
+        return response()->json([
+            'status' => 'ok',
+            'data' => [
+                'inserted' => $inserted,
+                'updated' => $updated,
+                'rejected' => $rejected,
+            ],
+        ]);
+    }
+
+    /**
+     * Validasi satu baris. Mengembalikan null bila valid, atau teks alasan.
+     *
+     * @param  Collection<int|string, int>  $districtCodes
+     */
+    private function validateRow(array $data, $districtCodes): ?string
+    {
+        foreach (self::KSA_COLUMNS as $column) {
+            if (! array_key_exists($column, $data)) {
+                return 'Kolom '.$column.' tidak ditemukan pada baris.';
+            }
+        }
+
+        if ($data['kode_kecamatan'] === '' || ! $districtCodes->has($data['kode_kecamatan'])) {
+            return 'Kode kecamatan tidak ditemukan: '.$data['kode_kecamatan'];
+        }
+
+        $year = filter_var($data['tahun'], FILTER_VALIDATE_INT);
+        if ($year === false || $year < 2000 || $year > 2100) {
+            return 'Tahun tidak wajar: '.$data['tahun'];
+        }
+
+        $month = filter_var($data['bulan'], FILTER_VALIDATE_INT);
+        if ($month === false || $month < 1 || $month > 12) {
+            return 'Bulan harus 1–12: '.$data['bulan'];
+        }
+
+        if ($data['komoditas'] === '') {
+            return 'Komoditas wajib diisi.';
+        }
+
+        foreach (['luas_panen_ha', 'luas_puso_ha', 'luas_bera_ha', 'luas_tanam_ha', 'produksi_ton'] as $numeric) {
+            if (! is_numeric($data[$numeric]) || (float) $data[$numeric] < 0) {
+                return $numeric.' harus berupa angka ≥ 0: '.$data[$numeric];
+            }
+        }
+
+        if ($data['status_rilis'] !== '' && ! in_array($data['status_rilis'], ['sementara', 'tetap', 'simulasi'], true)) {
+            return 'Status rilis tidak dikenal: '.$data['status_rilis'];
+        }
+
+        if ($data['tanggal_rilis'] !== '') {
+            try {
+                Carbon::parse($data['tanggal_rilis']);
+            } catch (Throwable) {
+                return 'Tanggal rilis tidak valid: '.$data['tanggal_rilis'];
+            }
+        }
+
+        return null;
+    }
+}

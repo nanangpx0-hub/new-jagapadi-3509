@@ -372,6 +372,38 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/v1/reference/ksa": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["reference.ksa.index"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/reference/ksa/import": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["reference.ksa.import"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/reports": {
         parameters: {
             query?: never;
@@ -1823,6 +1855,12 @@ export interface operations {
                                 ksa_production_ton: number;
                             };
                             ksa_anomalies: unknown[];
+                            ksa_meta: {
+                                source: unknown;
+                                release_status: unknown;
+                                data_version: unknown;
+                                is_simulated: boolean;
+                            };
                             narratives: unknown[];
                         };
                     };
@@ -1850,6 +1888,99 @@ export interface operations {
                 };
             };
             401: components["responses"]["AuthenticationException"];
+        };
+    };
+    "reference.ksa.index": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @constant */
+                        status: "ok";
+                        data: {
+                            id: number;
+                            district_id: number;
+                            year: number;
+                            month: number;
+                            commodity: string;
+                            harvest_area_ha: number;
+                            puso_area_ha: number;
+                            bera_area_ha: number;
+                            planted_area_ha: number;
+                            estimated_production_ton: number;
+                            /** Format: date-time */
+                            created_at: string | null;
+                            /** Format: date-time */
+                            updated_at: string | null;
+                            source: string;
+                            release_status: string;
+                            /** Format: date */
+                            released_at: string | null;
+                            data_version: string | null;
+                            imported_by: number | null;
+                            /** Format: date-time */
+                            imported_at: string | null;
+                            kode_kecamatan: string;
+                            is_simulated: boolean;
+                        }[];
+                        meta: {
+                            total: number;
+                        };
+                    };
+                };
+            };
+            401: components["responses"]["AuthenticationException"];
+        };
+    };
+    "reference.ksa.import": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "multipart/form-data": {
+                    /**
+                     * Format: binary
+                     * @description Maximum file size: 5120 kilobytes.
+                     */
+                    file: string;
+                };
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @constant */
+                        status: "ok";
+                        data: {
+                            /** @constant */
+                            inserted: 0;
+                            /** @constant */
+                            updated: 0;
+                            rejected: string[];
+                        };
+                    };
+                };
+            };
+            401: components["responses"]["AuthenticationException"];
+            422: components["responses"]["ValidationException"];
         };
     };
     "reports.index": {

@@ -10,7 +10,8 @@ Platform ini mengintegrasikan pelaporan lapangan multi-domain pertanian dengan p
 
 - **6 Domain Laporan Pertanian:** Hama/OPT, Irigasi, Ketersediaan Pupuk, Panen & Ubinan, Cuaca/Iklim, Alat & Mesin Pertanian (Alsintan).
 - **Pengumpulan Fenomena Statistik BPS:** Dilengkapi atribut komoditas, kode segmen KSA, fase tumbuh KSA, klasifikasi dampak statistik, serta generator narasi fenomena otomatis dan ekspor CSV berstandar BPS.
-- **Validasi Silang KSA & Anomali Blank-Spot:** Perbandingan data luas panen & puso KSA bulanan (341 data amatan se-Jember) dengan laporan lapangan untuk mendeteksi wilayah terdampak yang belum terlaporkan.
+- **Impor & Penandaan Data KSA:** Data KSA dapat diimpor dari CSV BPS (`POST /api/v1/reference/ksa/import`) dengan metadata `source`, `release_status`, dan `versi`. Data dari seeder ditandai **SIMULASI** dan ditampilkan dengan banner peringatan merah — **bukan angka resmi BPS**. Angka KSA tingkat kecamatan bersifat indikatif.
+- **Validasi Silang KSA & Anomali Blank-Spot:** Perbandingan data luas panen & puso KSA bulanan dengan laporan lapangan untuk mendeteksi wilayah terdampak yang belum terlaporkan.
 - **Sistem Geospasial PostGIS & Deteksi Kluster Outbreak:** Reverse-geocoding koordinat GPS otomatis ke 31 Kecamatan, 248 Desa, dan 16.543 SLS (Satuan Lingkungan Setempat), disertai algoritma *spatial clustering* untuk peringatan dini ledakan hama.
 - **Matriks Peran Berjenjang (RBAC 6 Peran):** `superadmin`, `admin`, `operator`, `statistisi`, `petugas` (mitra statistik), dan `viewer`.
 - **Sistem Audit Log & Keamanan:** Pencatatan otomatis seluruh aktivitas (login, kelola pengguna, siklus laporan), *first-login password enforcement* (`must_change_password`), dan notifikasi in-app siklus laporan.
