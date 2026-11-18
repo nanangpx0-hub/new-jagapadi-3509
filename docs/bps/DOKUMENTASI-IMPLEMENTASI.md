@@ -320,6 +320,38 @@ Jika `lbs_ha` kosong, aturan berbasis LBS dilewati dan dicatat di `ksa_crosschec
 
 ---
 
+## Alur Tambahan Tahap 3 (J-1…J-10)
+
+### 1. Penutupan Periode (J-3)
+1. Statistisi/admin membuka **Rekap Fenomena** → panel **Status Periode** → pilih jenis & nilai periode → **Tutup periode**.
+2. Sistem menyimpan `snapshot_payload` (summary + PDRB) dan `snapshot_hash` SHA-256 ke `period_closures`.
+3. Setelah itu, `summary`/`pdrb` mengembalikan **angka snapshot** dengan field `period_closed`, `closed_at`,
+   `snapshot_hash`, dan `live_delta`; `?live=1` hanya untuk pemegang `periods.close`.
+4. Laporan susulan pada periode tertutup tetap diterima tetapi diberi flag `quality_flags.late_for_closed_period`.
+5. Buka kembali melalui tombol **Buka kembali** (wajib alasan ≥ 10 karakter).
+
+### 2. Impor Data Referensi via UI (J-5)
+1. Menu **Data Referensi BPS** → halaman **Impor Data Referensi BPS**.
+2. Pilih jenis (KSA / LBS / Rilis BPS), unduh template CSV, isi, dan unggah.
+3. Hasil menampilkan `inserted`/`updated`/`rejected` beserta nomor baris; tabel **Riwayat Impor** mencatat
+   nama berkas, hash SHA-256, jumlah baris, dan nama importir.
+4. Berkas dengan hash identik ditolak (409) kecuali centang **Timpa duplikat** (`?force=1`).
+
+### 3. Monitoring Lapangan (J-7)
+- Tab **Monitoring Lapangan** menampilkan 4 KPI (cakupan kecamatan, persentase terverifikasi, median lag
+  verifikasi, backlog) dan tabel 31 kecamatan.
+- Baris berflag `silent` (KSA panen/puso > 0 tetapi tanpa laporan) dan backlog > 0 disorot merah.
+- Endpoint: `GET /api/v1/analytics/monitoring?year=&month=|quarter=` (permission `reports.verify`).
+
+### 4. Struktur PDRB Kategori A (J-6, J-8)
+- 9 subkategori A.1.a…A.3 selalu tampil; A.1.f/A.1.g/A.2/A.3 berlabel `tidak_tercakup`.
+- Tiap subkategori tercakup memuat luas panen, produksi estimasi, harga produsen, perubahan q-to-q/y-on-y,
+  `penyebab_rinci` terurut menurun berdasarkan luas, dan `kekuatan_bukti` (kuat/sedang/lemah).
+- Filter musim tanam: `?musim_tanam=1..3&tahun_musim=` (MT I = Okt tahun N – Mar tahun N+1) tidak boleh
+  digabung dengan bulan/subround/triwulan.
+
+---
+
 ## Dokumen Terkait
 
 - `CHANGELOG-BPS.md` — log 21 entri per tugas
