@@ -21,7 +21,7 @@ manual, Catatan/Keterbatasan.
 | J-7 | Monitoring kelengkapan & ketepatan waktu | DONE | (entri berikut) |
 | J-8 | Produksi, harga, & kekuatan bukti PDRB | DONE | (entri berikut) |
 | J-9 | Kalender musim tanam & crosswalk Kemendagri | DONE | (entri berikut) |
-| J-10 | Index komposit & query rentang tanggal | TODO | — |
+| J-10 | Index komposit & query rentang tanggal | DONE | (entri berikut) |
 
 ---
 
@@ -240,6 +240,28 @@ dengan kode Kemendagri, command crosswalk) — **lulus**. Total backend **176 lu
 frontend **9/9 lulus**; lint/analyse/typecheck/build lulus.
 **Cara verifikasi manual:** `GET /api/phenomena/summary?musim_tanam=1&tahun_musim=2026` → label MT I 2026/2027.
 **Catatan:** `tahun_musim` adalah tahun awal musim; MT II/III tidak melintasi tahun.
+
+---
+
+## [J-10] Index komposit & query rentang tanggal pada agregasi — 2026-11-18
+
+**Status:** DONE
+**Masalah:** Masih ada `whereYear/whereMonth/orWhereMonth` pada filter laporan; index komposit agregat belum lengkap.
+**Perubahan:**
+- Backend: `ReportController::applyPeriodFilters()` kini memakai `Report::applyReferencePeriod()`
+  (rentang `COALESCE(event_date, report_date)`) — tidak ada lagi `whereYear/whereMonth` di query laporan;
+  perilaku tanpa filter tetap tidak membatasi tahun.
+- Database: migrasi baru `2026_11_18_211708_add_aggregate_indexes.php` — index komposit
+  `reports(status,event_date)`, `(district_id,event_date)`, `(commodity,event_date)` (idempoten),
+  `ksa_monthly(year,month,commodity,district_id)`; aman pgsql/sqlite.
+- Frontend: tidak ada.
+- Konfigurasi: tidak ada angka metodologi baru. Cache summary periode tertutup sudah memakai snapshot (J-3).
+**API:** tidak ada perubahan kontrak; performa `GET /api/phenomena/summary` membaik.
+**Test:** `tests/Feature/AggregatePerformanceTest.php` (1 test: angka tidak regresi & jumlah query < 30) —
+**lulus**. Total backend **177 lulus, 0 gagal (921 assertions)**; frontend **9/9 lulus**;
+lint/analyse/typecheck/build lulus.
+**Cara verifikasi manual:** panggil `/api/phenomena/summary?year=2026&month=6`; angka sama dengan sebelum optimasi.
+**Catatan:** Index `reports_*_event_date_index` pertama kali dibuat di migrasi J-2; J-10 memastikan idempoten.
 
 ---
 
@@ -519,6 +541,24 @@ teks "Konteks Statistik BPS" tidak muncul di keenam jenis (sudah dicek 2026-11-1
   ikut fenomena PDRB lewat filter laporan non-komoditas ([FIX-2]).
 - Segmen/fase KSA dan dampak indikator tidak bisa lagi diisi dari form laporan. API tetap menerimanya,
   jadi klien lain (mis. impor atau skrip) masih bisa mengisinya.
+
+---
+
+## [UI-2] Hapus jenis laporan "Panen" dari form laporan baru — 2026-11-18
+
+**Status:** DONE
+**Masalah yang diselesaikan:** Pilihan "Jenis laporan" di `/reports/new` tidak boleh lagi memuat "Panen".
+**Perubahan:**
+- Frontend: `apps/web/src/components/ReportForm.tsx` — tombol jenis laporan (mode `create`) menyaring
+  `harvest`; tersisa Hama & Penyakit, Irigasi, Pupuk, Cuaca, Alat & Sarana.
+- Backend, Database, Konfigurasi: tidak ada. Tipe `harvest` tetap ada di `ReportType` dan API.
+**API:** tidak ada perubahan kontrak.
+**Test:** `npx tsc --noEmit` lulus; `npx vitest run` — **9 lulus, 0 gagal**; `npm run build` sukses.
+**Cara verifikasi manual:** buka `http://jagapadi.test/reports/new` (Ctrl+F5) — tombol "Panen" tidak ada
+(sudah dicek 2026-11-18).
+**Catatan/Keterbatasan:** laporan Panen lama tetap tampil di daftar, peta, dan detail, serta tetap bisa
+diedit (form edit tidak menampilkan pilihan jenis). Filter "Panen" di Daftar Laporan dan Peta tetap ada
+untuk data lama. Backend masih menerima `report_type=harvest` dari klien lain / draf offline lama.
 
 ---
 
