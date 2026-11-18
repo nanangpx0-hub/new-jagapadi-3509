@@ -224,6 +224,14 @@ export function ReportsPage() {
                     <td className="px-4 py-3 text-tinta2">{report.user?.name ?? '—'}</td>
                     <td className="px-4 py-3">
                       <StatusBadge status={report.status} size="sm" />
+                      {(report.quality_flags?.length ?? 0) > 0 ? (
+                        <span
+                          title={report.quality_flags?.map((flag) => flag.pesan).join('\n')}
+                          className="ml-1 inline-flex rounded-full bg-chip-warn-bg/40 px-2 py-0.5 text-[10px] font-bold text-chip-warn-fg"
+                        >
+                          ⚠ Mutu
+                        </span>
+                      ) : null}
                     </td>
                   </tr>
                 ))}
@@ -246,7 +254,12 @@ export function ReportsPage() {
                     </span>
                     <span className="block text-[11px] text-tinta3">{formatDateId(report.report_date)}</span>
                   </span>
-                  <StatusBadge status={report.status} size="sm" />
+                  <span className="flex items-center gap-1">
+                    <StatusBadge status={report.status} size="sm" />
+                    {(report.quality_flags?.length ?? 0) > 0 ? (
+                      <span className="inline-flex rounded-full bg-chip-warn-bg/40 px-2 py-0.5 text-[10px] font-bold text-chip-warn-fg">⚠ Mutu</span>
+                    ) : null}
+                  </span>
                 </Link>
               </li>
             ))}

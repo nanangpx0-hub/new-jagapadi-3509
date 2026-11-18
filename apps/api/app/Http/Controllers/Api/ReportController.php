@@ -78,6 +78,9 @@ final class ReportController extends Controller
         if ($request->filled('village_id')) {
             $query->where('village_id', $request->query('village_id'));
         }
+        if ($request->boolean('has_quality_flags')) {
+            $query->whereJsonLength('quality_flags', '>', 0);
+        }
 
         $this->applyPeriodFilters($query, $request);
 

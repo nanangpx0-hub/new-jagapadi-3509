@@ -70,6 +70,10 @@ return [
 
         // KONFIRMASI BPS 3509: default sementara rasio maksimum luas laporan terhadap luas SLS (%).
         'area_vs_sls_pct' => (float) env('BPS_PLAUSIBILITY_AREA_VS_SLS_PCT', 100.0),
+
+        // KONFIRMASI BPS 3509: default sementara faktor konversi sls.luas ke hektar.
+        // Nilai observed ±0,06 sehingga diduga km2 (x100 = 6 ha), bukan hektar.
+        'sls_luas_to_ha' => (float) env('BPS_PLAUSIBILITY_SLS_LUAS_TO_HA', 100.0),
     ],
 
     'hpp' => [

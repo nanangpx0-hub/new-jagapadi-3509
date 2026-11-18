@@ -211,3 +211,19 @@ kerangka dokumentasi dan pusat konfigurasi metodologi BPS (sesuai ATURAN WAJIB #
 **Catatan/Keterbatasan:** Kelompok `lainnya` ditambahkan di luar tiga kelompok utama (pangan/hortikultura/perkebunan) untuk menampung `lainnya` & `non_komoditas`. `down()` migrasi normalisasi sengaja no-op karena nilai asal tidak disimpan.
 
 ---
+
+## [P1-6] Pemeriksaan kewajaran otomatis — 2026-11-18
+
+**Status:** DONE
+**Masalah yang diselesaikan:** Temuan 3.6 — tidak ada pemeriksaan outlier (produktivitas padi > 12 t/ha GKG, harga di luar HPP ±X%, luas melebihi SLS), sehingga verifikator tidak punya penanda mutu.
+**Perubahan:**
+- Backend: `app/Services/PlausibilityCheckService.php` (baru) — 3 aturan; dijalankan di `ReportService::submitReport()` dan hasilnya disimpan di `reports.quality_flags`; `ReportController::index()` filter `?has_quality_flags=1` (via `whereJsonLength`, driver-aware).
+- Database: migrasi baru `2026_11_18_110232_add_quality_flags_to_reports_table.php` — `quality_flags` JSON nullable.
+- Frontend: `ReportsPage.tsx` badge "⚠ Mutu" pada tabel & kartu; `ReportDetailPage.tsx` panel daftar flag; tipe `QualityFlag`, `quality_flags`, `is_segment_mismatch`.
+- Konfigurasi: kunci baru `plausibility.sls_luas_to_ha` = 100 (default sementara, lihat `KONFIRMASI-METODOLOGI.md`).
+**API:** `GET /api/reports?has_quality_flags=1` (baru); respons laporan menyertakan `quality_flags` berisi `[{kode,pesan,nilai,batas}]`. Submit **tidak diblokir** oleh flag.
+**Test:** `tests/Feature/PlausibilityCheckTest.php` (5 test: produktivitas 20 t/ha, harga Rp100.000/kg, luas 10.000 ha vs SLS, laporan wajar tanpa flag, filter has_quality_flags) — **5 lulus, 0 gagal**. Total backend **107 lulus, 0 gagal (510 assertions)**; frontend **3/3 lulus**; semua verifikasi lulus.
+**Cara verifikasi manual:** submit laporan panen padi 20 ton/1 ha → status tetap `Submitted`, tetapi antrean verifikasi menampilkan badge "⚠ Mutu" dan detail menunjukkan kode `produktivitas_di_luar_kewajaran`.
+**Catatan/Keterbatasan:** Satuan `sls.luas` belum dipastikan (nilai ±0,06 diduga km²). Faktor konversi 100 dan semua batas kewajaran adalah **default sementara** yang menunggu konfirmasi BPS 3509.
+
+---

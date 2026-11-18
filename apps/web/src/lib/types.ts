@@ -167,6 +167,13 @@ export interface StatusHistory {
   actor?: ReportUser | null;
 }
 
+export interface QualityFlag {
+  kode: string;
+  pesan: string;
+  nilai: number;
+  batas: string;
+}
+
 export interface Report {
   id: number;
   report_number: string | null;
@@ -187,6 +194,8 @@ export interface Report {
   latitude: number | null;
   longitude: number | null;
   is_coordinate_mismatch: boolean;
+  is_segment_mismatch?: boolean;
+  quality_flags?: QualityFlag[] | null;
   notes: string | null;
   verified_by?: number | null;
   verified_at?: string | null;

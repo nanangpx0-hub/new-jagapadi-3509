@@ -34,7 +34,8 @@ BPS_KSA_SEGMENT_PREFIX_MATCH=warning
 | `dedup.strategy` | `max` | `max`\|`sum` | Strategi deduplikasi luas per SLS/desa per bulan (P1-4) | Apakah aturan `max` sudah sesuai, atau perlu *union* poligon? |
 | `plausibility.productivity.*` | padi `[1,12]`, jagung `[1,11]`, kedelai `[0.4,3.5]`, tebu `[30,150]`, tembakau `[0.5,4]` | ton/ha | Batas kewajaran produktivitas (P1-6) | Berapa rentang kewajaran per komoditas menurut Ubinan BPS 3509? |
 | `plausibility.price_hpp_margin_pct` | `25.0` | % | Toleransi harga terhadap HPP (P1-6) | Berapa persen deviations dari HPP yang masih wajar? |
-| `plausibility.area_vs_sls_pct` | `100.0` | % | Batas luas laporan terhadap luas SLS (P1-6) | Apakah luas SLS (`sls.luas`, satuan perlu dicek) bisa dipakai sebagai pembanding? |
+| `plausibility.area_vs_sls_pct` | `100.0` | % | Batas luas laporan terhadap luas SLS (P1-6) | Apakah luas SLS (`sls.luas`) bisa dipakai sebagai pembanding? |
+| `plausibility.sls_luas_to_ha` | `100.0` | faktor | Konversi `sls.luas` ke hektar; nilai observed ±0,06 diduga km² (×100 ≈ 6 ha) (P1-6) | **Wajib dikonfirmasi**: apa satuan `sls.luas` sebenarnya (km², ha, atau m²)? |
 | `hpp.gabah_gkp` / `hpp.gabah_gkg` | `4600` / `5300` | Rp/kg | HPP gabah untuk perbandingan harga produsen (P2-4) | Berapa HPP gabah GKP/GKG resmi yang berlaku? |
 | `privacy.coord_decimals` | `3` | desimal | Coarsening koordinat untuk viewer/publik (P3-2) | Berapa presisi koordinat yang diizinkan BPS? |
 | `privacy.min_cell_count` | `3` | n | Ambang agregasi minimum (P3-2) | Apakah ambang minimum n ≥ 3 sudah sesuai? |

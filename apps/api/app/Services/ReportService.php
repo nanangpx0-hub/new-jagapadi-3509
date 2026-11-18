@@ -26,6 +26,8 @@ use Illuminate\Validation\ValidationException;
 
 class ReportService
 {
+    public function __construct(private readonly PlausibilityCheckService $plausibilityCheckService) {}
+
     private const PREFIXES = [
         'pest' => 'LH',
         'irrigation' => 'LI',
@@ -528,6 +530,10 @@ class ReportService
         return DB::transaction(function () use ($report, $actor): Report {
             $fromStatus = $report->status;
 
+            // P1-6: pemeriksaan kewajaran tidak memblokir submit, hanya ditandai.
+            $report->loadMissing(['pestDetail', 'weatherDetail', 'harvestDetail']);
+            $qualityFlags = $this->plausibilityCheckService->check($report);
+
             // Generate nomor laporan jika belum ada
             $reportNumber = $report->report_number;
             if (! $reportNumber) {
@@ -550,6 +556,7 @@ class ReportService
                 'status' => 'Submitted',
                 'report_number' => $reportNumber,
                 'is_coordinate_mismatch' => $mismatch,
+                'quality_flags' => $qualityFlags,
             ]);
 
             ReportStatusHistory::create([

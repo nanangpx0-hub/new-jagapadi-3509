@@ -6497,6 +6497,13 @@
                     "is_segment_mismatch": {
                         "type": "boolean"
                     },
+                    "quality_flags": {
+                        "type": [
+                            "array",
+                            "null"
+                        ],
+                        "items": {}
+                    },
                     "subround": {
                         "type": "integer"
                     },
@@ -6534,6 +6541,7 @@
                     "ksa_phase",
                     "statistical_impacts",
                     "is_segment_mismatch",
+                    "quality_flags",
                     "subround",
                     "quarter"
                 ],

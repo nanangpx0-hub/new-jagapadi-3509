@@ -912,6 +912,7 @@ export interface components {
             ksa_phase: string | null;
             statistical_impacts: string[] | null;
             is_segment_mismatch: boolean;
+            quality_flags: unknown[] | null;
             subround: number;
             quarter: number;
         };

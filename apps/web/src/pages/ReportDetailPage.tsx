@@ -320,6 +320,19 @@ export function ReportDetailPage() {
             </Panel>
           )}
 
+          {/* Pemeriksaan kewajaran otomatis (P1-6) */}
+          {(report.quality_flags?.length ?? 0) > 0 ? (
+            <Panel title="Pemeriksaan Kewajaran — Perlu Perhatian" bodyClassName="p-5">
+              <ul className="space-y-2">
+                {report.quality_flags?.map((flag, index) => (
+                  <li key={`${flag.kode}-${index}`} className="rounded-md border border-chip-warn-bg bg-chip-warn-bg/30 px-3 py-2 text-sm text-chip-warn-fg">
+                    <span className="font-mono text-[11px] font-bold">{flag.kode}</span> — {flag.pesan}
+                  </li>
+                ))}
+              </ul>
+            </Panel>
+          ) : null}
+
           {/* Detail domain */}
           <Panel
             title={
