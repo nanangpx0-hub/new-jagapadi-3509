@@ -350,6 +350,54 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/v1/periods": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["periods.index"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/periods/close": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["periods.close"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/periods/{closure}/reopen": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["periods.reopen"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/reports/pest-clusters": {
         parameters: {
             query?: never;
@@ -1012,6 +1060,26 @@ export interface components {
             reviewed_at: string | null;
             review_notes: string | null;
             created_opt_id: number | null;
+            /** Format: date-time */
+            created_at: string | null;
+            /** Format: date-time */
+            updated_at: string | null;
+        };
+        /** PeriodClosure */
+        PeriodClosure: {
+            id: number;
+            year: number;
+            period_type: string;
+            period_value: string;
+            closed_by: number | null;
+            /** Format: date-time */
+            closed_at: string | null;
+            reopened_by: number | null;
+            /** Format: date-time */
+            reopened_at: string | null;
+            note: string | null;
+            snapshot_payload: unknown[];
+            snapshot_hash: string;
             /** Format: date-time */
             created_at: string | null;
             /** Format: date-time */
@@ -2052,6 +2120,100 @@ export interface operations {
             422: components["responses"]["ValidationException"];
         };
     };
+    "periods.index": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @constant */
+                        status: "ok";
+                        data: components["schemas"]["PeriodClosure"][];
+                    };
+                };
+            };
+            401: components["responses"]["AuthenticationException"];
+        };
+    };
+    "periods.close": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    year: number;
+                    /** @enum {string} */
+                    period_type: "month" | "quarter" | "subround" | "year";
+                    period_value: string;
+                    note?: string | null;
+                };
+            };
+        };
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @constant */
+                        status: "ok";
+                        data: components["schemas"]["PeriodClosure"];
+                    };
+                };
+            };
+            401: components["responses"]["AuthenticationException"];
+            422: components["responses"]["ValidationException"];
+        };
+    };
+    "periods.reopen": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description The closure ID */
+                closure: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    note: string;
+                };
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @constant */
+                        status: "ok";
+                        data: components["schemas"]["PeriodClosure"];
+                    };
+                };
+            };
+            401: components["responses"]["AuthenticationException"];
+            404: components["responses"]["ModelNotFoundException"];
+            422: components["responses"]["ValidationException"];
+        };
+    };
     "reports.pest-clusters": {
         parameters: {
             query?: {
@@ -2129,48 +2291,7 @@ export interface operations {
                     "application/json": {
                         /** @constant */
                         status: "ok";
-                        data: {
-                            period_label: string;
-                            tahun: number;
-                            triwulan: number;
-                            subkategori: {
-                                kode: string;
-                                nama: string;
-                                komoditas: string;
-                                indikator_utama: {
-                                    /** @constant */
-                                    nama: "Luas panen (Ha)";
-                                    nilai: number;
-                                    /** @constant */
-                                    satuan: "Ha";
-                                    /** @enum {string} */
-                                    sumber_nilai: "KSA" | "laporan";
-                                };
-                                perubahan: {
-                                    luas_panen_q_to_q: {
-                                        absolut: number;
-                                        persen: number | null;
-                                    };
-                                    luas_panen_y_on_y: {
-                                        absolut: number;
-                                        persen: number | null;
-                                    };
-                                    jumlah_laporan_q_to_q: {
-                                        absolut: number;
-                                        persen: number | null;
-                                    };
-                                    jumlah_laporan_y_on_y: {
-                                        absolut: number;
-                                        persen: number | null;
-                                    };
-                                };
-                                penyebab: unknown[];
-                                sumber: unknown[];
-                                luas_terdampak_ha: number;
-                                ksa_simulasi: boolean;
-                            }[];
-                            catatan: string;
-                        };
+                        data: unknown[];
                     };
                 };
             };
@@ -2195,70 +2316,7 @@ export interface operations {
                     "application/json": {
                         /** @constant */
                         status: "ok";
-                        data: {
-                            period_label: string;
-                            /** @enum {string} */
-                            data_status: "terverifikasi" | "termasuk_belum_terverifikasi";
-                            coverage: {
-                                total_districts: number;
-                                reporting_districts: number;
-                                blank_spot_districts: unknown[];
-                            };
-                            matrix: string[];
-                            regency: {
-                                /** @constant */
-                                district_id: 0;
-                                /** @constant */
-                                district_code: "3509";
-                                /** @constant */
-                                district_name: "Kabupaten Jember";
-                                total_reports: number;
-                                verified_reports: number;
-                                pest_count: number;
-                                irrigation_count: number;
-                                fertilizer_count: number;
-                                harvest_count: number;
-                                weather_count: number;
-                                equipment_count: number;
-                                affected_pest_ha: number;
-                                impacted_weather_ha: number;
-                                harvest_area_ha: number;
-                                avg_productivity_ton_ha: number | null;
-                                avg_productivity_ku_ha_gkg: number | null;
-                                avg_farmer_price_rp: number | null;
-                                above_etl_count: number;
-                                ksa_harvest_ha: number;
-                                ksa_puso_ha: number;
-                                ksa_production_ton: number;
-                                raw_sum_ha: number;
-                                dedup_ha: number;
-                            };
-                            ksa_anomalies: unknown[];
-                            ksa_crosscheck: unknown[][];
-                            ksa_crosscheck_notes: string[];
-                            raw_sum_ha: number;
-                            dedup_ha: number;
-                            ksa_meta: {
-                                source: unknown;
-                                release_status: unknown;
-                                data_version: unknown;
-                                is_simulated: boolean;
-                            };
-                            harga_produsen: {
-                                hpp_gabah_gkp: number;
-                                hpp_gabah_gkg: number;
-                                per_kualitas: {
-                                    kualitas: string;
-                                    harga_rata_tertimbang: number | null;
-                                    volume_kg: number;
-                                    hpp: number;
-                                    selisih: number | null;
-                                    selisih_persen: number | null;
-                                }[];
-                            };
-                            ksa_level_note: string;
-                            narratives: unknown[];
-                        };
+                        data: unknown[];
                     };
                 };
             };

@@ -46,7 +46,9 @@ final class PrivacyTest extends TestCase
         $this->assertSame(-8.123, $viewerData['latitude']);
         $this->assertSame(113.123, $viewerData['longitude']);
 
-        $list = $this->actingAs($viewer)->getJson('/api/reports')->assertOk()->json('data');
+        $list = $this->actingAs($viewer)
+            ->getJson('/api/reports?report_type=pest&district_id='.$district->id)
+            ->assertOk()->json('data');
         $first = collect($list)->firstWhere('id', $report->id);
         $this->assertNotNull($first);
         $this->assertArrayNotHasKey('user', $first);

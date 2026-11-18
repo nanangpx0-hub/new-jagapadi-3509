@@ -8,6 +8,7 @@ use App\Http\Controllers\Controller;
 use App\Models\District;
 use App\Models\KsaMonthly;
 use App\Models\Opt;
+use App\Models\PeriodClosure;
 use App\Models\Report;
 use App\Models\ReportEquipmentDetail;
 use App\Models\ReportFertilizerDetail;
@@ -44,6 +45,58 @@ final class PhenomenonController extends Controller
         private readonly PrivacyService $privacyService,
     ) {}
 
+    /**
+     * @param  array<string, mixed>  $fallback
+     * @return array<string, mixed>
+     */
+    private function snapshotPart(PeriodClosure $closure, string $key, array $fallback): array
+    {
+        $raw = $closure->getAttributes()['snapshot_payload'] ?? null;
+        $decoded = is_string($raw) ? json_decode($raw, true) : null;
+
+        return is_array($decoded) && is_array($decoded[$key] ?? null) ? $decoded[$key] : $fallback;
+    }
+
+    private function closedAtText(PeriodClosure $closure): ?string
+    {
+        $raw = $closure->closed_at;
+
+        return $raw ? Carbon::parse((string) $raw)->toIso8601String() : null;
+    }
+
+    /** @param array<string, mixed> $live @param array<string, mixed> $snapshot */
+    private function countChangedSubcategories(array $live, array $snapshot): int
+    {
+        $liveValues = array_column($live['subkategori'] ?? [], 'indikator_utama');
+        $snapshotValues = array_column($snapshot['subkategori'] ?? [], 'indikator_utama');
+        $berubah = 0;
+        foreach ($liveValues as $index => $item) {
+            $now = (float) ($item['nilai'] ?? 0);
+            $before = (float) ($snapshotValues[$index]['nilai'] ?? 0);
+            if (abs($now - $before) > 0.005) {
+                $berubah++;
+            }
+        }
+
+        return $berubah;
+    }
+
+    /** @return array{0: string, 1: string} Kunci periode untuk penutupan (J-3). */
+    private function periodKey(PhenomenonFilter $filter): array
+    {
+        if ($filter->quarter !== null) {
+            return ['quarter', 'Q'.$filter->quarter];
+        }
+        if ($filter->subround !== null) {
+            return ['subround', 'SR'.$filter->subround];
+        }
+        if ($filter->month !== null) {
+            return ['month', sprintf('%04d-%02d', $filter->year, $filter->month)];
+        }
+
+        return ['year', (string) $filter->year];
+    }
+
     /** Template fenomena pendukung PDRB Lapangan Usaha A (P2-1). */
     public function pdrb(Request $request): JsonResponse
     {
@@ -57,16 +110,27 @@ final class PhenomenonController extends Controller
         $user = $request->user();
         $ownerId = $user !== null && $user->hasRole('petugas') ? (int) $user->id : null;
 
-        return response()->json([
-            'status' => 'ok',
-            'data' => [
-                'period_label' => 'Triwulan '.['I', 'II', 'III', 'IV'][$quarter - 1].' '.$year,
-                'tahun' => $year,
-                'triwulan' => $quarter,
-                'subkategori' => $this->pdrbService->build($year, $quarter, $ownerId),
-                'catatan' => (string) config('bps.ksa.level_note'),
-            ],
-        ]);
+        $data = [
+            'period_label' => 'Triwulan '.['I', 'II', 'III', 'IV'][$quarter - 1].' '.$year,
+            'tahun' => $year,
+            'triwulan' => $quarter,
+            'subkategori' => $this->pdrbService->build($year, $quarter, $ownerId),
+            'catatan' => (string) config('bps.ksa.level_note'),
+        ];
+
+        $closure = PeriodClosure::active($year, 'quarter', 'Q'.$quarter);
+        $liveAllowed = $request->boolean('live') && $request->user()?->can('periods.close');
+        if ($closure !== null && ! $liveAllowed) {
+            $snapshot = $this->snapshotPart($closure, 'pdrb', $data);
+            $data = array_merge($snapshot, [
+                'period_closed' => true,
+                'closed_at' => $this->closedAtText($closure),
+                'snapshot_hash' => $closure->snapshot_hash,
+                'live_delta' => ['subkategori_berubah' => $this->countChangedSubcategories($data, $snapshot)],
+            ]);
+        }
+
+        return response()->json(['status' => 'ok', 'data' => $data]);
     }
 
     public function summary(Request $request): JsonResponse
@@ -176,29 +240,48 @@ final class PhenomenonController extends Controller
             );
         }
 
-        return response()->json([
-            'status' => 'ok',
-            'data' => [
-                'period_label' => $periodLabel,
-                'data_status' => $filter->dataStatus(),
-                'coverage' => [
-                    'total_districts' => $districts->count(),
-                    'reporting_districts' => count($reporting),
-                    'blank_spot_districts' => $blankSpots,
-                ],
-                'matrix' => $matrix,
-                'regency' => $regency,
-                'ksa_anomalies' => $ksaAnomalies,
-                'ksa_crosscheck' => $crosscheck['anomalies'],
-                'ksa_crosscheck_notes' => $crosscheck['notes'],
-                'raw_sum_ha' => $areaTotals['raw_sum'],
-                'dedup_ha' => $areaTotals['dedup'],
-                'ksa_meta' => $this->ksaMeta($filter),
-                'harga_produsen' => $this->producerPrices($reports),
-                'ksa_level_note' => (string) config('bps.ksa.level_note'),
-                'narratives' => $narratives,
+        $data = [
+            'period_label' => $periodLabel,
+            'data_status' => $filter->dataStatus(),
+            'coverage' => [
+                'total_districts' => $districts->count(),
+                'reporting_districts' => count($reporting),
+                'blank_spot_districts' => $blankSpots,
             ],
-        ]);
+            'matrix' => $matrix,
+            'regency' => $regency,
+            'ksa_anomalies' => $ksaAnomalies,
+            'ksa_crosscheck' => $crosscheck['anomalies'],
+            'ksa_crosscheck_notes' => $crosscheck['notes'],
+            'raw_sum_ha' => $areaTotals['raw_sum'],
+            'dedup_ha' => $areaTotals['dedup'],
+            'ksa_meta' => $this->ksaMeta($filter),
+            'harga_produsen' => $this->producerPrices($reports),
+            'ksa_level_note' => (string) config('bps.ksa.level_note'),
+            'narratives' => $narratives,
+        ];
+
+        // J-3: periode tertutup mengembalikan snapshot, bukan data live.
+        $liveAllowed = $request->boolean('live') && $request->user()?->can('periods.close');
+        [$type, $value] = $this->periodKey($filter);
+        $closure = PeriodClosure::active($filter->year, $type, $value);
+        if ($closure !== null && ! $liveAllowed) {
+            $snapshot = $this->snapshotPart($closure, 'summary', $data);
+            $data = array_merge($snapshot, [
+                'period_closed' => true,
+                'closed_at' => $this->closedAtText($closure),
+                'snapshot_hash' => $closure->snapshot_hash,
+                'live_delta' => [
+                    'total_laporan' => (int) $data['regency']['total_reports']
+                        - (int) ($snapshot['regency']['total_reports'] ?? 0),
+                    'luas_panen_ha' => round(
+                        (float) $data['regency']['harvest_area_ha']
+                        - (float) ($snapshot['regency']['harvest_area_ha'] ?? 0), 2),
+                ],
+            ]);
+        }
+
+        return response()->json(['status' => 'ok', 'data' => $data]);
     }
 
     public function export(Request $request): StreamedResponse
@@ -207,6 +290,12 @@ final class PhenomenonController extends Controller
         $periodLabel = $filter->periodLabel();
         $reports = $this->periodReports($filter);
         $withMetadata = $request->boolean('with_metadata', true);
+        [$closureType, $closureValue] = $this->periodKey($filter);
+        $closure = PeriodClosure::active($filter->year, $closureType, $closureValue);
+        $closureMeta = $closure === null ? null : [
+            'closed_at' => $this->closedAtText($closure),
+            'snapshot_hash' => $closure->snapshot_hash,
+        ];
 
         /**
          * P0-5: viewer hanya boleh menerima data agregat. Petugas tetap mendapat
@@ -236,14 +325,14 @@ final class PhenomenonController extends Controller
             }
             $filename = 'rekap-fenomena-bps-'.now()->format('Ymd-His').'.csv';
 
-            return response()->stream(function () use ($reports, $narratives, $headers, $periodLabel, $withMetadata): void {
+            return response()->stream(function () use ($reports, $narratives, $headers, $periodLabel, $withMetadata, $closureMeta): void {
                 $handle = fopen('php://output', 'w');
                 if ($handle === false) {
                     return;
                 }
                 fwrite($handle, "\xEF\xBB\xBF"); // BOM UTF-8 agar rapi di Excel Indonesia
                 if ($withMetadata) {
-                    $this->writeCsvMetadata($handle, $periodLabel);
+                    $this->writeCsvMetadata($handle, $periodLabel, $closureMeta);
                 }
                 fputcsv($handle, $headers);
                 foreach ($reports as $report) {
@@ -349,6 +438,13 @@ final class PhenomenonController extends Controller
             ['Disclaimer', (string) config('bps.ksa.level_note')],
         ];
 
+        [$closureType, $closureValue] = $this->periodKey($filter);
+        $closure = PeriodClosure::active($filter->year, $closureType, $closureValue);
+        if ($closure !== null) {
+            $metadata[] = ['Periode ditutup', $this->closedAtText($closure) ?? ''];
+            $metadata[] = ['Snapshot hash', $closure->snapshot_hash];
+        }
+
         $matrixHeaders = [
             'Kode Kecamatan', 'Nama Kecamatan', 'Total Laporan', 'Terverifikasi',
             'Luas Terdampak OPT (Ha)', 'Luas Terdampak Cuaca (Ha)', 'Luas Panen (Ha)',
@@ -396,16 +492,21 @@ final class PhenomenonController extends Controller
         ], $matrix);
 
         // FIX-7: baris narasi tingkat kabupaten (sebelumnya tidak ada di XLSX).
+        // Nilai sel tersupresi (viewer) berupa string "<3" — abaikan saat menjumlahkan.
+        $numericSum = static fn (array $rows, string $field): float => array_sum(array_map(
+            static fn ($value): float => is_numeric($value) ? (float) $value : 0.0,
+            array_column($rows, $field)
+        ));
         $regencyRow = [
             'district_id' => 0, 'district_code' => '3509', 'district_name' => 'Kabupaten Jember',
-            'total_reports' => array_sum(array_column($matrix, 'total_reports')),
-            'pest_count' => array_sum(array_column($matrix, 'pest_count')),
-            'weather_count' => array_sum(array_column($matrix, 'weather_count')),
-            'harvest_count' => array_sum(array_column($matrix, 'harvest_count')),
-            'above_etl_count' => array_sum(array_column($matrix, 'above_etl_count')),
-            'affected_pest_ha' => round(array_sum(array_column($matrix, 'affected_pest_ha')), 2),
-            'impacted_weather_ha' => round(array_sum(array_column($matrix, 'impacted_weather_ha')), 2),
-            'harvest_area_ha' => round(array_sum(array_column($matrix, 'harvest_area_ha')), 2),
+            'total_reports' => $numericSum($matrix, 'total_reports'),
+            'pest_count' => $numericSum($matrix, 'pest_count'),
+            'weather_count' => $numericSum($matrix, 'weather_count'),
+            'harvest_count' => $numericSum($matrix, 'harvest_count'),
+            'above_etl_count' => $numericSum($matrix, 'above_etl_count'),
+            'affected_pest_ha' => round($numericSum($matrix, 'affected_pest_ha'), 2),
+            'impacted_weather_ha' => round($numericSum($matrix, 'impacted_weather_ha'), 2),
+            'harvest_area_ha' => round($numericSum($matrix, 'harvest_area_ha'), 2),
             'raw_sum_ha' => $this->areaDeduplicator->areas($reports)['raw_sum'],
             'dedup_ha' => $this->areaDeduplicator->areas($reports)['dedup'],
             'avg_productivity_ku_ha_gkg' => null,
@@ -463,12 +564,16 @@ final class PhenomenonController extends Controller
         ]);
     }
 
-    /** Baris metadata di awal CSV (P0-6). @param resource $handle */
-    private function writeCsvMetadata($handle, string $periodLabel): void
+    /** Baris metadata di awal CSV (P0-6, J-3). @param resource $handle @param array<string, string>|null $closureMeta */
+    private function writeCsvMetadata($handle, string $periodLabel, ?array $closureMeta = null): void
     {
         fputcsv($handle, ['Periode', $periodLabel]);
         fputcsv($handle, ['Status data', 'Bahan analisis — periksa label status pada rekap']);
         fputcsv($handle, ['Catatan KSA', (string) config('bps.ksa.level_note')]);
+        if ($closureMeta !== null) {
+            fputcsv($handle, ['Periode ditutup', $closureMeta['closed_at'] ?? '']);
+            fputcsv($handle, ['Snapshot hash', $closureMeta['snapshot_hash'] ?? '']);
+        }
     }
 
     /** @return array<string, string> */

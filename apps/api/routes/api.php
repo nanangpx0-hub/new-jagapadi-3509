@@ -10,6 +10,7 @@ use App\Http\Controllers\Api\HealthController;
 use App\Http\Controllers\Api\NotificationController;
 use App\Http\Controllers\Api\OptController;
 use App\Http\Controllers\Api\OptProposalController;
+use App\Http\Controllers\Api\PeriodController;
 use App\Http\Controllers\Api\PestClusterController;
 use App\Http\Controllers\Api\PhenomenonController;
 use App\Http\Controllers\Api\ReferenceController;
@@ -98,6 +99,14 @@ Route::middleware('auth:sanctum')->group(function () {
         Route::post('/bps-releases/import', [ReferenceController::class, 'bpsReleasesImport'])
             ->middleware('permission:reference-data.manage')->name('reference.bps-releases.import');
     });
+
+    // Penutupan periode & snapshot (J-3)
+    Route::get('/v1/periods', [PeriodController::class, 'index'])
+        ->middleware('permission:dashboard.view')->name('periods.index');
+    Route::post('/v1/periods/close', [PeriodController::class, 'close'])
+        ->middleware('permission:periods.close')->name('periods.close');
+    Route::post('/v1/periods/{closure}/reopen', [PeriodController::class, 'reopen'])
+        ->middleware('permission:periods.close')->name('periods.reopen');
 
     // Analitik & evaluasi akurasi (v1)
     Route::prefix('v1/analytics')->group(function () {

@@ -827,6 +827,10 @@ export interface PhenomenonMatrixRow {
 
 export interface PhenomenonSummary {
   period_label: string;
+  period_closed?: boolean;
+  closed_at?: string | null;
+  snapshot_hash?: string;
+  live_delta?: { total_laporan: number; luas_panen_ha: number };
   data_status: 'terverifikasi' | 'termasuk_belum_terverifikasi';
   ksa_level_note: string;
   harga_produsen: {
@@ -881,6 +885,46 @@ export interface PhenomenonSummary {
     district_name: string;
     narrative: string;
   }>;
+}
+
+export interface PeriodClosure {
+  id: number;
+  year: number;
+  period_type: string;
+  period_value: string;
+  closed_at: string | null;
+  reopened_at: string | null;
+  note: string | null;
+  snapshot_hash: string;
+}
+
+export async function listPeriodClosures(year?: number): Promise<PeriodClosure[]> {
+  const qs = year ? `?year=${year}` : '';
+  const res = await apiFetch<{ status: string; data: PeriodClosure[] }>(`/api/v1/periods${qs}`);
+  return res.data;
+}
+
+export async function closePeriod(payload: {
+  year: number;
+  period_type: string;
+  period_value: string;
+  note?: string;
+}): Promise<PeriodClosure> {
+  const res = await apiFetch<{ status: string; data: PeriodClosure }>('/api/v1/periods/close', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify(payload),
+  });
+  return res.data;
+}
+
+export async function reopenPeriod(id: number, note: string): Promise<PeriodClosure> {
+  const res = await apiFetch<{ status: string; data: PeriodClosure }>(`/api/v1/periods/${id}/reopen`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ note }),
+  });
+  return res.data;
 }
 
 export interface AccuracyRow {

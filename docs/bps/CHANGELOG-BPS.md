@@ -14,7 +14,7 @@ manual, Catatan/Keterbatasan.
 |---|---|---|---|
 | J-1 | Laporan diarsipkan tetap terhitung dalam agregat | DONE | (entri berikut) |
 | J-2 | Tanggal kejadian sebagai periode referensi | DONE | (entri berikut) |
-| J-3 | Penutupan periode & snapshot rekap | TODO | — |
+| J-3 | Penutupan periode & snapshot rekap | DONE | (entri berikut) |
 | J-4 | Larang verifikasi laporan sendiri | TODO | — |
 | J-5 | UI impor data referensi & riwayat | TODO | — |
 | J-6 | Struktur lengkap PDRB kategori A | TODO | — |
@@ -70,6 +70,36 @@ bukan Tw II.
 **Catatan:** Selama verifikasi, file konkuren `app/Console/Commands/UjiDummyCommand.php` (sesi lain)
 sedang parse-error sehingga PHPStan bootstrap diblokir; file tersebut dikecualikan sementara tanpa
 diubah isinya dan dikembalikan setelah verifikasi.
+
+---
+
+## [J-3] Penutupan periode & snapshot rekap fenomena — 2026-11-18
+
+**Status:** DONE
+**Masalah:** Tidak ada penguncian periode; laporan susulan mengubah angka triwulan yang sudah dipakai
+BPS tanpa jejak versi.
+**Perubahan:**
+- Database: migrasi baru `2026_11_18_165947_create_period_closures_table.php` — `period_closures`
+  dengan `year`, `period_type`, `period_value`, `closed_by/at`, `reopened_by/at`, `note`,
+  `snapshot_payload` (json), `snapshot_hash`, unik `(year,type,value)`.
+- Backend: model `PeriodClosure` (`active()`, `isDateClosed()`); permission `periods.close`
+  (admin/superadmin/statistisi); `PeriodController` (index/close/reopen, snapshot `summary`+`PDRB`,
+  hash SHA-256, activity log); `PhenomenonController::summary()/pdrb()` mengembalikan snapshot
+  dengan `period_closed`, `closed_at`, `snapshot_hash`, `live_delta`; `?live=1` hanya untuk pemegang
+  `periods.close`; `ReportService` menambah flag `late_for_closed_period`; ekspor CSV/XLSX mencantumkan
+  tanggal tutup & hash di metadata.
+- Frontend: panel "Status Periode" di `PhenomenaPage.tsx` + banner biru untuk periode tertutup;
+  fungsi API `listPeriodClosures`, `closePeriod`, `reopenPeriod`.
+- Konfigurasi: tidak ada angka metodologi baru.
+**API:** `GET /api/v1/periods`, `POST /api/v1/periods/close`, `POST /api/v1/periods/{id}/reopen`,
+`GET /api/phenomena/summary`, `GET /api/v1/phenomena/pdrb` (field baru `period_closed` dll).
+**Test:** `tests/Feature/PeriodClosureTest.php` (3 test: snapshot & live_delta, reopen validasi & RBAC,
+flag keterlambatan) — **lulus**. Total backend **155 lulus, 0 gagal (819 assertions)**;
+frontend **3/3 lulus**; lint/analyse/typecheck/build lulus.
+**Cara verifikasi manual:** tutup Q2, tambah laporan verifikasi → summary tetap angka snapshot dengan
+`live_delta.total_laporan = 1`; `?live=1` menampilkan angka terbaru.
+**Catatan:** `snapshot_payload` dibaca dari atribut mentah JSON agar tidak bergantung cast Eloquent;
+file konkuren yang sedang diperbaiki sesi lain dikecualikan sementara saat PHPStan.
 
 ---
 

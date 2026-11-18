@@ -7,6 +7,7 @@ namespace App\Services;
 use App\Models\AppNotification;
 use App\Models\District;
 use App\Models\Opt;
+use App\Models\PeriodClosure;
 use App\Models\Report;
 use App\Models\ReportEquipmentDetail;
 use App\Models\ReportFertilizerDetail;
@@ -585,6 +586,17 @@ class ReportService
             // P1-6: pemeriksaan kewajaran tidak memblokir submit, hanya ditandai.
             $report->loadMissing(['pestDetail', 'weatherDetail', 'harvestDetail']);
             $qualityFlags = $this->plausibilityCheckService->check($report);
+
+            // J-3: laporan susulan pada periode tertutup ditandai (tidak diblokir).
+            $referenceDate = $report->event_date ?? $report->report_date;
+            if ($referenceDate && PeriodClosure::isDateClosed((string) $referenceDate)) {
+                $qualityFlags[] = [
+                    'kode' => 'late_for_closed_period',
+                    'pesan' => 'Laporan masuk pada periode yang sudah ditutup; angka snapshot tidak berubah.',
+                    'nilai' => 0.0,
+                    'batas' => '',
+                ];
+            }
 
             // Generate nomor laporan jika belum ada
             $reportNumber = $report->report_number;

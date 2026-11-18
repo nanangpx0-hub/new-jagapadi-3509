@@ -132,16 +132,19 @@ final class PlausibilityCheckTest extends TestCase
     {
         Storage::fake('public');
         $admin = User::where('email', 'admin@jagapadi.test')->firstOrFail();
-        $this->actingAs($this->petugas())->postJson('/api/reports', $this->base('harvest', [
+        $berflag = $this->actingAs($this->petugas())->postJson('/api/reports', $this->base('harvest', [
             'commodity' => 'padi', 'harvest_area_ha' => 1, 'harvest_volume' => 20,
             'volume_unit' => 'ton', 'yield_type' => 'GKG', 'measurement_method' => 'timbang',
-        ]))->assertCreated();
-        $this->actingAs($this->petugas())->postJson('/api/reports', $this->base('harvest', [
+        ]))->assertCreated()->json('data.id');
+        $bersih = $this->actingAs($this->petugas())->postJson('/api/reports', $this->base('harvest', [
             'commodity' => 'padi', 'harvest_area_ha' => 1, 'harvest_volume' => 5,
             'volume_unit' => 'ton', 'yield_type' => 'GKG', 'measurement_method' => 'timbang',
-        ]))->assertCreated();
+        ]))->assertCreated()->json('data.id');
 
-        $this->actingAs($admin)->getJson('/api/reports?has_quality_flags=1')
-            ->assertOk()->assertJsonPath('meta.total', 1);
+        $data = $this->actingAs($admin)->getJson('/api/reports?has_quality_flags=1')
+            ->assertOk()->json('data');
+        $ids = array_column($data, 'id');
+        $this->assertContains($berflag, $ids);
+        $this->assertNotContains($bersih, $ids);
     }
 }

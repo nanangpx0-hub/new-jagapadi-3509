@@ -30,14 +30,14 @@ final class PhenomenonFilterTest extends TestCase
     {
         $admin = User::where('email', 'admin@jagapadi.test')->firstOrFail();
         $district = District::orderBy('code')->firstOrFail();
-        $year = (int) now()->year;
+        $year = 2077;
 
         $this->buatLaporan($admin, $district, 'padi', $year);
         $this->buatLaporan($admin, $district, 'padi', $year - 1);
         $this->buatLaporan($admin, $district, 'tembakau', $year);
 
         $data = $this->actingAs($admin)
-            ->getJson('/api/phenomena/summary')
+            ->getJson('/api/phenomena/summary?year='.$year)
             ->assertOk()
             ->json('data');
 
@@ -78,7 +78,7 @@ final class PhenomenonFilterTest extends TestCase
     {
         $admin = User::where('email', 'admin@jagapadi.test')->firstOrFail();
         $district = District::orderBy('code')->firstOrFail();
-        $year = (int) now()->year;
+        $year = 2077;
 
         $this->buatLaporan($admin, $district, 'padi', $year);
 
@@ -91,18 +91,18 @@ final class PhenomenonFilterTest extends TestCase
             'commodity' => 'padi',
         ]);
 
-        $default = $this->actingAs($admin)->getJson('/api/phenomena/summary')->assertOk()->json('data');
+        $default = $this->actingAs($admin)->getJson('/api/phenomena/summary?year='.$year)->assertOk()->json('data');
         $this->assertSame(1, $default['regency']['total_reports']);
         $this->assertSame('terverifikasi', $default['data_status']);
 
-        $semua = $this->actingAs($admin)->getJson('/api/phenomena/summary?include_unverified=1')->assertOk()->json('data');
+        $semua = $this->actingAs($admin)->getJson('/api/phenomena/summary?year='.$year.'&include_unverified=1')->assertOk()->json('data');
         $this->assertSame(2, $semua['regency']['total_reports']);
         $this->assertSame('termasuk_belum_terverifikasi', $semua['data_status']);
 
         // Alias lama tetap diterima (deprecated).
-        $alias = $this->actingAs($admin)->getJson('/api/phenomena/summary?include_submitted=1')->assertOk()->json('data');
+        $alias = $this->actingAs($admin)->getJson('/api/phenomena/summary?year='.$year.'&include_submitted=1')->assertOk()->json('data');
         $this->assertSame(2, $alias['regency']['total_reports']);
-        $aliasLama = $this->actingAs($admin)->getJson('/api/phenomena/summary?only_verified=1')->assertOk()->json('data');
+        $aliasLama = $this->actingAs($admin)->getJson('/api/phenomena/summary?year='.$year.'&only_verified=1')->assertOk()->json('data');
         $this->assertSame(1, $aliasLama['regency']['total_reports']);
     }
 

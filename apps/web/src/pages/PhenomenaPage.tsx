@@ -1,6 +1,6 @@
 import { Check, ClipboardCopy, Download, Loader2, MapPinned, TriangleAlert } from 'lucide-react';
 import { useState } from 'react';
-import { useQuery } from '@tanstack/react-query';
+import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { Panel } from '../components/Panel';
 import {
   downloadPhenomenaCsvUrl,
@@ -9,8 +9,13 @@ import {
   getPdrbPhenomena,
   getPhenomenaSummary,
   listDistricts,
+  listPeriodClosures,
+  closePeriod,
+  reopenPeriod,
+  type PeriodClosure,
   type PhenomenaParams,
 } from '../lib/api';
+import { useAuth } from '../lib/auth';
 
 const MONTHS = [
   [1, 'Januari'], [2, 'Februari'], [3, 'Maret'], [4, 'April'], [5, 'Mei'], [6, 'Juni'],
@@ -39,6 +44,16 @@ export function PhenomenaPage() {
   const [districtId, setDistrictId] = useState('');
   const [copied, setCopied] = useState(false);
   const [tab, setTab] = useState<'rekap' | 'pdrb' | 'akurasi'>('rekap');
+  const { hasPermission } = useAuth();
+  const queryClient = useQueryClient();
+  const [closeType, setCloseType] = useState('quarter');
+  const [closeValue, setCloseValue] = useState('1');
+  const [closeNote, setCloseNote] = useState('');
+  const periodsQuery = useQuery({
+    queryKey: ['period-closures', year],
+    queryFn: () => listPeriodClosures(Number(year) || currentYear),
+  });
+  const bisaTutup = hasPermission('periods.close');
 
   const params: PhenomenaParams = {
     year: Number(year) || undefined,
@@ -179,6 +194,89 @@ export function PhenomenaPage() {
           </label>
         </div>
       </Panel>
+
+      <Panel title="Status Periode" bodyClassName="p-5">
+        {bisaTutup ? (
+          <div className="mb-3 flex flex-wrap items-end gap-2">
+            <label className="text-[11px] font-semibold text-tinta3">
+              Jenis
+              <select className={selectClass} value={closeType} onChange={(e) => setCloseType(e.target.value)}>
+                <option value="quarter">Triwulan</option>
+                <option value="month">Bulan</option>
+                <option value="subround">Subround</option>
+                <option value="year">Tahun</option>
+              </select>
+            </label>
+            <label className="text-[11px] font-semibold text-tinta3">
+              Nilai
+              <input className={selectClass} value={closeValue} onChange={(e) => setCloseValue(e.target.value)} />
+            </label>
+            <label className="text-[11px] font-semibold text-tinta3">
+              Catatan
+              <input className={selectClass} value={closeNote} onChange={(e) => setCloseNote(e.target.value)} />
+            </label>
+            <button
+              type="button"
+              className="inline-flex min-h-10 items-center rounded-md bg-cta px-3 py-2 text-xs font-bold text-ctafg"
+              onClick={async () => {
+                await closePeriod({
+                  year: Number(year) || currentYear,
+                  period_type: closeType,
+                  period_value: closeValue,
+                  note: closeNote || undefined,
+                });
+                setCloseNote('');
+                await Promise.all([
+                  queryClient.invalidateQueries({ queryKey: ['period-closures'] }),
+                  queryClient.invalidateQueries({ queryKey: ['phenomena-summary'] }),
+                  queryClient.invalidateQueries({ queryKey: ['phenomena-pdrb'] }),
+                ]);
+              }}
+            >
+              Tutup periode &amp; simpan snapshot
+            </button>
+          </div>
+        ) : null}
+        <div className="space-y-1">
+          {(periodsQuery.data ?? []).length === 0 ? (
+            <p className="text-xs text-tinta3">Belum ada periode yang ditutup.</p>
+          ) : (periodsQuery.data ?? []).map((closure: PeriodClosure) => (
+            <div key={closure.id} className="flex flex-wrap items-center justify-between gap-2 rounded-md border border-garis bg-panel2 px-3 py-2 text-xs">
+              <span className="font-mono">{closure.year} {closure.period_type} {closure.period_value}</span>
+              <span className="text-tinta3">
+                {closure.reopened_at ? 'Dibuka kembali' : `Ditutup ${closure.closed_at ? new Date(closure.closed_at).toLocaleDateString('id-ID') : '—'}`}
+                {' · '}{closure.snapshot_hash.slice(0, 10)}
+              </span>
+              {bisaTutup && !closure.reopened_at ? (
+                <button
+                  type="button"
+                  className="rounded-md border border-garis px-2 py-1 font-bold text-tinta2"
+                  onClick={async () => {
+                    const note = window.prompt('Alasan pembukaan kembali (min. 10 karakter)');
+                    if (!note || note.length < 10) return;
+                    await reopenPeriod(closure.id, note);
+                    await Promise.all([
+                      queryClient.invalidateQueries({ queryKey: ['period-closures'] }),
+                      queryClient.invalidateQueries({ queryKey: ['phenomena-summary'] }),
+                      queryClient.invalidateQueries({ queryKey: ['phenomena-pdrb'] }),
+                    ]);
+                  }}
+                >
+                  Buka kembali
+                </button>
+              ) : null}
+            </div>
+          ))}
+        </div>
+      </Panel>
+
+      {summary?.period_closed ? (
+        <div role="status" className="rounded-md border-2 border-blue-500 bg-blue-50 px-4 py-3 text-sm text-blue-800">
+          Periode ditutup pada {summary.closed_at ? new Date(summary.closed_at).toLocaleString('id-ID') : '—'} —
+          angka berasal dari snapshot ({summary.snapshot_hash?.slice(0, 12)}…).
+          {summary.live_delta ? ` Selisih data live: ${summary.live_delta.total_laporan} laporan, ${summary.live_delta.luas_panen_ha} Ha panen.` : ''}
+        </div>
+      ) : null}
 
       {summary?.ksa_meta?.is_simulated ? (
         <div role="alert" className="rounded-md border-2 border-red-600 bg-red-50 px-4 py-3 text-sm font-bold text-red-700">
