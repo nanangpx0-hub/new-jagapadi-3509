@@ -373,3 +373,20 @@ kerangka dokumentasi dan pusat konfigurasi metodologi BPS (sesuai ATURAN WAJIB #
 **Catatan/Keterbatasan:** Tidak ada sinkronisasi data pribadi dengan sistem luar (SOBAT) — hanya kode mitra. `mitra_code` untuk mitra lama yang belum diisi otomatis memakai hash user_id berprefiks `MITRA-`.
 
 ---
+
+## [P3-5] Integrasi WebAPI BPS (bukan scraping) — 2026-11-18
+
+**Status:** DONE
+**Masalah yang diselesaikan:** Rekomendasi P3-4/4.5 — dokumen masih menyebut *scraper BPS*; integrasi rilis resmi perlu memakai WebAPI BPS, bukan scraping HTML.
+**Perubahan:**
+- Backend: `app/Services/BpsWebApiClient.php` (baru) — klien HTTP dengan `BPS_WEBAPI_KEY` & `BPS_WEBAPI_BASE_URL`, parser `data`/`data.content`/`data.list`; `app/Jobs/FetchBpsReleases.php` (baru) — upsert ke `bps_releases`, berhenti dengan `Log::info` bila kunci kosong; scheduler bulanan di `routes/console.php`.
+- Database: tidak ada (memakai tabel `bps_releases` dari P2-5).
+- Frontend: tidak ada.
+- Konfigurasi: `.env.example` — `BPS_WEBAPI_BASE_URL` & `BPS_WEBAPI_KEY=` (tanpa nilai rahasia); `config/bps.php` `webapi.*`.
+- Dokumentasi: `docs/PRD.md` & `docs/ROADMAP.md` — istilah "scraper BPS" diganti "integrasi WebAPI BPS".
+**API:** tidak ada endpoint baru (penarikan via queue job). Job: `php artisan queue:work` + scheduler `schedule:run`; penarikan manual via `FetchBpsReleases::dispatch($year)`.
+**Test:** `tests/Feature/BpsWebApiIntegrationTest.php` (3 test memakai `Http::fake()` — tanpa panggilan API sungguhan: tanpa kunci tidak ada request, dengan kunci upsert rilis, respons 403 diabaikan) — **3 lulus, 0 gagal**. Total backend **134 lulus, 0 gagal (647 assertions)**; lint & analyse lulus.
+**Cara verifikasi manual:** tanpa `BPS_WEBAPI_KEY`, jalankan job → log "kunci belum dikonfigurasi"; isi kunci di `.env` lalu `php artisan queue:work` → tabel `bps_releases` terisi.
+**Catatan/Keterbatasan:** Path endpoint WebAPI (`/statistic`) dan struktur respons perlu disesuaikan dengan kontrak WebAPI yang dipakai BPS 3509; faktor `retry/backoff` memakai bawaan queue Laravel.
+
+---
