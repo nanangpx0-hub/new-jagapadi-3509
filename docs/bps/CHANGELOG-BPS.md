@@ -20,7 +20,7 @@ manual, Catatan/Keterbatasan.
 | FIX-6 | Prefiks segmen KSA 7 digit | DONE | (entri berikut) |
 | FIX-7 | Narasi komparatif di matriks/CSV/XLSX | DONE | (entri berikut) |
 | FIX-8 | Dedup & filter petugas di PDRB | DONE | (entri berikut) |
-| FIX-9 | Eliminasi query N+1 | TODO | — |
+| FIX-9 | Eliminasi query N+1 | DONE | (entri berikut) |
 
 ---
 
@@ -215,6 +215,30 @@ melihat laporannya & sumber `laporan`, admin tetap KSA) — **lulus**. Total bac
 **Cara verifikasi manual:** login sebagai petugas → buka tab Fenomena PDRB → indikator berasal dari
 laporan sendiri, bukan angka KSA kabupaten.
 **Catatan/Keterbatasan:** Mode admin/statistisi tetap memakai KSA bila tersedia, sesuai P2-1.
+
+---
+
+## [FIX-9] Eliminasi query N+1 pada mitraWorkload & rekap fenomena — 2026-11-18
+
+**Status:** DONE
+**Masalah yang diselesaikan:** Temuan 3.9 — `mitraWorkload()` melakukan 1 query laporan per mitra
+dan 2 query histories per laporan; `buildMatrix()` memanggil `District::orderBy('code')->get()` berulang.
+**Perubahan:**
+- Backend: `AnalyticsController::mitraWorkload()` — 3 query total (mitra, seluruh laporan via `whereIn`,
+  seluruh riwayat status `Submitted`/`Diverifikasi` via `whereIn`), metrik dihitung di memori;
+  `PhenomenonController` — koleksi `$districts` diteruskan ke semua pemanggilan `buildMatrix()`/
+  `comparisonMatrices()` (1 query per request).
+- Database: tidak ada.
+- Frontend: tidak ada.
+- Konfigurasi: tidak ada.
+**API:** tidak ada perubahan kontrak; performa membaik.
+**Test:** `MitraWorkloadTest.php` — test baru dengan `DB::enableQueryLog()` (8 laporan) membuktikan
+≤ 6 query (terukur 3 query setelah cache permission Spatie dipanaskan) — **lulus**. Total backend
+**146 lulus, 0 gagal (721 assertions)**; lint & analyse lulus.
+**Cara verifikasi manual:** panggil `/api/v1/analytics/mitra-workload` dengan banyak laporan; jumlah
+query tetap konstan.
+**Catatan/Keterbatasan:** 4 query permission/role Spatie terjadi sekali per request saat cache kosong
+(di luar endpoint logic) — tidak bergantung jumlah laporan.
 
 ---
 

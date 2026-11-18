@@ -9,6 +9,7 @@ use App\Models\Report;
 use App\Models\ReportStatusHistory;
 use App\Models\User;
 use Illuminate\Foundation\Testing\DatabaseTransactions;
+use Illuminate\Support\Facades\DB;
 use Tests\TestCase;
 
 final class MitraWorkloadTest extends TestCase
@@ -61,6 +62,29 @@ final class MitraWorkloadTest extends TestCase
         $this->assertSame(3, $row['laporan_per_bulan']['2026-06']);
         $this->assertEquals(33.33, $row['tingkat_penolakan_pct']);
         $this->assertEquals(3, $row['median_verifikasi_jam']);
+    }
+
+    public function test_jumlah_query_tidak_bergantung_jumlah_laporan(): void
+    {
+        $admin = User::where('email', 'admin@jagapadi.test')->firstOrFail();
+        $petugas = User::where('email', 'petugas@jagapadi.test')->firstOrFail();
+        $district = District::firstOrFail();
+
+        for ($i = 0; $i < 8; $i++) {
+            $this->laporan($petugas, $admin, $district, 'Diverifikasi', $i + 1);
+        }
+
+        // Pemanasan cache permission Spatie agar tidak ikut terhitung.
+        $this->actingAs($admin)->getJson('/api/v1/analytics/mitra-workload')->assertOk();
+
+        DB::flushQueryLog();
+        DB::enableQueryLog();
+        $this->actingAs($admin)->getJson('/api/v1/analytics/mitra-workload')->assertOk();
+        $jumlahQuery = count(DB::getQueryLog());
+        DB::disableQueryLog();
+        DB::flushQueryLog();
+
+        $this->assertLessThanOrEqual(6, $jumlahQuery, 'Endpoint mitra-workload melakukan query N+1.');
     }
 
     public function test_akses_dibatasi_untuk_petugas_dan_viewer(): void

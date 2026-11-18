@@ -21,10 +21,22 @@ final class AnalyticsController extends Controller
     /** Beban kerja mitra tanpa data pribadi berlebih (P3-4). */
     public function mitraWorkload(): JsonResponse
     {
+        // FIX-9: 3 query untuk seluruh mitra, bukan 1 + 2N (N+1).
+        $mitras = User::role('petugas')->get(['id', 'mitra_code']);
+        $allReports = Report::whereIn('user_id', $mitras->pluck('id'))
+            ->get(['id', 'user_id', 'status', 'report_date'])
+            ->groupBy('user_id');
+        $verifiedIds = $allReports->flatten(1)->where('status', 'Diverifikasi')->pluck('id');
+        $histories = ReportStatusHistory::whereIn('report_id', $verifiedIds)
+            ->whereIn('to_status', ['Submitted', 'Diverifikasi'])
+            ->orderBy('created_at')
+            ->get(['report_id', 'to_status', 'created_at'])
+            ->groupBy('report_id');
+
         /** @var list<array<string, mixed>> $rows */
         $rows = [];
-        foreach (User::role('petugas')->get(['id', 'mitra_code']) as $mitra) {
-            $reports = Report::where('user_id', $mitra->id)->get(['id', 'status', 'report_date']);
+        foreach ($mitras as $mitra) {
+            $reports = $allReports->get($mitra->id, collect());
             /** @var array<string, int> $perBulan */
             $perBulan = [];
             foreach ($reports as $report) {
@@ -38,10 +50,9 @@ final class AnalyticsController extends Controller
             /** @var list<float> $durasi */
             $durasi = [];
             foreach ($reports->where('status', 'Diverifikasi') as $report) {
-                $submitted = ReportStatusHistory::where('report_id', $report->id)
-                    ->where('to_status', 'Submitted')->orderBy('created_at')->first();
-                $verified = ReportStatusHistory::where('report_id', $report->id)
-                    ->where('to_status', 'Diverifikasi')->orderBy('created_at')->first();
+                $riwayat = $histories->get($report->id, collect());
+                $submitted = $riwayat->firstWhere('to_status', 'Submitted');
+                $verified = $riwayat->firstWhere('to_status', 'Diverifikasi');
                 if ($submitted !== null && $verified !== null && $verified->created_at !== null && $submitted->created_at !== null) {
                     $durasi[] = abs(Carbon::parse((string) $verified->created_at)
                         ->diffInHours(Carbon::parse((string) $submitted->created_at)));

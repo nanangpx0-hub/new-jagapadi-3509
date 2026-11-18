@@ -278,7 +278,8 @@ final class PhenomenonController extends Controller
             'Luas OPT (Ha)', 'Luas Cuaca (Ha)', 'Luas Panen (Ha)',
             'Panen KSA (Ha)', 'Puso KSA (Ha)', 'Produktivitas (ton/ha)', 'Harga Petani (Rp)',
         ];
-        $matrix = $this->buildMatrix($filter, $reports, $periodLabel);
+        $districts = District::orderBy('code')->get();
+        $matrix = $this->buildMatrix($filter, $reports, $periodLabel, true, $districts);
         if ($user !== null && $user->hasRole('viewer')) {
             $matrix = $this->privacyService->applyAggregationThreshold($matrix);
         }
