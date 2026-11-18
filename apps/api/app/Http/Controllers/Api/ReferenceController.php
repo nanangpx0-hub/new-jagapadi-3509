@@ -68,6 +68,82 @@ final class ReferenceController extends Controller
         ]);
     }
 
+    /** Impor Luas Baku Sawah (LBS) per kecamatan dari CSV (P1-3). */
+    public function lbsImport(Request $request): JsonResponse
+    {
+        $validated = $request->validate([
+            'file' => ['required', 'file', 'extensions:csv,txt', 'max:5120'],
+        ]);
+
+        /** @var User $user */
+        $user = $request->user();
+        /** @var UploadedFile $file */
+        $file = $validated['file'];
+        $handle = fopen($file->getRealPath(), 'r');
+        if ($handle === false) {
+            throw ValidationException::withMessages(['file' => ['Berkas tidak dapat dibaca.']]);
+        }
+
+        $inserted = 0;
+        $rejected = [];
+        try {
+            $header = fgetcsv($handle);
+            if ($header === false) {
+                throw ValidationException::withMessages(['file' => ['Berkas CSV kosong.']]);
+            }
+            $header = array_map(
+                static fn ($h): string => strtolower(trim((string) preg_replace('/^\xEF\xBB\xBF/', '', (string) $h))),
+                $header
+            );
+            $expected = ['kode_kecamatan', 'luas_baku_ha', 'sumber', 'tahun'];
+            if (count(array_diff($expected, $header)) > 0) {
+                throw ValidationException::withMessages([
+                    'file' => ['Kolom wajib: '.implode(', ', $expected)],
+                ]);
+            }
+
+            $districts = District::pluck('id', 'code');
+            $line = 1;
+            while (($row = fgetcsv($handle)) !== false) {
+                $line++;
+                if (count(array_filter($row, static fn ($v): bool => trim((string) $v) !== '')) === 0) {
+                    continue;
+                }
+                $data = [];
+                foreach ($header as $index => $column) {
+                    $data[$column] = trim((string) ($row[$index] ?? ''));
+                }
+                if (! $districts->has($data['kode_kecamatan'])
+                    || ! is_numeric($data['luas_baku_ha'])
+                    || (float) $data['luas_baku_ha'] < 0
+                    || ! is_numeric($data['tahun'])) {
+                    $rejected[] = ['baris' => $line, 'alasan' => 'Data LBS tidak valid.'];
+
+                    continue;
+                }
+
+                District::where('id', $districts[$data['kode_kecamatan']])->update([
+                    'lbs_ha' => (float) $data['luas_baku_ha'],
+                    'lbs_source' => $data['sumber'] !== '' ? $data['sumber'] : null,
+                    'lbs_year' => (int) $data['tahun'],
+                ]);
+                $inserted++;
+            }
+        } finally {
+            fclose($handle);
+        }
+
+        activity('reference-data')
+            ->causedBy($user)
+            ->withProperties(['updated' => $inserted, 'rejected' => count($rejected)])
+            ->log('Impor Luas Baku Sawah (LBS) dari CSV.');
+
+        return response()->json([
+            'status' => 'ok',
+            'data' => ['updated' => $inserted, 'rejected' => $rejected],
+        ]);
+    }
+
     /** Daftar fase KSA yang aktif untuk satu komoditas (P1-2). */
     public function ksaPhases(Request $request): JsonResponse
     {

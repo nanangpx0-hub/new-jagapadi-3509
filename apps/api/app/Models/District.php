@@ -22,6 +22,9 @@ class District extends Model
         'longitude',
         'source',
         'source_feature_id',
+        'lbs_ha',
+        'lbs_source',
+        'lbs_year',
     ];
 
     protected function casts(): array
@@ -29,6 +32,8 @@ class District extends Model
         return [
             'latitude' => 'float',
             'longitude' => 'float',
+            'lbs_ha' => 'float',
+            'lbs_year' => 'integer',
         ];
     }
 

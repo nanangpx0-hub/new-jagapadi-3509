@@ -163,3 +163,19 @@ kerangka dokumentasi dan pusat konfigurasi metodologi BPS (sesuai ATURAN WAJIB #
 **Catatan/Keterbatasan:** **Kode numerik fase dan daftar jagung adalah default sementara** — wajib dicocokkan dengan pedoman KSA edisi terbaru (lihat `KONFIRMASI-METODOLOGI.md`). Karena kode kecamatan di DB berupa 7 digit, perbandingan prefiks memakai `substr(code, 0, segment_prefix_length)` pada kedua sisi.
 
 ---
+
+## [P1-3] Validasi silang dua arah & berbasis besaran — 2026-11-18
+
+**Status:** DONE
+**Masalah yang diselesaikan:** Temuan 3.3 — anomali hanya terdeteksi bila `puso > 0` **dan** tidak ada laporan apa pun; arah sebaliknya (laporan Puso/Berat tetapi KSA = 0) tidak diperiksa; tidak ada perbandingan besaran.
+**Perubahan:**
+- Backend: `app/Services/KsaCrossCheckService.php` (baru) — 3 tipe anomali (`under_reporting`, `over_reporting`, `harvest_deviation`) dengan `severity`, nilai pembanding, dan penjelasan; `PhenomenonController::summary()` menyertakan `ksa_crosscheck` + `ksa_crosscheck_notes`; `ReferenceController::lbsImport()`; `District` field LBS.
+- Database: migrasi baru `2026_11_18_103158_add_lbs_fields_to_districts_table.php` — `lbs_ha`, `lbs_source`, `lbs_year` pada `districts`.
+- Frontend: `PhenomenaPage.tsx` tabel anomali dengan warna severity + catatan LBS; panel lama diberi label "(lawas)"; `lib/api.ts` tipe `ksa_crosscheck`.
+- Konfigurasi: memakai `crosscheck.*` (BPS-000); LBS perlu konfirmasi sumber (lihat `KONFIRMASI-METODOLOGI.md`).
+**API:** `GET /api/phenomena/summary` — field baru `data.ksa_crosscheck` (list anomali) & `data.ksa_crosscheck_notes`; `ksa_anomalies` lama tetap ada (**deprecated**). `POST /api/v1/reference/lbs/import` (baru, permission `reference-data.manage`) — CSV `kode_kecamatan,luas_baku_ha,sumber,tahun`.
+**Test:** `tests/Feature/KsaCrossCheckTest.php` (5 test: under-reporting tanpa laporan + catatan LBS, over-reporting intensitas Puso/Berat, over-reporting ambang LBS, harvest deviation, impor LBS) — **5 lulus, 0 gagal**. Total backend **93 lulus, 0 gagal (474 assertions)**; frontend **3/3 lulus**; lint/analyse/typecheck/build lulus.
+**Cara verifikasi manual:** buat KSA puso 100 ha pada satu kecamatan tanpa laporan → muncul anomali `under_reporting` merah; buat laporan hama intensitas "Berat" dengan puso KSA 0 → muncul `over_reporting`; impor LBS lalu unggah laporan cuaca luas besar → anomali berbasis LBS aktif.
+**Catatan/Keterbatasan:** Bila `lbs_ha` kosong, aturan berbasis LBS dilewati dan dicatat di `ksa_crosscheck_notes`. Deduplikasi luas belum diterapkan di sini (P1-4).
+
+---

@@ -191,8 +191,54 @@ export function PhenomenaPage() {
             )}
           </Panel>
 
+          {(summary.ksa_crosscheck?.length ?? 0) > 0 && (
+            <Panel title="Validasi Silang KSA (Dua Arah & Besaran)" bodyClassName="p-0">
+              <div className="overflow-x-auto">
+                <table className="w-full min-w-[900px] text-left text-xs">
+                  <thead className="bg-panel2 text-[10px] font-bold uppercase tracking-wider text-tinta3">
+                    <tr>
+                      <th className="px-3 py-2.5">Kecamatan</th>
+                      <th className="px-2 py-2.5">Tipe Anomali</th>
+                      <th className="px-2 py-2.5">Keparahan</th>
+                      <th className="px-2 py-2.5 text-right">Nilai KSA</th>
+                      <th className="px-2 py-2.5 text-right">Nilai Lapangan</th>
+                      <th className="px-2 py-2.5">Penjelasan</th>
+                    </tr>
+                  </thead>
+                  <tbody className="divide-y divide-garis">
+                    {summary.ksa_crosscheck?.map((item, index) => (
+                      <tr key={`${item.district_id}-${item.type}-${index}`} className="hover:bg-panel2/60">
+                        <td className="px-3 py-2 font-semibold text-tinta">
+                          <span className="font-mono text-[10px] text-tinta3">{item.district_code}</span> {item.district_name}
+                        </td>
+                        <td className="px-2 py-2 font-mono text-[11px]">{item.type}</td>
+                        <td className="px-2 py-2">
+                          <span className={`inline-flex rounded-full px-2 py-0.5 text-[10px] font-bold ${
+                            item.severity === 'tinggi'
+                              ? 'bg-chip-ditolak-bg text-chip-ditolak-fg'
+                              : item.severity === 'sedang'
+                                ? 'bg-chip-warn-bg/40 text-chip-warn-fg'
+                                : 'bg-chip-verifikasi-bg text-chip-verifikasi-fg'
+                          }`}>{item.severity}</span>
+                        </td>
+                        <td className="px-2 py-2 text-right tabular-nums">{num(item.ksa_value, 2)}</td>
+                        <td className="px-2 py-2 text-right tabular-nums">{num(item.field_value, 2)}</td>
+                        <td className="px-2 py-2 text-tinta2">{item.explanation}</td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+              {summary.ksa_crosscheck_notes && summary.ksa_crosscheck_notes.length > 0 ? (
+                <p className="border-t border-garis px-3 py-2 text-[11px] text-tinta3">
+                  {summary.ksa_crosscheck_notes.join(' ')}
+                </p>
+              ) : null}
+            </Panel>
+          )}
+
           {(summary.ksa_anomalies?.length ?? 0) > 0 && (
-            <Panel title="Deteksi Anomali KSA Tanpa Fenomena" bodyClassName="p-5">
+            <Panel title="Deteksi Anomali KSA Tanpa Fenomena (lawas)" bodyClassName="p-5">
               <div className="rounded-md border border-chip-warn-bg bg-chip-warn-bg/30 p-3">
                 <p className="text-sm font-semibold text-chip-warn-fg">
                   {summary.ksa_anomalies.length} kecamatan memiliki angka Puso pada KSA namun belum memiliki laporan fenomena pendukung.

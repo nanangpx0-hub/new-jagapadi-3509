@@ -802,12 +802,25 @@ export interface PhenomenonSummary {
   };
   matrix: PhenomenonMatrixRow[];
   regency: PhenomenonMatrixRow;
+  /** @deprecated gunakan ksa_crosscheck */
   ksa_anomalies: Array<{
     district_id: number;
     district_code: string;
     district_name: string;
     ksa_puso_ha: number;
   }>;
+  ksa_crosscheck?: Array<{
+    district_id: number;
+    district_code: string;
+    district_name: string;
+    type: 'under_reporting' | 'over_reporting' | 'harvest_deviation';
+    severity: 'tinggi' | 'sedang' | 'rendah';
+    ksa_value: number;
+    field_value: number;
+    threshold: number;
+    explanation: string;
+  }>;
+  ksa_crosscheck_notes?: string[];
   ksa_meta: {
     source: string | null;
     release_status: string | null;

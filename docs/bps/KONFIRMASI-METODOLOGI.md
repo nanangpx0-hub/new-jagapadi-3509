@@ -29,6 +29,7 @@ BPS_KSA_SEGMENT_PREFIX_MATCH=warning
 | `crosscheck.under_reporting_ratio_pct` | `25.0` | % | Rasio luas laporan terhadap puso KSA (P1-3) | Berapa rasio minimum yang dianggap cukup melaporkan? |
 | `crosscheck.over_reporting_lbs_pct` | `10.0` | % | Rasio luas terdampak terhadap LBS (P1-3) | Berapa persen LBS yang memicu flag over-reporting? |
 | `crosscheck.harvest_deviation_pct` | `20.0` | % | Deviasi luas panen laporan vs KSA (P1-3) | Berapa toleransi deviasi luas panen? |
+| `districts.lbs_ha` / `lbs_source` / `lbs_year` | kosong | ha / teks / tahun | Luas Baku Sawah ATR/BPN per kecamatan, diimpor via CSV (P1-3). Bila kosong, aturan berbasis LBS dilewati dengan catatan. | Apakah BPS 3509 menyediakan LBS terbaru & sumber resminya (ATR/BPN atau BPS)? |
 | `dedup.strategy` | `max` | `max`\|`sum` | Strategi deduplikasi luas per SLS/desa per bulan (P1-4) | Apakah aturan `max` sudah sesuai, atau perlu *union* poligon? |
 | `plausibility.productivity.*` | padi `[1,12]`, jagung `[1,11]`, kedelai `[0.4,3.5]`, tebu `[30,150]`, tembakau `[0.5,4]` | ton/ha | Batas kewajaran produktivitas (P1-6) | Berapa rentang kewajaran per komoditas menurut Ubinan BPS 3509? |
 | `plausibility.price_hpp_margin_pct` | `25.0` | % | Toleransi harga terhadap HPP (P1-6) | Berapa persen deviations dari HPP yang masih wajar? |

@@ -437,6 +437,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/v1/reference/lbs/import": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Impor Luas Baku Sawah (LBS) per kecamatan dari CSV (P1-3) */
+        post: operations["reference.lbs.import"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/reports": {
         parameters: {
             query?: never;
@@ -764,6 +781,9 @@ export interface components {
             created_at: string | null;
             /** Format: date-time */
             updated_at: string | null;
+            lbs_ha: number | null;
+            lbs_source: string | null;
+            lbs_year: number | null;
         };
         /** KsaPhase */
         KsaPhase: {
@@ -1906,6 +1926,8 @@ export interface operations {
                                 ksa_production_ton: number;
                             };
                             ksa_anomalies: unknown[];
+                            ksa_crosscheck: unknown[][];
+                            ksa_crosscheck_notes: string[];
                             ksa_meta: {
                                 source: unknown;
                                 release_status: unknown;
@@ -2076,6 +2098,48 @@ export interface operations {
                             /** @constant */
                             updated: 0;
                             rejected: string[];
+                        };
+                    };
+                };
+            };
+            401: components["responses"]["AuthenticationException"];
+            422: components["responses"]["ValidationException"];
+        };
+    };
+    "reference.lbs.import": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "multipart/form-data": {
+                    /**
+                     * Format: binary
+                     * @description Maximum file size: 5120 kilobytes.
+                     */
+                    file: string;
+                };
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @constant */
+                        status: "ok";
+                        data: {
+                            updated: number;
+                            rejected: {
+                                baris: number;
+                                /** @constant */
+                                alasan: "Data LBS tidak valid.";
+                            }[];
                         };
                     };
                 };

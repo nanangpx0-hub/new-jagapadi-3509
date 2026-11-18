@@ -2291,6 +2291,19 @@
                                                     "type": "array",
                                                     "items": {}
                                                 },
+                                                "ksa_crosscheck": {
+                                                    "type": "array",
+                                                    "items": {
+                                                        "type": "array",
+                                                        "items": {}
+                                                    }
+                                                },
+                                                "ksa_crosscheck_notes": {
+                                                    "type": "array",
+                                                    "items": {
+                                                        "type": "string"
+                                                    }
+                                                },
                                                 "ksa_meta": {
                                                     "type": "object",
                                                     "properties": {
@@ -2323,6 +2336,8 @@
                                                 "matrix",
                                                 "regency",
                                                 "ksa_anomalies",
+                                                "ksa_crosscheck",
+                                                "ksa_crosscheck_notes",
                                                 "ksa_meta",
                                                 "ksa_level_note",
                                                 "narratives"
@@ -2687,6 +2702,95 @@
                                             },
                                             "required": [
                                                 "inserted",
+                                                "updated",
+                                                "rejected"
+                                            ]
+                                        }
+                                    },
+                                    "required": [
+                                        "status",
+                                        "data"
+                                    ]
+                                }
+                            }
+                        }
+                    },
+                    "422": {
+                        "$ref": "#/components/responses/ValidationException"
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/AuthenticationException"
+                    }
+                }
+            }
+        },
+        "/v1/reference/lbs/import": {
+            "post": {
+                "operationId": "reference.lbs.import",
+                "summary": "Impor Luas Baku Sawah (LBS) per kecamatan dari CSV (P1-3)",
+                "tags": [
+                    "Reference"
+                ],
+                "requestBody": {
+                    "required": true,
+                    "content": {
+                        "multipart/form-data": {
+                            "schema": {
+                                "type": "object",
+                                "properties": {
+                                    "file": {
+                                        "type": "string",
+                                        "format": "binary",
+                                        "contentMediaType": "application/octet-stream",
+                                        "description": "Maximum file size: 5120 kilobytes."
+                                    }
+                                },
+                                "required": [
+                                    "file"
+                                ]
+                            }
+                        }
+                    }
+                },
+                "responses": {
+                    "200": {
+                        "description": "",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "status": {
+                                            "type": "string",
+                                            "const": "ok"
+                                        },
+                                        "data": {
+                                            "type": "object",
+                                            "properties": {
+                                                "updated": {
+                                                    "type": "integer"
+                                                },
+                                                "rejected": {
+                                                    "type": "array",
+                                                    "items": {
+                                                        "type": "object",
+                                                        "properties": {
+                                                            "baris": {
+                                                                "type": "integer"
+                                                            },
+                                                            "alasan": {
+                                                                "type": "string",
+                                                                "const": "Data LBS tidak valid."
+                                                            }
+                                                        },
+                                                        "required": [
+                                                            "baris",
+                                                            "alasan"
+                                                        ]
+                                                    }
+                                                }
+                                            },
+                                            "required": [
                                                 "updated",
                                                 "rejected"
                                             ]
@@ -5822,6 +5926,24 @@
                             "null"
                         ],
                         "format": "date-time"
+                    },
+                    "lbs_ha": {
+                        "type": [
+                            "number",
+                            "null"
+                        ]
+                    },
+                    "lbs_source": {
+                        "type": [
+                            "string",
+                            "null"
+                        ]
+                    },
+                    "lbs_year": {
+                        "type": [
+                            "integer",
+                            "null"
+                        ]
                     }
                 },
                 "required": [
@@ -5834,7 +5956,10 @@
                     "source",
                     "source_feature_id",
                     "created_at",
-                    "updated_at"
+                    "updated_at",
+                    "lbs_ha",
+                    "lbs_source",
+                    "lbs_year"
                 ],
                 "title": "District"
             },

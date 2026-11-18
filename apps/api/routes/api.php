@@ -86,6 +86,8 @@ Route::middleware('auth:sanctum')->group(function () {
             ->middleware('permission:reference-data.view')->name('reference.ksa-phases');
         Route::post('/ksa/import', [ReferenceController::class, 'ksaImport'])
             ->middleware('permission:reference-data.manage')->name('reference.ksa.import');
+        Route::post('/lbs/import', [ReferenceController::class, 'lbsImport'])
+            ->middleware('permission:reference-data.manage')->name('reference.lbs.import');
     });
 
     // Rekapitulasi & narasi fenomena BPS (KSA / Ubinan / PDRB)

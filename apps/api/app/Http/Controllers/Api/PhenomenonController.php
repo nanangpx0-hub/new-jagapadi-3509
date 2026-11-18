@@ -17,6 +17,7 @@ use App\Models\ReportPestDetail;
 use App\Models\ReportWeatherDetail;
 use App\Models\Sls;
 use App\Models\Village;
+use App\Services\KsaCrossCheckService;
 use App\Support\PhenomenonFilter;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\JsonResponse;
@@ -27,14 +28,18 @@ use Symfony\Component\HttpFoundation\StreamedResponse;
 
 final class PhenomenonController extends Controller
 {
+    public function __construct(private readonly KsaCrossCheckService $crossCheckService) {}
+
     public function summary(Request $request): JsonResponse
     {
         $filter = PhenomenonFilter::fromRequest($request);
         $periodLabel = $filter->periodLabel();
         $reports = $this->periodReports($filter);
         $districts = District::orderBy('code')->get();
+        $ksaByDistrict = $this->ksaByDistrict($filter);
 
         $matrix = $this->buildMatrix($filter, $reports, $periodLabel);
+        $crosscheck = $this->crossCheckService->check($districts, $reports, $ksaByDistrict);
 
         $ksaAnomalies = array_values(array_map(
             fn (array $row): array => [
@@ -111,6 +116,8 @@ final class PhenomenonController extends Controller
                 'matrix' => $matrix,
                 'regency' => $regency,
                 'ksa_anomalies' => $ksaAnomalies,
+                'ksa_crosscheck' => $crosscheck['anomalies'],
+                'ksa_crosscheck_notes' => $crosscheck['notes'],
                 'ksa_meta' => $this->ksaMeta($filter),
                 'ksa_level_note' => (string) config('bps.ksa.level_note'),
                 'narratives' => $narratives,
