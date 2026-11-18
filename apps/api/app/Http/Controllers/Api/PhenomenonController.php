@@ -111,6 +111,7 @@ final class PhenomenonController extends Controller
                 'regency' => $regency,
                 'ksa_anomalies' => $ksaAnomalies,
                 'ksa_meta' => $this->ksaMeta($filter),
+                'ksa_level_note' => (string) config('bps.ksa.level_note'),
                 'narratives' => $narratives,
             ],
         ]);
@@ -147,12 +148,13 @@ final class PhenomenonController extends Controller
             }
             $filename = 'rekap-fenomena-bps-'.now()->format('Ymd-His').'.csv';
 
-            return response()->stream(function () use ($reports, $narratives, $headers): void {
+            return response()->stream(function () use ($reports, $narratives, $headers, $periodLabel): void {
                 $handle = fopen('php://output', 'w');
                 if ($handle === false) {
                     return;
                 }
                 fwrite($handle, "\xEF\xBB\xBF"); // BOM UTF-8 agar rapi di Excel Indonesia
+                $this->writeCsvMetadata($handle, $periodLabel);
                 fputcsv($handle, $headers);
                 foreach ($reports as $report) {
                     fputcsv($handle, [
@@ -189,12 +191,13 @@ final class PhenomenonController extends Controller
         $matrix = $this->buildMatrix($filter, $reports, $periodLabel);
         $filename = 'rekap-fenomena-agregat-'.now()->format('Ymd-His').'.csv';
 
-        return response()->stream(function () use ($matrix, $headers): void {
+        return response()->stream(function () use ($matrix, $headers, $periodLabel): void {
             $handle = fopen('php://output', 'w');
             if ($handle === false) {
                 return;
             }
             fwrite($handle, "\xEF\xBB\xBF");
+            $this->writeCsvMetadata($handle, $periodLabel);
             fputcsv($handle, $headers);
             foreach ($matrix as $row) {
                 fputcsv($handle, [
@@ -213,6 +216,14 @@ final class PhenomenonController extends Controller
             }
             fclose($handle);
         }, 200, $this->csvHeaders($filename));
+    }
+
+    /** Baris metadata di awal CSV (P0-6). @param resource $handle */
+    private function writeCsvMetadata($handle, string $periodLabel): void
+    {
+        fputcsv($handle, ['Periode', $periodLabel]);
+        fputcsv($handle, ['Status data', 'Bahan analisis — periksa label status pada rekap']);
+        fputcsv($handle, ['Catatan KSA', (string) config('bps.ksa.level_note')]);
     }
 
     /** @return array<string, string> */

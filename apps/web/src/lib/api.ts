@@ -780,6 +780,7 @@ export interface PhenomenonMatrixRow {
 export interface PhenomenonSummary {
   period_label: string;
   data_status: 'terverifikasi' | 'termasuk_belum_terverifikasi';
+  ksa_level_note: string;
   coverage: {
     total_districts: number;
     reporting_districts: number;

@@ -292,6 +292,11 @@ export function PhenomenaPage() {
                 </tbody>
               </table>
             </div>
+            {summary.ksa_level_note ? (
+              <p className="border-t border-garis px-3 py-2 text-[11px] italic text-tinta3">
+                Catatan: {summary.ksa_level_note}
+              </p>
+            ) : null}
           </Panel>
         </>
       ) : null}

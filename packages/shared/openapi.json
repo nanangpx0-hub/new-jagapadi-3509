@@ -2294,6 +2294,9 @@
                                                         "is_simulated"
                                                     ]
                                                 },
+                                                "ksa_level_note": {
+                                                    "type": "string"
+                                                },
                                                 "narratives": {
                                                     "type": "array",
                                                     "items": {}
@@ -2307,6 +2310,7 @@
                                                 "regency",
                                                 "ksa_anomalies",
                                                 "ksa_meta",
+                                                "ksa_level_note",
                                                 "narratives"
                                             ]
                                         }

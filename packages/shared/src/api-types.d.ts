@@ -1879,6 +1879,7 @@ export interface operations {
                                 data_version: unknown;
                                 is_simulated: boolean;
                             };
+                            ksa_level_note: string;
                             narratives: unknown[];
                         };
                     };

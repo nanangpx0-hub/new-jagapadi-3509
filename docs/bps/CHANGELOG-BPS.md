@@ -115,3 +115,19 @@ kerangka dokumentasi dan pusat konfigurasi metodologi BPS (sesuai ATURAN WAJIB #
 **Catatan/Keterbatasan:** Petugas tetap mendapat data mikro **miliknya sendiri** sesuai PRD §3.2; hal ini disengaja untuk tidak menghapus fitur yang ada.
 
 ---
+
+## [P0-6] Label estimasi indikatif KSA kecamatan — 2026-11-18
+
+**Status:** DONE
+**Masalah yang diselesaikan:** Temuan 3.2 — angka KSA tingkat kecamatan memiliki RSE tinggi dan bukan angka resmi BPS, tetapi tidak diberi label apa pun di UI/CSV.
+**Perubahan:**
+- Backend: `PhenomenonController::summary()` menyertakan `ksa_level_note` dari `config('bps.ksa.level_note')`; kedua ekspor CSV mendapat baris metadata (`Periode`, `Status data`, `Catatan KSA`) via `writeCsvMetadata()`.
+- Database: tidak ada.
+- Frontend: `PhenomenaPage.tsx` catatan kaki italik di bawah tabel matriks; `lib/api.ts` tipe `ksa_level_note`.
+- Konfigurasi: memakai `bps.ksa.level_note` (sudah didefinisikan BPS-000).
+**API:** `GET /api/phenomena/summary` — field baru `data.ksa_level_note`. Ekspor CSV — 3 baris metadata sebelum header.
+**Test:** `PhenomenonTest::test_label_indikatif_ksa_tersedia_di_summary_dan_ekspor` — **lulus**. Total backend **79 lulus, 0 gagal (420 assertions)**; frontend **3/3 lulus**; semua verifikasi lulus.
+**Cara verifikasi manual:** buka rekap fenomena — catatan kaki muncul di bawah tabel; unduh CSV — baris "Catatan KSA: Estimasi KSA tingkat kecamatan bersifat indikatif, bukan angka resmi BPS." ada di bagian atas.
+**Catatan/Keterbatasan:** Teks label merupakan konstanta di `config/bps.php` (bukan variabel `.env`) dan perlu disetujui BPS 3509 — lihat `KONFIRMASI-METODOLOGI.md`.
+
+---

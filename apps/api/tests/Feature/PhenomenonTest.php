@@ -51,4 +51,22 @@ final class PhenomenonTest extends TestCase
         $this->assertStringContainsString('Dampak Statistik', $content);
         $this->assertStringContainsString('Narasi', $content);
     }
+
+    public function test_label_indikatif_ksa_tersedia_di_summary_dan_ekspor(): void
+    {
+        $petugas = User::where('email', 'petugas@jagapadi.test')->firstOrFail();
+
+        $note = $this->actingAs($petugas)
+            ->getJson('/api/phenomena/summary?year=2026')
+            ->assertOk()
+            ->json('data.ksa_level_note');
+        $this->assertSame('Estimasi KSA tingkat kecamatan bersifat indikatif, bukan angka resmi BPS.', $note);
+
+        $content = $this->actingAs($petugas)
+            ->get('/api/phenomena/export?year=2026')
+            ->assertOk()
+            ->streamedContent();
+        $this->assertStringContainsString('Catatan KSA', $content);
+        $this->assertStringContainsString('bukan angka resmi BPS', $content);
+    }
 }

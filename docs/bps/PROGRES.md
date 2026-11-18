@@ -12,7 +12,7 @@
 | P0-3 | Default hanya laporan "Diverifikasi" | P0 | DONE | `include_unverified`; alias deprecated |
 | P0-4 | Rata-rata tertimbang | P0 | DONE | `averageColumn()` dihapus; kabupaten dari mikro |
 | P0-5 | Hak akses ekspor & ringkasan | P0 | DONE | `exports.microdata`; viewer agregat saja |
-| P0-6 | Label estimasi indikatif KSA kecamatan | P0 | TODO | |
+| P0-6 | Label estimasi indikatif KSA kecamatan | P0 | DONE | `ksa_level_note` + catatan kaki & metadata CSV |
 | P1-1 | Panen versi Ubinan (GKP/GKG, ku/ha) | P1 | TODO | |
 | P1-2 | Kode fase & segmen KSA baku | P1 | TODO | |
 | P1-3 | Validasi silang dua arah & berbasis besaran | P1 | TODO | |
@@ -34,7 +34,7 @@
 
 | Fase | Total | DONE | BLOCKED | TODO |
 |---|---|---|---|---|
-| P0 | 6 | 5 | 0 | 1 |
+| P0 | 6 | 6 | 0 | 0 |
 | P1 | 6 | 0 | 0 | 6 |
 | P2 | 5 | 0 | 0 | 5 |
 | P3 | 5 | 0 | 0 | 5 |
