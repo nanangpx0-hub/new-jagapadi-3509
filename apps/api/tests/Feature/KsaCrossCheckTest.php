@@ -11,6 +11,7 @@ use App\Models\Report;
 use App\Models\ReportHarvestDetail;
 use App\Models\ReportPestDetail;
 use App\Models\ReportWeatherDetail;
+use App\Models\Sls;
 use App\Models\User;
 use Illuminate\Foundation\Testing\DatabaseTransactions;
 use Illuminate\Http\UploadedFile;
@@ -70,7 +71,9 @@ final class KsaCrossCheckTest extends TestCase
 
         $notes = $this->actingAs($user)->getJson('/api/phenomena/summary?year='.self::YEAR.'&month=6')
             ->json('data.ksa_crosscheck_notes');
-        $this->assertStringContainsString((string) $district->code, implode(' ', $notes));
+        $this->assertCount(1, $notes);
+        $this->assertStringContainsString('belum tersedia pada', $notes[0]);
+        $this->assertStringContainsString('31 kecamatan', $notes[0]);
     }
 
     public function test_over_reporting_when_laporan_puso_berat_namun_puso_ksa_nol(): void
@@ -139,6 +142,33 @@ final class KsaCrossCheckTest extends TestCase
         $this->assertCount(1, $deviation);
         $this->assertEquals(200.0, $deviation[0]['field_value']);
         $this->assertStringContainsString('Deviasi luas panen', $deviation[0]['explanation']);
+    }
+
+    public function test_laporan_ganda_pada_sls_sama_tidak_memicu_over_reporting_palsu(): void
+    {
+        $user = User::where('email', 'admin@jagapadi.test')->firstOrFail();
+        $district = District::orderBy('code')->skip(3)->firstOrFail();
+        $district->update(['lbs_ha' => 100, 'lbs_source' => 'ATR/BPN', 'lbs_year' => 2026]);
+        $this->ksa($district, 0, 0);
+        $sls = Sls::where('district_id', $district->id)->firstOrFail();
+
+        // 2 × 8 ha = 16 ha (mentah) > ambang 10 ha, tetapi setelah dedup = 8 ha.
+        foreach ([1, 2] as $i) {
+            $report = Report::create($this->laporan($district, 'pest'));
+            $report->update(['sls_id' => $sls->id, 'report_date' => self::YEAR.'-06-1'.$i]);
+            ReportPestDetail::create([
+                'report_id' => $report->id,
+                'opt_id' => Opt::firstOrFail()->id,
+                'intensity_level' => 'Sedang',
+                'affected_area_ha' => 8,
+            ]);
+        }
+
+        $over = array_values(array_filter(
+            $this->anomalien($user, $district),
+            static fn (array $a): bool => $a['type'] === 'over_reporting'
+        ));
+        $this->assertSame([], $over);
     }
 
     public function test_impor_lbs_menyimpan_data_per_kecamatan(): void

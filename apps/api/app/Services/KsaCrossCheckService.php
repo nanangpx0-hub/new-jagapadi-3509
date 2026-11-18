@@ -6,9 +6,8 @@ namespace App\Services;
 
 use App\Models\District;
 use App\Models\Report;
-use App\Models\ReportHarvestDetail;
 use App\Models\ReportPestDetail;
-use App\Models\ReportWeatherDetail;
+use App\Support\AreaDeduplicator;
 use Illuminate\Support\Collection;
 
 /**
@@ -21,6 +20,8 @@ use Illuminate\Support\Collection;
  */
 final class KsaCrossCheckService
 {
+    public function __construct(private readonly AreaDeduplicator $areaDeduplicator) {}
+
     /**
      * @param  Collection<int, District>  $districts
      * @param  Collection<int, Report>  $reports
@@ -33,6 +34,8 @@ final class KsaCrossCheckService
         $anomalies = [];
         /** @var list<string> $notes */
         $notes = [];
+        /** @var list<string> $missingLbsCodes */
+        $missingLbsCodes = [];
         $byDistrict = $reports->groupBy('district_id');
 
         $minPuso = (float) config('bps.crosscheck.min_puso_ha');
@@ -49,8 +52,10 @@ final class KsaCrossCheckService
                 static fn (Report $report): bool => $report->status === 'Diverifikasi'
             );
 
-            $fieldAffected = 0.0;
-            $reportHarvest = 0.0;
+            // FIX-5: luas terdampak/panen dihitung dari data yang sudah deduplikasi.
+            $areas = $this->areaDeduplicator->areas($verified);
+            $fieldAffected = round($areas['pest'] + $areas['weather'], 2);
+            $reportHarvest = $areas['harvest'];
             $pusoIntensity = 0;
             $relevantCount = 0;
             foreach ($verified as $report) {
@@ -60,21 +65,9 @@ final class KsaCrossCheckService
                 $relevantCount++;
                 if ($report->report_type === 'pest') {
                     $detail = $report->getRelationValue('pestDetail');
-                    if ($detail instanceof ReportPestDetail) {
-                        $fieldAffected += (float) $detail->affected_area_ha;
-                        if (in_array((string) $detail->intensity_level, ['Puso', 'Berat'], true)) {
-                            $pusoIntensity++;
-                        }
-                    }
-                } elseif ($report->report_type === 'weather') {
-                    $detail = $report->getRelationValue('weatherDetail');
-                    if ($detail instanceof ReportWeatherDetail) {
-                        $fieldAffected += (float) $detail->impacted_area_ha;
-                    }
-                } elseif ($report->report_type === 'harvest') {
-                    $detail = $report->getRelationValue('harvestDetail');
-                    if ($detail instanceof ReportHarvestDetail) {
-                        $reportHarvest += (float) $detail->harvest_area_ha;
+                    if ($detail instanceof ReportPestDetail
+                        && in_array((string) $detail->intensity_level, ['Puso', 'Berat'], true)) {
+                        $pusoIntensity++;
                     }
                 }
             }
@@ -113,7 +106,7 @@ final class KsaCrossCheckService
             // 2. Over-reporting (berbasis LBS & berbasis intensitas)
             $lbs = $district->lbs_ha !== null ? (float) $district->lbs_ha : null;
             if ($lbs === null || $lbs <= 0) {
-                $notes[] = 'LBS kecamatan '.$district->code.' belum tersedia; aturan berbasis LBS dilewati.';
+                $missingLbsCodes[] = (string) $district->code;
             } elseif ($fieldAffected > $lbs * $overLbs / 100) {
                 $anomalies[] = $base + [
                     'type' => 'over_reporting',
@@ -151,6 +144,11 @@ final class KsaCrossCheckService
                     ];
                 }
             }
+        }
+
+        if ($missingLbsCodes !== []) {
+            $notes[] = 'Luas Baku Sawah (LBS) belum tersedia pada '.count($missingLbsCodes)
+                .' kecamatan; aturan over-reporting berbasis LBS dilewati untuk kecamatan tersebut.';
         }
 
         return ['anomalies' => $anomalies, 'notes' => $notes];

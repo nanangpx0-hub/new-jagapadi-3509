@@ -16,7 +16,7 @@ manual, Catatan/Keterbatasan.
 | FIX-2 | Filter `commodity` untuk laporan non-panen | DONE | (entri berikut) |
 | FIX-3 | Integrasi Ubinan ke agregat & cek kewajaran GKG | DONE | (entri berikut) |
 | FIX-4 | Supresi privasi `<N` & sembunyikan narasi sel tersupresi | DONE | (entri berikut) |
-| FIX-5 | `AreaDeduplicator` di `KsaCrossCheckService` + ringkas LBS | TODO | — |
+| FIX-5 | `AreaDeduplicator` di `KsaCrossCheckService` + ringkas LBS | DONE | (entri berikut) |
 | FIX-6 | Prefiks segmen KSA 7 digit | TODO | — |
 | FIX-7 | Narasi komparatif di matriks/CSV/XLSX | TODO | — |
 | FIX-8 | Dedup & filter petugas di PDRB | TODO | — |
@@ -120,6 +120,31 @@ narasi kecamatan tersupresi — **lulus**. Total backend **140 lulus, 0 gagal (6
 frontend **3/3 lulus**; semua verifikasi lulus.
 **Cara verifikasi manual:** sebagai viewer, dua kecamatan dengan 1 dan 2 laporan keduanya menampilkan `<3`.
 **Catatan/Keterbatasan:** `regency` (kabupaten) tetap menampilkan total agregat — bukan sel kecil.
+
+---
+
+## [FIX-5] Gunakan AreaDeduplicator pada KsaCrossCheckService & ringkas catatan LBS — 2026-11-18
+
+**Status:** DONE
+**Masalah yang diselesaikan:** Temuan 3.5 — validasi silang menjumlahkan luas mentah sehingga dua laporan
+pada SLS sama bisa memicu `over_reporting`/`harvest_deviation` palsu; catatan LBS dibuat per kecamatan
+(31 kalimat berulang).
+**Perubahan:**
+- Backend: `KsaCrossCheckService` menginjeksi `AreaDeduplicator`; luas lapangan & panen berasal dari
+  `areas($verified)` (`pest + weather`, `harvest`); kode kecamatan tanpa LBS dikumpulkan dan diringkas
+  menjadi **satu** catatan.
+- Database: tidak ada.
+- Frontend: tidak ada.
+- Konfigurasi: tidak ada.
+**API:** `GET /api/phenomena/summary` — `data.ksa_crosscheck` kini berbasis luas terdeduplikasi;
+`data.ksa_crosscheck_notes` maksimal 1 elemen untuk LBS.
+**Test:** `KsaCrossCheckTest.php` — catatan LBS jadi 1 elemen & test baru "2 laporan SLS sama tidak
+memicu over-reporting palsu" — **lulus**. Total backend **141 lulus, 0 gagal (696 assertions)**;
+lint & analyse lulus.
+**Cara verifikasi manual:** dua laporan hama 8 ha pada SLS sama dengan LBS 100 ha → tidak ada anomali
+`over_reporting`.
+**Catatan/Keterbatasan:** Intensitas Puso/Berat masih dihitung per laporan (tidak dideduplikasi), sesuai
+desain penandaan kejadian.
 
 ---
 
