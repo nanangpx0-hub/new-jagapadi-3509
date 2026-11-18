@@ -20,6 +20,7 @@ class DatabaseSeeder extends Seeder
             OptSeeder::class,
             KsaMonthlySeeder::class,
             KsaPhaseSeeder::class,
+            CommoditySeeder::class,
         ]);
     }
 }

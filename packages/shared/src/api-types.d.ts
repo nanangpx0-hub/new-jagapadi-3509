@@ -421,6 +421,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/v1/reference/commodities": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Daftar komoditas aktif — satu sumber kebenaran (P1-5) */
+        get: operations["reference.commodities"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/v1/reference/ksa/import": {
         parameters: {
             query?: never;
@@ -762,6 +779,19 @@ export interface components {
             report_id: number | null;
             /** Format: date-time */
             read_at: string | null;
+            /** Format: date-time */
+            created_at: string | null;
+            /** Format: date-time */
+            updated_at: string | null;
+        };
+        /** Commodity */
+        Commodity: {
+            id: number;
+            code: string;
+            name: string;
+            group: string;
+            bps_kbli: string | null;
+            is_active: boolean;
             /** Format: date-time */
             created_at: string | null;
             /** Format: date-time */
@@ -2069,6 +2099,33 @@ export interface operations {
             401: components["responses"]["AuthenticationException"];
         };
     };
+    "reference.commodities": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @constant */
+                        status: "ok";
+                        data: components["schemas"]["Commodity"][];
+                        meta: {
+                            total: number;
+                        };
+                    };
+                };
+            };
+            401: components["responses"]["AuthenticationException"];
+        };
+    };
     "reference.ksa.import": {
         parameters: {
             query?: never;
@@ -2214,11 +2271,8 @@ export interface operations {
                     latitude?: number | null;
                     longitude?: number | null;
                     notes?: string | null;
-                    /**
-                     * @description Konteks Statistik BPS (KSA / Ubinan / PDRB)
-                     * @enum {string|null}
-                     */
-                    commodity?: "padi" | "jagung" | "kedelai" | "tembakau" | "tebu" | "edamame" | "cabai" | "hortikultura" | "lainnya" | "non_komoditas" | null;
+                    /** @description Konteks Statistik BPS (KSA / Ubinan / PDRB) */
+                    commodity?: string | null;
                     ksa_segment_code?: string | null;
                     ksa_phase?: string | null;
                     statistical_impacts?: ("luas_panen" | "produktivitas" | "jadwal_tanam" | "harga_petani" | "alih_fungsi_lahan")[] | null;
@@ -2439,8 +2493,7 @@ export interface operations {
                     latitude?: number | null;
                     longitude?: number | null;
                     notes?: string | null;
-                    /** @enum {string|null} */
-                    commodity?: "padi" | "jagung" | "kedelai" | "tembakau" | "tebu" | "edamame" | "cabai" | "hortikultura" | "lainnya" | "non_komoditas" | null;
+                    commodity?: string;
                     ksa_segment_code?: string | null;
                     ksa_phase?: string;
                     statistical_impacts?: ("luas_panen" | "produktivitas" | "jadwal_tanam" | "harga_petani" | "alih_fungsi_lahan")[] | null;
@@ -2479,7 +2532,7 @@ export interface operations {
                         related_opt_id?: number | null;
                     };
                     harvest_detail?: {
-                        commodity?: string | null;
+                        commodity?: string;
                         variety?: string | null;
                         harvest_area_ha?: number | null;
                         harvest_volume?: number | null;

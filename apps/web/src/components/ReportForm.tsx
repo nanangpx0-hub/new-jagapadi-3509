@@ -22,6 +22,7 @@ import { compressPhoto } from '../offline/compress-image';
 import { saveDraft, uuid } from '../offline/database';
 import {
   createReportWithPhotos,
+  listCommodities,
   listKsaPhases,
   listOpts,
   locateRegionByGps,
@@ -139,7 +140,9 @@ export function ReportForm({
   const [fertUnit, setFertUnit] = useState(report?.fertilizerDetail?.dosage_unit ?? 'kg/ha');
   const [fertMethod, setFertMethod] = useState(report?.fertilizerDetail?.application_method ?? '');
   const [fertAvailability, setFertAvailability] = useState(report?.fertilizerDetail?.availability_status ?? 'Tersedia');
-  const [harvestCommodity, setHarvestCommodity] = useState(report?.harvestDetail?.commodity ?? 'Padi');
+  const [harvestCommodity, setHarvestCommodity] = useState(
+    (report?.harvestDetail?.commodity ?? 'padi').toLowerCase(),
+  );
   const [harvestVariety, setHarvestVariety] = useState(report?.harvestDetail?.variety ?? '');
   const [harvestArea, setHarvestArea] = useState(
     report?.harvestDetail?.harvest_area_ha != null ? String(report.harvestDetail.harvest_area_ha) : '',
@@ -197,6 +200,13 @@ export function ReportForm({
   const optsQuery = useQuery({
     queryKey: ['opts'],
     queryFn: () => listOpts(),
+    staleTime: 5 * 60_000,
+  });
+
+  // Komoditas berasal dari tabel referensi (P1-5).
+  const commoditiesQuery = useQuery({
+    queryKey: ['commodities'],
+    queryFn: () => listCommodities(),
     staleTime: 5 * 60_000,
   });
 
@@ -652,7 +662,12 @@ export function ReportForm({
         <div className="mt-4 grid gap-4 sm:grid-cols-2">
           <div>
             <label className={labelClass} htmlFor="harvest_commodity">Komoditas panen *</label>
-            <input id="harvest_commodity" className={inputClass} value={harvestCommodity} onChange={(e) => setHarvestCommodity(e.target.value)} />
+            <select id="harvest_commodity" className={inputClass} value={harvestCommodity} onChange={(e) => setHarvestCommodity(e.target.value)}>
+              <option value="">— pilih —</option>
+              {(commoditiesQuery.data ?? []).map((item) => (
+                <option key={item.code} value={item.code}>{item.name}</option>
+              ))}
+            </select>
           </div>
           <div>
             <label className={labelClass} htmlFor="harvest_variety">Varietas</label>
@@ -996,8 +1011,8 @@ export function ReportForm({
                 <label className={labelClass} htmlFor="commodity">Komoditas</label>
                 <select id="commodity" className={inputClass} value={commodity} onChange={(e) => setCommodity(e.target.value)}>
                   <option value="">-- Pilih komoditas --</option>
-                  {['Padi', 'Jagung', 'Kedelai', 'Tembakau', 'Tebu', 'Edamame', 'Cabai', 'Hortikultura', 'Lainnya'].map((item) => (
-                    <option key={item} value={item.toLowerCase()}>{item}</option>
+                  {(commoditiesQuery.data ?? []).map((item) => (
+                    <option key={item.code} value={item.code}>{item.name}</option>
                   ))}
                 </select>
               </div>

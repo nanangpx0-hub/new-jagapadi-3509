@@ -130,6 +130,18 @@ export async function locateRegionByGps(latitude: number, longitude: number): Pr
   return res.data;
 }
 
+export interface CommodityItem {
+  code: string;
+  name: string;
+  group: string;
+  bps_kbli: string | null;
+}
+
+export async function listCommodities(): Promise<CommodityItem[]> {
+  const res = await apiFetch<{ status: string; data: CommodityItem[] }>('/api/v1/reference/commodities');
+  return res.data;
+}
+
 export interface KsaPhaseItem {
   code: number;
   label: string;

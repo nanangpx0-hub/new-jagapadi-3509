@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Http\Controllers\Api;
 
 use App\Http\Controllers\Controller;
+use App\Models\Commodity;
 use App\Models\KsaPhase;
 use App\Models\Report;
 use App\Models\ReportPestFollowup;
@@ -276,7 +277,7 @@ final class ReportController extends Controller
             'notes' => ['nullable', 'string', 'max:5000'],
 
             // Konteks Statistik BPS (KSA / Ubinan / PDRB)
-            'commodity' => ['nullable', 'string', 'max:100', 'in:padi,jagung,kedelai,tembakau,tebu,edamame,cabai,hortikultura,lainnya,non_komoditas'],
+            'commodity' => $this->commodityRules(false),
             'ksa_segment_code' => ['nullable', 'string', 'max:20', 'regex:'.(string) config('bps.ksa.segment_regex')],
             'ksa_phase' => $this->ksaPhaseRules($request, false),
             'statistical_impacts' => ['nullable', 'array', 'max:5'],
@@ -320,7 +321,11 @@ final class ReportController extends Controller
 
             // §5.5 Panen
             'harvest_detail' => [Rule::requiredIf($harvestReq), 'array'],
-            'harvest_detail.commodity' => [Rule::requiredIf($harvestReq), 'string', 'max:150'],
+            'harvest_detail.commodity' => [
+                Rule::requiredIf($harvestReq),
+                ...array_slice($this->commodityRules(false), 1),
+                $this->commodityConsistencyRule($request),
+            ],
             'harvest_detail.variety' => ['nullable', 'string', 'max:100'],
             'harvest_detail.harvest_area_ha' => [Rule::requiredIf($harvestReq), 'numeric', 'min:0', 'max:9999.99'],
             'harvest_detail.harvest_volume' => [Rule::requiredIf($harvestReq), 'numeric', 'min:0'],
@@ -416,7 +421,7 @@ final class ReportController extends Controller
             'longitude' => ['sometimes', 'nullable', 'numeric', 'between:-180,180'],
             'notes' => ['sometimes', 'nullable', 'string', 'max:5000'],
 
-            'commodity' => ['sometimes', 'nullable', 'string', 'max:100', 'in:padi,jagung,kedelai,tembakau,tebu,edamame,cabai,hortikultura,lainnya,non_komoditas'],
+            'commodity' => $this->commodityRules(true),
             'ksa_segment_code' => ['sometimes', 'nullable', 'string', 'max:20', 'regex:'.(string) config('bps.ksa.segment_regex')],
             'ksa_phase' => $this->ksaPhaseRules($request, true),
             'statistical_impacts' => ['sometimes', 'nullable', 'array', 'max:5'],
@@ -452,7 +457,11 @@ final class ReportController extends Controller
             'fertilizer_detail.related_opt_id' => ['nullable', 'exists:opts,id'],
 
             'harvest_detail' => ['sometimes', 'array'],
-            'harvest_detail.commodity' => ['sometimes', 'nullable', 'string', 'max:150'],
+            'harvest_detail.commodity' => [
+                'sometimes',
+                ...array_slice($this->commodityRules(false), 1),
+                $this->commodityConsistencyRule($request),
+            ],
             'harvest_detail.variety' => ['nullable', 'string', 'max:100'],
             'harvest_detail.harvest_area_ha' => ['sometimes', 'nullable', 'numeric', 'min:0'],
             'harvest_detail.harvest_volume' => ['sometimes', 'nullable', 'numeric', 'min:0'],
@@ -686,6 +695,46 @@ final class ReportController extends Controller
         return is_string($commodity) && trim($commodity) !== ''
             ? strtolower(trim($commodity))
             : 'padi';
+    }
+
+    /**
+     * Aturan komoditas berbasis tabel referensi (P1-5), menggantikan `in:`.
+     *
+     * @return array<int, mixed>
+     */
+    private function commodityRules(bool $sometimes): array
+    {
+        return [
+            $sometimes ? 'sometimes' : 'nullable',
+            'string',
+            'max:100',
+            static function (string $attribute, mixed $value, Closure $fail): void {
+                if (! is_string($value) || trim($value) === '') {
+                    return;
+                }
+                $code = strtolower(trim($value));
+                if (! Commodity::where('code', $code)->where('is_active', true)->exists()) {
+                    $fail('Komoditas '.$value.' tidak dikenal dalam tabel referensi.');
+                }
+            },
+        ];
+    }
+
+    /** Kesesuaian komoditas detail panen dengan komoditas laporan (P1-5). */
+    private function commodityConsistencyRule(Request $request): Closure
+    {
+        return static function (string $attribute, mixed $value, Closure $fail) use ($request): void {
+            $reportCommodity = $request->input('commodity');
+            if (! is_string($reportCommodity) || trim($reportCommodity) === '') {
+                return;
+            }
+            if (! is_string($value) || trim($value) === '') {
+                return;
+            }
+            if (strtolower(trim($value)) !== strtolower(trim($reportCommodity))) {
+                $fail('Komoditas detail panen harus sama dengan komoditas laporan.');
+            }
+        };
     }
 
     /**

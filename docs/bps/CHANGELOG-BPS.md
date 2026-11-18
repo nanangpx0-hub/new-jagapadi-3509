@@ -195,3 +195,19 @@ kerangka dokumentasi dan pusat konfigurasi metodologi BPS (sesuai ATURAN WAJIB #
 **Catatan/Keterbatasan:** Deduplikasi memakai SLS/desa, bukan *union* poligon lahan (belum tersedia). Pemberat produktivitas (P0-4) masih memakai luas panen mentah per laporan.
 
 ---
+
+## [P1-5] Satu sumber kebenaran komoditas — 2026-11-18
+
+**Status:** DONE
+**Masalah yang diselesaikan:** Temuan 3.9 — dua kolom komoditas (`reports.commodity` enum & `report_harvest_details.commodity` teks bebas) bisa tidak konsisten; filter memakai yang pertama, ringkasan yang kedua.
+**Perubahan:**
+- Backend: model & seeder `Commodity` (10 kode); `ReportController` — aturan `in:` statis diganti validasi berbasis tabel `commodities` + pengecekan konsistensi `harvest_detail.commodity` vs `commodity` (mismatch → 422); `ReportService` mengisi otomatis `report_harvest_details.commodity` dari `reports.commodity` bila kosong; `ReferenceController::commodities()`.
+- Database: migrasi baru `2026_11_18_105345_create_commodities_table.php` dan `2026_11_18_105347_normalize_commodities_in_report_harvest_details.php` (salin/normalisasi nilai lama; baris tak terpetakan dicatat ke `storage/logs/bps-commodity-normalisasi.log` dan `laravel.log`). Hasil migrasi pada data pengembangan: **0 baris diperbaiki, 0 baris tak terpetakan**.
+- Frontend: `ReportForm.tsx` dropdown komoditas (laporan & detail panen) dari endpoint referensi; `lib/api.ts` — `listCommodities`, `CommodityItem`.
+- Konfigurasi: tidak ada kunci baru; `bps_kbli` sengaja kosong (lihat `KONFIRMASI-METODOLOGI.md`).
+**API:** `GET /api/v1/reference/commodities` (baru) → `{data:[{code,name,group,bps_kbli}]}`. `POST/PUT /api/reports` — komoditas divalidasi dari tabel; ketidaksesuaian detail vs laporan → 422.
+**Test:** `tests/Feature/CommodityReferenceTest.php` (5 test: endpoint, validasi, isi otomatis, mismatch 422, data tak terpetakan tetap tersimpan) — **5 lulus, 0 gagal**. Total backend **102 lulus, 0 gagal (497 assertions)**; frontend **3/3 lulus**; semua verifikasi lulus.
+**Cara verifikasi manual:** buat laporan panen tanpa mengisi "Komoditas panen" tetapi mengisi "Komoditas" = Jagung — detail panen otomatis tersimpan `jagung`; coba komoditas laporan Padi dengan detail Jagung → 422.
+**Catatan/Keterbatasan:** Kelompok `lainnya` ditambahkan di luar tiga kelompok utama (pangan/hortikultura/perkebunan) untuk menampung `lainnya` & `non_komoditas`. `down()` migrasi normalisasi sengaja no-op karena nilai asal tidak disimpan.
+
+---

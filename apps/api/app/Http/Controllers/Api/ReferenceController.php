@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Http\Controllers\Api;
 
 use App\Http\Controllers\Controller;
+use App\Models\Commodity;
 use App\Models\District;
 use App\Models\KsaMonthly;
 use App\Models\KsaPhase;
@@ -141,6 +142,20 @@ final class ReferenceController extends Controller
         return response()->json([
             'status' => 'ok',
             'data' => ['updated' => $inserted, 'rejected' => $rejected],
+        ]);
+    }
+
+    /** Daftar komoditas aktif — satu sumber kebenaran (P1-5). */
+    public function commodities(): JsonResponse
+    {
+        $rows = Commodity::where('is_active', true)->orderBy('group')->orderBy('code')->get([
+            'code', 'name', 'group', 'bps_kbli',
+        ]);
+
+        return response()->json([
+            'status' => 'ok',
+            'data' => $rows,
+            'meta' => ['total' => $rows->count()],
         ]);
     }
 

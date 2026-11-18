@@ -2657,6 +2657,58 @@
                 }
             }
         },
+        "/v1/reference/commodities": {
+            "get": {
+                "operationId": "reference.commodities",
+                "summary": "Daftar komoditas aktif \u2014 satu sumber kebenaran (P1-5)",
+                "tags": [
+                    "Reference"
+                ],
+                "responses": {
+                    "200": {
+                        "description": "",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "status": {
+                                            "type": "string",
+                                            "const": "ok"
+                                        },
+                                        "data": {
+                                            "type": "array",
+                                            "items": {
+                                                "$ref": "#/components/schemas/Commodity"
+                                            }
+                                        },
+                                        "meta": {
+                                            "type": "object",
+                                            "properties": {
+                                                "total": {
+                                                    "type": "integer"
+                                                }
+                                            },
+                                            "required": [
+                                                "total"
+                                            ]
+                                        }
+                                    },
+                                    "required": [
+                                        "status",
+                                        "data",
+                                        "meta"
+                                    ]
+                                }
+                            }
+                        }
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/AuthenticationException"
+                    }
+                }
+            }
+        },
         "/v1/reference/ksa/import": {
             "post": {
                 "operationId": "reference.ksa.import",
@@ -3035,19 +3087,6 @@
                                             "null"
                                         ],
                                         "description": "Konteks Statistik BPS (KSA / Ubinan / PDRB)",
-                                        "enum": [
-                                            "padi",
-                                            "jagung",
-                                            "kedelai",
-                                            "tembakau",
-                                            "tebu",
-                                            "edamame",
-                                            "cabai",
-                                            "hortikultura",
-                                            "lainnya",
-                                            "non_komoditas",
-                                            null
-                                        ],
                                         "maxLength": 100
                                     },
                                     "ksa_segment_code": {
@@ -3301,7 +3340,7 @@
                                         "properties": {
                                             "commodity": {
                                                 "type": "string",
-                                                "maxLength": 150
+                                                "maxLength": 100
                                             },
                                             "variety": {
                                                 "type": [
@@ -3816,23 +3855,7 @@
                                         "maxLength": 5000
                                     },
                                     "commodity": {
-                                        "type": [
-                                            "string",
-                                            "null"
-                                        ],
-                                        "enum": [
-                                            "padi",
-                                            "jagung",
-                                            "kedelai",
-                                            "tembakau",
-                                            "tebu",
-                                            "edamame",
-                                            "cabai",
-                                            "hortikultura",
-                                            "lainnya",
-                                            "non_komoditas",
-                                            null
-                                        ],
+                                        "type": "string",
                                         "maxLength": 100
                                     },
                                     "ksa_segment_code": {
@@ -4048,11 +4071,8 @@
                                         "type": "object",
                                         "properties": {
                                             "commodity": {
-                                                "type": [
-                                                    "string",
-                                                    "null"
-                                                ],
-                                                "maxLength": 150
+                                                "type": "string",
+                                                "maxLength": 100
                                             },
                                             "variety": {
                                                 "type": [
@@ -5892,6 +5912,57 @@
                     "updated_at"
                 ],
                 "title": "AppNotification"
+            },
+            "Commodity": {
+                "type": "object",
+                "properties": {
+                    "id": {
+                        "type": "integer"
+                    },
+                    "code": {
+                        "type": "string"
+                    },
+                    "name": {
+                        "type": "string"
+                    },
+                    "group": {
+                        "type": "string"
+                    },
+                    "bps_kbli": {
+                        "type": [
+                            "string",
+                            "null"
+                        ]
+                    },
+                    "is_active": {
+                        "type": "boolean"
+                    },
+                    "created_at": {
+                        "type": [
+                            "string",
+                            "null"
+                        ],
+                        "format": "date-time"
+                    },
+                    "updated_at": {
+                        "type": [
+                            "string",
+                            "null"
+                        ],
+                        "format": "date-time"
+                    }
+                },
+                "required": [
+                    "id",
+                    "code",
+                    "name",
+                    "group",
+                    "bps_kbli",
+                    "is_active",
+                    "created_at",
+                    "updated_at"
+                ],
+                "title": "Commodity"
             },
             "District": {
                 "type": "object",

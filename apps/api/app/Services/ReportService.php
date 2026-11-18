@@ -295,9 +295,15 @@ class ReportService
         if ($report->report_type === 'harvest' && ! empty($data['harvest_detail'])) {
             $d = $data['harvest_detail'];
             $ubinan = $this->productivityKuHaGkg($d);
+            // P1-5: isi otomatis dari reports.commodity bila detail kosong.
+            $harvestCommodity = isset($d['commodity']) && trim((string) $d['commodity']) !== ''
+                ? strtolower(trim((string) $d['commodity']))
+                : (isset($data['commodity']) && is_string($data['commodity'])
+                    ? strtolower(trim($data['commodity']))
+                    : '');
             ReportHarvestDetail::create([
                 'report_id' => $report->id,
-                'commodity' => $d['commodity'] ?? '',
+                'commodity' => $harvestCommodity,
                 'variety' => $d['variety'] ?? null,
                 'harvest_area_ha' => $d['harvest_area_ha'] ?? 0,
                 'harvest_volume' => $d['harvest_volume'] ?? 0,
