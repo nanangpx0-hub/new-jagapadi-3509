@@ -3,7 +3,8 @@ import { useEffect, useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { CascadingRegionSelect, type DistrictItem, type VillageItem } from '../components/CascadingRegionSelect';
 import { Panel } from '../components/Panel';
-import { districtSlsStats, listVillageSls } from '../lib/api';
+import { SlsBoundaryMap } from '../components/SlsBoundaryLayer';
+import { districtSlsStats, listVillageSls, villageSlsGeo } from '../lib/api';
 
 export function WilayahPage() {
   const [district, setDistrict] = useState<DistrictItem | null>(null);
@@ -26,6 +27,13 @@ export function WilayahPage() {
     queryKey: ['village-sls', village?.id, debounced],
     queryFn: () => listVillageSls(village!.id, debounced || undefined),
     enabled: !!village,
+  });
+
+  const slsGeoQuery = useQuery({
+    queryKey: ['village-sls-geo', village?.id],
+    queryFn: () => villageSlsGeo(village!.id),
+    enabled: !!village,
+    staleTime: 5 * 60_000,
   });
 
   const rows = slsQuery.data?.data ?? [];
@@ -118,6 +126,23 @@ export function WilayahPage() {
           }
           bodyClassName="p-0"
         >
+          <div className="border-b border-garis p-4">
+            <p className="mb-2 text-[11px] font-semibold uppercase tracking-wider text-tinta3">
+              Peta Batas SLS
+            </p>
+            {slsGeoQuery.isLoading ? (
+              <div className="flex h-[320px] items-center justify-center rounded-md border border-garis bg-panel2">
+                <Loader2 size={24} className="animate-spin text-tinta3" aria-hidden="true" />
+              </div>
+            ) : slsGeoQuery.data && slsGeoQuery.data.features.length > 0 ? (
+              <SlsBoundaryMap data={slsGeoQuery.data} heightClass="h-[360px]" />
+            ) : (
+              <p className="rounded-md border border-garis bg-panel2 px-4 py-6 text-center text-xs text-tinta2">
+                Batas poligon SLS untuk desa/kelurahan ini belum tersedia.
+              </p>
+            )}
+          </div>
+
           <div className="border-b border-garis p-4">
             <label className="relative block max-w-md">
               <span className="sr-only">Cari SLS</span>

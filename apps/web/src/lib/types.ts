@@ -29,6 +29,25 @@ export interface SlsItem {
   luas: number | null;
 }
 
+export interface SlsGeoProperties {
+  idsls: string;
+  code: string;
+  name: string;
+  kk: number | null;
+  muatan: number | null;
+  luas: number | null;
+  village_id: number;
+  district_id: number;
+  village_name: string;
+  district_name: string;
+}
+
+export interface SlsGeoCollection {
+  type: 'FeatureCollection';
+  features: Array<GeoJSON.Feature<GeoJSON.Geometry, SlsGeoProperties>>;
+  meta: { count: number; simplify: number; note?: string };
+}
+
 export interface OptItem {
   id: number;
   code: string;

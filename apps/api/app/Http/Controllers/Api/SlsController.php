@@ -10,6 +10,7 @@ use App\Models\Sls;
 use App\Models\Village;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
 
 final class SlsController extends Controller
 {
@@ -118,6 +119,104 @@ final class SlsController extends Controller
                 'total_muatan' => (int) (clone $base)->sum('muatan'),
                 'total_luas_ha' => round((float) (clone $base)->sum('luas'), 6),
             ],
+        ]);
+    }
+
+    /**
+     * Batas poligon SLS (GeoJSON FeatureCollection) di bawah satu desa/kelurahan.
+     * Mendukung ?simplify=<derajat> untuk generalisasi geometri (default 0,0001°).
+     */
+    public function geoByVillage(Request $request, Village $village): JsonResponse
+    {
+        return $this->geoResponse($request, 'sls.village_id', $village->id);
+    }
+
+    /**
+     * Batas poligon SLS (GeoJSON FeatureCollection) di bawah satu kecamatan.
+     * Mendukung ?simplify=<derajat> untuk generalisasi geometri (default 0,0001°).
+     */
+    public function geoByDistrict(Request $request, District $district): JsonResponse
+    {
+        return $this->geoResponse($request, 'sls.district_id', $district->id);
+    }
+
+    /**
+     * Bangun FeatureCollection batas SLS berfilter. Geometri hanya tersedia
+     * pada PostgreSQL/PostGIS; driver lain mengembalikan koleksi kosong.
+     */
+    private function geoResponse(Request $request, string $column, int $id): JsonResponse
+    {
+        $simplify = (float) $request->query('simplify', '0.0001');
+
+        if (DB::connection()->getDriverName() !== 'pgsql') {
+            return response()->json([
+                'type' => 'FeatureCollection',
+                'features' => [],
+                'meta' => [
+                    'count' => 0,
+                    'simplify' => $simplify,
+                    'note' => 'Geometri batas SLS hanya tersedia pada PostgreSQL/PostGIS.',
+                ],
+            ]);
+        }
+
+        $query = DB::table('sls')
+            ->join('villages', 'villages.id', '=', 'sls.village_id')
+            ->join('districts', 'districts.id', '=', 'sls.district_id')
+            ->where($column, $id)
+            ->whereNotNull('sls.geom');
+
+        // Konsisten dengan P3-3: hanya SLS periode aktif yang ditampilkan (bila tersedia).
+        $activePeriod = Sls::activePeriod();
+        if ($activePeriod !== null) {
+            $query->where('sls.period', $activePeriod);
+        }
+
+        $rows = $query
+            ->orderBy('sls.idsls')
+            ->select([
+                'sls.idsls',
+                'sls.code',
+                'sls.name',
+                'sls.kk',
+                'sls.muatan',
+                'sls.luas',
+                'sls.village_id',
+                'sls.district_id',
+                'villages.name as village_name',
+                'districts.name as district_name',
+            ])
+            ->selectRaw('ST_AsGeoJSON(ST_SimplifyPreserveTopology(sls.geom, ?), 6) as geojson', [$simplify])
+            ->get();
+
+        $features = [];
+        foreach ($rows as $row) {
+            $geometry = json_decode((string) $row->geojson, true);
+            if (! is_array($geometry)) {
+                continue;
+            }
+            $features[] = [
+                'type' => 'Feature',
+                'properties' => [
+                    'idsls' => $row->idsls,
+                    'code' => $row->code,
+                    'name' => $row->name,
+                    'kk' => $row->kk !== null ? (int) $row->kk : null,
+                    'muatan' => $row->muatan !== null ? (int) $row->muatan : null,
+                    'luas' => $row->luas !== null ? (float) $row->luas : null,
+                    'village_id' => (int) $row->village_id,
+                    'district_id' => (int) $row->district_id,
+                    'village_name' => $row->village_name,
+                    'district_name' => $row->district_name,
+                ],
+                'geometry' => $geometry,
+            ];
+        }
+
+        return response()->json([
+            'type' => 'FeatureCollection',
+            'features' => $features,
+            'meta' => ['count' => count($features), 'simplify' => $simplify],
         ]);
     }
 }

@@ -2,6 +2,8 @@ import { useMemo } from 'react';
 import L from 'leaflet';
 import { MapContainer, Marker, TileLayer, useMapEvents } from 'react-leaflet';
 import { MapPin } from 'lucide-react';
+import { SlsBoundaryLayer } from './SlsBoundaryLayer';
+import type { SlsGeoCollection } from '../lib/types';
 
 // Ikon marker Leaflet bawaan rusak di bundler Vite — ganti dengan pin buatan:
 const pinIcon = L.divIcon({
@@ -26,10 +28,12 @@ export function GpsMapPicker({
   latitude,
   longitude,
   onSelect,
+  slsBoundary,
 }: {
   latitude: string;
   longitude: string;
   onSelect: (lat: number, lng: number) => void;
+  slsBoundary?: SlsGeoCollection | null;
 }) {
   const parsedLat = Number(latitude);
   const parsedLng = Number(longitude);
@@ -50,6 +54,7 @@ export function GpsMapPicker({
           attribution='&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors'
         />
         <ClickHandler onSelect={onSelect} />
+        <SlsBoundaryLayer data={slsBoundary ?? null} />
         {hasPoint && <Marker position={center} icon={pinIcon} />}
       </MapContainer>
       <p className="flex items-center gap-1.5 border-t border-garis bg-panel2 px-3 py-2 text-[11px] text-tinta2">

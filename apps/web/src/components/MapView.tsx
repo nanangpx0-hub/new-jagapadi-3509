@@ -2,7 +2,8 @@ import type { Feature, Geometry } from 'geojson';
 import L from 'leaflet';
 import { CircleMarker, GeoJSON, MapContainer, Popup, TileLayer } from 'react-leaflet';
 import { Link } from 'react-router-dom';
-import { REPORT_TYPE_LABEL, type Report, type ReportType } from '../lib/types';
+import { SlsBoundaryLayer } from './SlsBoundaryLayer';
+import { REPORT_TYPE_LABEL, type Report, type ReportType, type SlsGeoCollection } from '../lib/types';
 
 const TYPE_COLOR: Record<ReportType, string> = {
   pest: '#16A34A',
@@ -68,11 +69,13 @@ export function ClusterLayer({ clusters }: { clusters: PestClusterCollection }) 
 export function MapView({
   reports,
   clusters,
+  slsBoundary,
   showClusters = false,
   heightClass = 'h-[380px] sm:h-[420px]',
 }: {
   reports: Report[];
   clusters?: PestClusterCollection | null;
+  slsBoundary?: SlsGeoCollection | null;
   showClusters?: boolean;
   heightClass?: string;
 }) {
@@ -91,6 +94,7 @@ export function MapView({
           url="https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png"
           attribution='&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors'
         />
+        <SlsBoundaryLayer data={slsBoundary ?? null} />
         {points.map((report) => (
           <CircleMarker
             key={report.id}
@@ -127,7 +131,7 @@ export function MapView({
   );
 }
 
-export function MapLegend({ types }: { types: ReportType[] }) {
+export function MapLegend({ types, showSls = false }: { types: ReportType[]; showSls?: boolean }) {
   return (
     <ul className="flex flex-wrap items-center gap-x-4 gap-y-1.5">
       {types.map((type) => (
@@ -144,6 +148,12 @@ export function MapLegend({ types }: { types: ReportType[] }) {
         <span aria-hidden="true" className="inline-block h-2.5 w-2.5 rounded-full bg-orange-500/70 ring-1 ring-orange-700" />
         Zona Waspada / Kluster
       </li>
+      {showSls && (
+        <li className="inline-flex items-center gap-1.5 text-[11px] font-medium text-tinta2">
+          <span aria-hidden="true" className="inline-block h-3 w-3 rounded-sm border border-teal-700 bg-teal-500/20" />
+          Batas SLS
+        </li>
+      )}
     </ul>
   );
 }

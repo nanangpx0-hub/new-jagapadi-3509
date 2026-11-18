@@ -28,6 +28,7 @@ import {
   locateRegionByGps,
   updateReport,
   uploadReportPhoto,
+  villageSlsGeo,
   type ReportFormPayload,
 } from '../lib/api';
 import { useAuth } from '../lib/auth';
@@ -247,6 +248,14 @@ export function ReportForm({
   const districtId = district?.id ?? report?.district_id ?? 0;
   const villageId = village?.id ?? report?.village_id ?? null;
   const slsId = sls?.id ?? report?.sls_id ?? null;
+
+  // Batas SLS (RT/RW/Dusun) desa terpilih, untuk ditampilkan di pemilih titik GPS.
+  const slsGeoQuery = useQuery({
+    queryKey: ['village-sls-geo', villageId],
+    queryFn: () => villageSlsGeo(villageId as number),
+    enabled: gpsMode === 'map' && !!villageId,
+    staleTime: 5 * 60_000,
+  });
 
   // Draf boleh parsial: field yang belum diisi tidak dikirim supaya tidak ditolak
   // aturan `in:` / `exists:` / `required_with` di server.
@@ -888,6 +897,7 @@ export function ReportForm({
                   <GpsMapPicker
                     latitude={latitude}
                     longitude={longitude}
+                    slsBoundary={slsGeoQuery.data ?? null}
                     onSelect={(lat, lng) => {
                       setLatitude(lat.toFixed(7));
                       setLongitude(lng.toFixed(7));

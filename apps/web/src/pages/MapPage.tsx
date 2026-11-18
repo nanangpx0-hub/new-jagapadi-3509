@@ -4,7 +4,7 @@ import { useQuery } from '@tanstack/react-query';
 import { EmptyState } from '../components/EmptyState';
 import { MapLegend, MapView } from '../components/MapView';
 import { Panel } from '../components/Panel';
-import { listDistricts, listPestClusters, listReports } from '../lib/api';
+import { districtSlsGeo, listDistricts, listPestClusters, listReports } from '../lib/api';
 import { REPORT_TYPE_LABEL, type ReportType } from '../lib/types';
 
 const COMMODITY_OPTIONS = [
@@ -21,6 +21,7 @@ export function MapPage() {
   const [districtId, setDistrictId] = useState<number | 'all'>('all');
   const [showClusters, setShowClusters] = useState(false);
   const [clusterDays, setClusterDays] = useState(7);
+  const [showSls, setShowSls] = useState(false);
 
   const districtsQuery = useQuery({ queryKey: ['districts'], queryFn: listDistricts });
   const reportsQuery = useQuery({
@@ -42,6 +43,13 @@ export function MapPage() {
     queryFn: () => listPestClusters({ days: clusterDays }),
     enabled: showClusters,
     staleTime: 60_000,
+  });
+
+  const slsGeoQuery = useQuery({
+    queryKey: ['district-sls-geo', districtId],
+    queryFn: () => districtSlsGeo(districtId as number),
+    enabled: showSls && districtId !== 'all',
+    staleTime: 5 * 60_000,
   });
 
   const reports = reportsQuery.data ?? [];
@@ -187,7 +195,21 @@ export function MapPage() {
             />
             Tampilkan Zona Waspada / Kluster Outbreak
           </label>
+          <label className="flex min-h-11 items-center gap-2 text-sm font-semibold text-tinta">
+            <input
+              type="checkbox"
+              checked={showSls}
+              onChange={(e) => setShowSls(e.target.checked)}
+              className="h-5 w-5 accent-teal-600"
+            />
+            Tampilkan Batas SLS (RT/RW/Dusun)
+          </label>
         </div>
+        {showSls && districtId === 'all' && (
+          <p className="mt-2 text-[11px] text-tinta3">
+            Pilih salah satu kecamatan pada filter di atas untuk memuat batas SLS.
+          </p>
+        )}
       </Panel>
 
       {reportsQuery.isLoading ? (
@@ -198,7 +220,7 @@ export function MapPage() {
         <p role="alert" className="rounded-md border border-chip-ditolak-bg bg-chip-ditolak-bg/40 px-4 py-3 text-sm font-semibold text-chip-ditolak-fg">
           Gagal memuat peta laporan.
         </p>
-      ) : filtered.length === 0 ? (
+      ) : filtered.length === 0 && !showSls ? (
         <EmptyState
           icon={MapPin}
           title="Tidak ada laporan dengan koordinat"
@@ -209,6 +231,7 @@ export function MapPage() {
           <MapView
             reports={filtered}
             clusters={showClusters ? clustersQuery.data ?? null : null}
+            slsBoundary={showSls ? slsGeoQuery.data ?? null : null}
             showClusters={showClusters}
             heightClass="h-[520px] sm:h-[640px]"
           />
@@ -218,7 +241,7 @@ export function MapPage() {
             </p>
           )}
           <div className="flex flex-wrap items-center justify-between gap-3 rounded-md border border-garis bg-panel px-4 py-3">
-            <MapLegend types={legendTypes.length ? legendTypes : ['pest', 'irrigation']} />
+            <MapLegend types={legendTypes.length ? legendTypes : ['pest', 'irrigation']} showSls={showSls} />
             <p className="text-[11px] text-tinta3">
               Klik marker untuk detail laporan. Menampilkan hingga 45 laporan terbaru.
             </p>

@@ -8,6 +8,44 @@ Format entri mengikuti instruksi perintah: Status, Masalah yang diselesaikan,
 Perubahan (Backend/Database/Frontend/Konfigurasi), API, Test, Cara verifikasi
 manual, Catatan/Keterbatasan.
 
+## Perbaikan Pasca-Review (`REVIEW-IMPLEMENTASI-2026-11-18.md`)
+
+| ID | Judul | Status | Commit |
+|---|---|---|---|
+| FIX-1 | Tuntaskan endpoint `sls-geo` & bersihkan working tree | DONE | (entri berikut) |
+| FIX-2 | Filter `commodity` untuk laporan non-panen | TODO | — |
+| FIX-3 | Integrasi Ubinan ke agregat & cek kewajaran GKG | TODO | — |
+| FIX-4 | Supresi privasi `<N` & sembunyikan narasi sel tersupresi | TODO | — |
+| FIX-5 | `AreaDeduplicator` di `KsaCrossCheckService` + ringkas LBS | TODO | — |
+| FIX-6 | Prefiks segmen KSA 7 digit | TODO | — |
+| FIX-7 | Narasi komparatif di matriks/CSV/XLSX | TODO | — |
+| FIX-8 | Dedup & filter petugas di PDRB | TODO | — |
+| FIX-9 | Eliminasi query N+1 | TODO | — |
+
+---
+
+## [FIX-1] Tuntaskan endpoint sls-geo, migrasi geometri SLS, dan bersihkan working tree — 2026-11-18
+
+**Status:** DONE
+**Masalah yang diselesaikan:** Temuan 3.1 — route `/districts/{id}/sls-geo` dan `/villages/{id}/sls-geo`
+sudah ter-commit tanpa implementasi controller, migrasi geometri, command impor, dan komponen peta
+(working tree kotor; risiko 500 saat endpoint dipanggil).
+**Perubahan:**
+- Backend: `SlsController::geoResponse()` kini memfilter `sls.period` dengan `Sls::activePeriod()`
+  (konsisten P3-3); `ImportSlsGeometry` & command discovery (`bootstrap/app.php`) disertakan.
+- Database: migrasi `2026_11_18_000001_add_geometry_to_sls_table.php` (sudah `Ran`, driver-aware:
+  pgsql → `geometry(MultiPolygon,4326)` + `Point` + index GiST; driver lain → kolom `GEOMETRY`/`POINT`).
+- Frontend: `SlsBoundaryLayer.tsx`, integrasi di `GpsMapPicker`, `MapView`, `MapPage`, `WilayahPage`,
+  `ReportForm`, serta tipe `SlsGeoCollection`/`SlsGeoProperties`.
+- Konfigurasi: tidak ada.
+**API:** `GET /api/districts/{id}/sls-geo` & `GET /api/villages/{id}/sls-geo` →
+`{type:"FeatureCollection",features:[...],meta:{count,simplify}}`.
+**Test:** `tests/Feature/SlsSearchTest.php` — 2 test baru (struktur FeatureCollection untuk 2 endpoint;
+hanya SLS periode aktif yang dikembalikan) — **lulus**. Total backend **136 lulus, 0 gagal (663 assertions)**;
+frontend **3/3 lulus**; lint/analyse/typecheck/build lulus.
+**Cara verifikasi manual:** GET `/api/districts/<id>/sls-geo?simplify=0.0001` → 200 FeatureCollection.
+**Catatan/Keterbatasan:** Geometri hanya tersedia di pgsql/PostGIS; driver lain mengembalikan `features: []`.
+
 ---
 
 ## [BPS-000] Baseline dan Kerangka Dokumentasi — 2026-11-18
