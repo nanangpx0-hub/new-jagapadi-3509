@@ -307,3 +307,20 @@ kerangka dokumentasi dan pusat konfigurasi metodologi BPS (sesuai ATURAN WAJIB #
 **Catatan/Keterbatasan:** Indikator yang didukung: `luas_panen_ha`, `produksi_ton`, `puso_ha`, `produktivitas_ton_ha`. Rilis diambil dari CSV; integrasi WebAPI BPS otomatis menyusul di P3-5.
 
 ---
+
+## [P3-1] Metadata Satu Data Indonesia — 2026-11-18
+
+**Status:** DONE
+**Masalah yang diselesaikan:** Temuan 4.1 / rekomendasi P3-1 — belum ada metadata SDI untuk kegiatan statistik sektoral, dan perlu rekomendasi Romantik BPS.
+**Perubahan:**
+- Backend: `config/sdi.php` (baru) — metadata kegiatan, 13 variabel, dan 8 indikator; `ReferenceController::metadata()` read-only.
+- Database: tidak ada.
+- Frontend: tidak ada.
+- Konfigurasi: `config/sdi.php` (sumber kebenaran metadata, bukan angka metodologi).
+- Dokumentasi: `docs/bps/METADATA-SDI.md` (draft lengkap + catatan Romantik BPS & Pembina Data).
+**API:** `GET /api/v1/reference/metadata` (permission `reference-data.view`) → `{status:"ok",data:{kegiatan,variabel,indikator}}`.
+**Test:** `tests/Feature/SdiMetadataTest.php` (2 test: struktur metadata & kunci wajib, autentikasi) — **2 lulus, 0 gagal**. Total backend **122 lulus, 0 gagal (600 assertions)**; frontend **3/3 lulus**; semua verifikasi lulus.
+**Cara verifikasi manual:** GET `/api/v1/reference/metadata` sebagai viewer → dokumen JSON berisi definisi, konsep, satuan, periodisitas, level, dan sumber.
+**Catatan/Keterbatasan:** Metadata masih **draft** dan memerlukan rekomendasi melalui **Romantik BPS**; BPS 3509 sebagai Pembina Data perlu menelaah kode klasifikasi & format.
+
+---

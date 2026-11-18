@@ -3193,6 +3193,43 @@
                 }
             }
         },
+        "/v1/reference/metadata": {
+            "get": {
+                "operationId": "reference.metadata",
+                "summary": "Metadata SDI (read-only) dari konfigurasi (P3-1)",
+                "tags": [
+                    "Reference"
+                ],
+                "responses": {
+                    "200": {
+                        "description": "",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "status": {
+                                            "type": "string",
+                                            "const": "ok"
+                                        },
+                                        "data": {
+                                            "type": "string"
+                                        }
+                                    },
+                                    "required": [
+                                        "status",
+                                        "data"
+                                    ]
+                                }
+                            }
+                        }
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/AuthenticationException"
+                    }
+                }
+            }
+        },
         "/v1/reference/ksa/import": {
             "post": {
                 "operationId": "reference.ksa.import",

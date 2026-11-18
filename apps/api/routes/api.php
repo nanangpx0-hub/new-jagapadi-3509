@@ -89,6 +89,8 @@ Route::middleware('auth:sanctum')->group(function () {
             ->middleware('permission:reference-data.view')->name('reference.ksa-phases');
         Route::get('/commodities', [ReferenceController::class, 'commodities'])
             ->middleware('permission:reference-data.view')->name('reference.commodities');
+        Route::get('/metadata', [ReferenceController::class, 'metadata'])
+            ->middleware('permission:reference-data.view')->name('reference.metadata');
         Route::post('/ksa/import', [ReferenceController::class, 'ksaImport'])
             ->middleware('permission:reference-data.manage')->name('reference.ksa.import');
         Route::post('/lbs/import', [ReferenceController::class, 'lbsImport'])

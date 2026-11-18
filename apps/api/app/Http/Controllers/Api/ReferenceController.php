@@ -233,6 +233,18 @@ final class ReferenceController extends Controller
         ]);
     }
 
+    /** Metadata SDI (read-only) dari konfigurasi (P3-1). */
+    public function metadata(): JsonResponse
+    {
+        /** @var array<string, mixed> $metadata */
+        $metadata = config('sdi', []);
+
+        return response()->json([
+            'status' => 'ok',
+            'data' => $metadata,
+        ]);
+    }
+
     /** Daftar komoditas aktif — satu sumber kebenaran (P1-5). */
     public function commodities(): JsonResponse
     {
