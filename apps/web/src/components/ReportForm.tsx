@@ -1036,7 +1036,11 @@ export function ReportForm({
               <fieldset>
                 <legend className={labelClass}>Jenis laporan</legend>
                 <div className="grid grid-cols-2 gap-2 sm:grid-cols-3">
-                  {(Object.keys(REPORT_TYPE_LABEL) as ReportType[]).map((type) => (
+                  {/* Jenis "Panen" tidak lagi bisa dipilih untuk laporan baru;
+                      laporan Panen lama tetap tampil & bisa diedit. */}
+                  {(Object.keys(REPORT_TYPE_LABEL) as ReportType[])
+                    .filter((type) => type !== 'harvest')
+                    .map((type) => (
                     <button
                       key={type}
                       type="button"
