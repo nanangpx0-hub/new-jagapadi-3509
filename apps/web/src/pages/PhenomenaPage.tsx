@@ -71,6 +71,19 @@ export function PhenomenaPage() {
         <p className="mt-0.5 text-xs text-tinta2">
           Rekapitulasi 6 domain fenomena, cakupan wilayah, dan generator narasi KSA / Ubinan / PDRB.
         </p>
+        {summary?.data_status ? (
+          <span
+            className={`mt-2 inline-flex rounded-full px-2.5 py-1 text-[11px] font-bold ${
+              summary.data_status === 'terverifikasi'
+                ? 'bg-chip-verifikasi-bg text-chip-verifikasi-fg'
+                : 'bg-chip-warn-bg/40 text-chip-warn-fg'
+            }`}
+          >
+            {summary.data_status === 'terverifikasi'
+              ? 'Status data: Terverifikasi'
+              : 'Status data: Termasuk belum terverifikasi'}
+          </span>
+        ) : null}
       </div>
 
       <Panel title="Filter Periode & Wilayah" bodyClassName="p-4">

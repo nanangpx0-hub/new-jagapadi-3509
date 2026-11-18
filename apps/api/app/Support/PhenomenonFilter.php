@@ -48,6 +48,8 @@ final class PhenomenonFilter
             'quarter' => ['sometimes', 'integer', 'between:1,4'],
             'district_id' => ['sometimes', 'integer'],
             'commodity' => ['sometimes', 'string', 'max:50'],
+            'include_unverified' => ['sometimes', 'boolean'],
+            // Parameter lama — DEPRECATED, tetap diterima untuk kompatibilitas (P0-3).
             'only_verified' => ['sometimes', 'boolean'],
             'include_submitted' => ['sometimes', 'boolean'],
         ])->validate();
@@ -58,9 +60,16 @@ final class PhenomenonFilter
             ]);
         }
 
-        $onlyVerified = isset($validated['only_verified'])
-            ? (bool) $validated['only_verified']
-            : (isset($validated['include_submitted']) ? ! (bool) $validated['include_submitted'] : false);
+        // Default KBP (P0-3): HANYA Diverifikasi. Parameter lama tetap jadi alias.
+        if (isset($validated['include_unverified'])) {
+            $onlyVerified = ! (bool) $validated['include_unverified'];
+        } elseif (isset($validated['include_submitted'])) {
+            $onlyVerified = ! (bool) $validated['include_submitted'];
+        } elseif (isset($validated['only_verified'])) {
+            $onlyVerified = (bool) $validated['only_verified'];
+        } else {
+            $onlyVerified = true;
+        }
 
         $user = $request->user();
         $ownerId = $user !== null && $user->hasRole('petugas') ? (int) $user->id : null;
@@ -83,6 +92,12 @@ final class PhenomenonFilter
     public function statuses(): array
     {
         return $this->onlyVerified ? ['Diverifikasi'] : ['Diverifikasi', 'Submitted'];
+    }
+
+    /** Label status data untuk ditampilkan pada respons & UI (P0-3). */
+    public function dataStatus(): string
+    {
+        return $this->onlyVerified ? 'terverifikasi' : 'termasuk_belum_terverifikasi';
     }
 
     /** @return list<int>|null Bulan pada subround/quarter aktif, atau null bila tidak ada. */

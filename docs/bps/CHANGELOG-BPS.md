@@ -64,3 +64,22 @@ kerangka dokumentasi dan pusat konfigurasi metodologi BPS (sesuai ATURAN WAJIB #
 **Catatan/Keterbatasan:** Laporan dengan `commodity = NULL` (draf lama tanpa konteks BPS) kini tidak ikut agregat default — ini konsekuensi disengaja dari penyamaan default dengan KSA.
 
 ---
+
+## [P0-3] Default hanya laporan "Diverifikasi" — 2026-11-18
+
+**Status:** DONE
+**Masalah yang diselesaikan:** Temuan 3.5 — sebelumnya `include_submitted` default `true`, sehingga laporan `Submitted` ikut masuk agregat, narasi, dan ekspor untuk bahan resmi BPS.
+**Perubahan:**
+- Backend: `PhenomenonFilter` — default `onlyVerified=true`; parameter baru `include_unverified=true`; alias lama `only_verified` / `include_submitted` tetap diterima (deprecated); method `dataStatus()`. `PhenomenonController::summary()` menyertakan `data_status`.
+- Database: tidak ada.
+- Frontend: `PhenomenaPage.tsx` badge "Status data: Terverifikasi" / "Termasuk belum terverifikasi"; `lib/api.ts` — `data_status`, `include_unverified`, alias deprecated.
+- Konfigurasi: tidak ada.
+**API:** `GET /api/phenomena/summary` & `GET /api/phenomena/export` — parameter baru `include_unverified=1`; respons summary field baru `data.data_status`. Contoh:
+  ```json
+  {"data":{"data_status":"terverifikasi", "...": "..."}}
+  ```
+**Test:** `tests/Feature/PhenomenonFilterTest.php::test_default_hanya_laporan_diverifikasi` — **lulus**. Total backend **73 lulus, 0 gagal (388 assertions)**; frontend **3/3 lulus**; semua lint/analyse/typecheck/build lulus.
+**Cara verifikasi manual:** buat 1 laporan `Diverifikasi` dan 1 `Submitted` (padi, tahun berjalan), buka rekap — hanya 1 yang terhitung dan badge "Terverifikasi"; tambahkan `?include_unverified=1` → 2 terhitung dan badge berubah.
+**Catatan/Keterbatasan:** Parameter `only_verified` dan `include_submitted` tetap didukung tetapi **deprecated**; akan dihapus setelah semua klien internal bermigrasi.
+
+---

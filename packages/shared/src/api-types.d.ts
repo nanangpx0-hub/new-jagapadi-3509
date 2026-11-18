@@ -1801,6 +1801,8 @@ export interface operations {
                         status: "ok";
                         data: {
                             period_label: string;
+                            /** @enum {string} */
+                            data_status: "terverifikasi" | "termasuk_belum_terverifikasi";
                             coverage: {
                                 total_districts: number;
                                 reporting_districts: number;

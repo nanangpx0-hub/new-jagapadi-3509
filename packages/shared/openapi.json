@@ -2050,6 +2050,13 @@
                                                 "period_label": {
                                                     "type": "string"
                                                 },
+                                                "data_status": {
+                                                    "type": "string",
+                                                    "enum": [
+                                                        "terverifikasi",
+                                                        "termasuk_belum_terverifikasi"
+                                                    ]
+                                                },
                                                 "coverage": {
                                                     "type": "object",
                                                     "properties": {
@@ -2294,6 +2301,7 @@
                                             },
                                             "required": [
                                                 "period_label",
+                                                "data_status",
                                                 "coverage",
                                                 "matrix",
                                                 "regency",

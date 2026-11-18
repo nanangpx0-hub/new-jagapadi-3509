@@ -74,6 +74,38 @@ final class PhenomenonFilterTest extends TestCase
             ->assertUnprocessable();
     }
 
+    public function test_default_hanya_laporan_diverifikasi(): void
+    {
+        $admin = User::where('email', 'admin@jagapadi.test')->firstOrFail();
+        $district = District::orderBy('code')->firstOrFail();
+        $year = (int) now()->year;
+
+        $this->buatLaporan($admin, $district, 'padi', $year);
+
+        Report::create([
+            'report_type' => 'harvest',
+            'user_id' => $admin->id,
+            'status' => 'Submitted',
+            'report_date' => sprintf('%04d-06-16', $year),
+            'district_id' => $district->id,
+            'commodity' => 'padi',
+        ]);
+
+        $default = $this->actingAs($admin)->getJson('/api/phenomena/summary')->assertOk()->json('data');
+        $this->assertSame(1, $default['regency']['total_reports']);
+        $this->assertSame('terverifikasi', $default['data_status']);
+
+        $semua = $this->actingAs($admin)->getJson('/api/phenomena/summary?include_unverified=1')->assertOk()->json('data');
+        $this->assertSame(2, $semua['regency']['total_reports']);
+        $this->assertSame('termasuk_belum_terverifikasi', $semua['data_status']);
+
+        // Alias lama tetap diterima (deprecated).
+        $alias = $this->actingAs($admin)->getJson('/api/phenomena/summary?include_submitted=1')->assertOk()->json('data');
+        $this->assertSame(2, $alias['regency']['total_reports']);
+        $aliasLama = $this->actingAs($admin)->getJson('/api/phenomena/summary?only_verified=1')->assertOk()->json('data');
+        $this->assertSame(1, $aliasLama['regency']['total_reports']);
+    }
+
     public function test_validasi_month_dan_year_wajar(): void
     {
         $admin = User::where('email', 'admin@jagapadi.test')->firstOrFail();

@@ -109,6 +109,7 @@ final class PhenomenonController extends Controller
             'status' => 'ok',
             'data' => [
                 'period_label' => $periodLabel,
+                'data_status' => $filter->dataStatus(),
                 'coverage' => [
                     'total_districts' => $districts->count(),
                     'reporting_districts' => count($reporting),

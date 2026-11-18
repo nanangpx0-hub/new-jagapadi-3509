@@ -779,6 +779,7 @@ export interface PhenomenonMatrixRow {
 
 export interface PhenomenonSummary {
   period_label: string;
+  data_status: 'terverifikasi' | 'termasuk_belum_terverifikasi';
   coverage: {
     total_districts: number;
     reporting_districts: number;
@@ -813,7 +814,11 @@ export interface PhenomenaParams {
   quarter?: number;
   district_id?: number;
   commodity?: string;
+  include_unverified?: boolean;
+  /** @deprecated gunakan include_unverified */
   only_verified?: boolean;
+  /** @deprecated gunakan include_unverified */
+  include_submitted?: boolean;
 }
 
 function phenomenaQuery(params: PhenomenaParams): URLSearchParams {
@@ -824,7 +829,9 @@ function phenomenaQuery(params: PhenomenaParams): URLSearchParams {
   if (params.quarter) query.set('quarter', String(params.quarter));
   if (params.district_id) query.set('district_id', String(params.district_id));
   if (params.commodity) query.set('commodity', params.commodity);
+  if (params.include_unverified) query.set('include_unverified', '1');
   if (params.only_verified) query.set('only_verified', '1');
+  if (params.include_submitted) query.set('include_submitted', '1');
   return query;
 }
 
