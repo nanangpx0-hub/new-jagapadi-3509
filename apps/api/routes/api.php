@@ -88,8 +88,13 @@ Route::middleware('auth:sanctum')->group(function () {
 
     // Rekapitulasi & narasi fenomena BPS (KSA / Ubinan / PDRB)
     Route::prefix('phenomena')->group(function () {
-        Route::get('/summary', [PhenomenonController::class, 'summary'])->name('phenomena.summary');
-        Route::get('/export', [PhenomenonController::class, 'export'])->name('phenomena.export');
+        Route::get('/summary', [PhenomenonController::class, 'summary'])
+            ->middleware('permission:dashboard.view')->name('phenomena.summary');
+        Route::get('/export', [PhenomenonController::class, 'export'])
+            ->middleware('permission:exports.generate')->name('phenomena.export');
+        // Ekspor data mikro (mengandung nomor laporan & identitas lapangan).
+        Route::get('/export-microdata', [PhenomenonController::class, 'export'])
+            ->middleware('permission:exports.microdata')->name('phenomena.export.microdata');
     });
 
     // Usulan OPT dari lapangan

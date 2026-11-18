@@ -2360,6 +2360,41 @@
                 }
             }
         },
+        "/phenomena/export-microdata": {
+            "get": {
+                "operationId": "phenomena.export.microdata",
+                "tags": [
+                    "Phenomenon"
+                ],
+                "responses": {
+                    "200": {
+                        "description": "",
+                        "content": {
+                            "text/csv; charset=UTF-8": {
+                                "schema": {
+                                    "type": "string",
+                                    "format": "binary"
+                                }
+                            }
+                        },
+                        "headers": {
+                            "Transfer-Encoding": {
+                                "required": true,
+                                "schema": {
+                                    "type": "string",
+                                    "enum": [
+                                        "chunked"
+                                    ]
+                                }
+                            }
+                        }
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/AuthenticationException"
+                    }
+                }
+            }
+        },
         "/v1/reference/ksa": {
             "get": {
                 "operationId": "reference.ksa.index",

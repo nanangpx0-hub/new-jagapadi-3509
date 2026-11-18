@@ -99,3 +99,19 @@ kerangka dokumentasi dan pusat konfigurasi metodologi BPS (sesuai ATURAN WAJIB #
 **Catatan/Keterbatasan:** Volume dinormalisasi ke ton/kg dari `volume_unit` (`ton`, `kuintal`, `kg`); P1-1 akan menambahkan output ku/ha GKG dan P1-4 deduplikasi luas.
 
 ---
+
+## [P0-5] Hak akses ekspor & ringkasan — 2026-11-18
+
+**Status:** DONE
+**Masalah yang diselesaikan:** Temuan 3.11 — route `phenomena/summary|export` tidak memakai middleware permission; viewer berpotensi menerima data mikro/identitas.
+**Perubahan:**
+- Backend: `routes/api.php` — `summary` → `permission:dashboard.view`, `export` → `permission:exports.generate`, endpoint baru `export-microdata` → `permission:exports.microdata`. `PhenomenonController::export()` kini menghasilkan **CSV agregat** (tanpa `Nomor Laporan`, `Segmen KSA`, `Ringkasan Detail`) untuk pengguna tanpa `exports.microdata`; petugas tetap mendapat data mikro miliknya (kompatibilitas). `RolePermissionSeeder` — permission baru `exports.microdata` untuk superadmin/admin/operator/statistisi.
+- Database: tidak ada perubahan skema (seeder permission dijalankan ulang).
+- Frontend: tidak ada.
+- Konfigurasi: tidak ada.
+**API:** `GET /api/phenomena/summary` (dashboard.view), `GET /api/phenomena/export` (exports.generate), `GET /api/phenomena/export-microdata` (exports.microdata, baru).
+**Test:** `tests/Feature/PhenomenonAccessTest.php` (4 test: akses ringkasan 6 peran, ekspor mikrodata 4 peran diizinkan & 2 ditolak, viewer agregat tanpa identitas, admin mikrodata lengkap) — **4 lulus, 0 gagal**. Total backend **78 lulus, 0 gagal (415 assertions)**; frontend **3/3 lulus**; semua verifikasi lulus.
+**Cara verifikasi manual:** login sebagai viewer → unduh CSV ekspor, pastikan tidak ada kolom "Nomor Laporan"; coba `GET /api/phenomena/export-microdata` → 403.
+**Catatan/Keterbatasan:** Petugas tetap mendapat data mikro **miliknya sendiri** sesuai PRD §3.2; hal ini disengaja untuk tidak menghapus fitur yang ada.
+
+---

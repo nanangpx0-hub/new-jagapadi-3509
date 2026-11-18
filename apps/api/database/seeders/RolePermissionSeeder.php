@@ -38,6 +38,7 @@ class RolePermissionSeeder extends Seeder
             'reference-data.view',
             'reference-data.manage',
             'exports.generate',
+            'exports.microdata',
         ];
 
         foreach ($permissions as $permissionName) {
@@ -68,6 +69,7 @@ class RolePermissionSeeder extends Seeder
                 'reference-data.view',
                 'reference-data.manage',
                 'exports.generate',
+                'exports.microdata',
             ],
             'statistisi' => [
                 'regions.view',
@@ -78,6 +80,7 @@ class RolePermissionSeeder extends Seeder
                 'reference-data.view',
                 'reference-data.manage',
                 'exports.generate',
+                'exports.microdata',
             ],
             'petugas' => [
                 'regions.view',
