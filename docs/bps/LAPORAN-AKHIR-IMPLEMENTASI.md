@@ -3,7 +3,7 @@
 **Proyek:** `new-jagapadi-3509` (JAGAPADI v3)
 **Sumber rekomendasi:** `docs/ANALISIS-BPS-3509-2026-11-18.md`
 **Tanggal:** 2026-11-18
-**Status akhir:** **20/20 tugas DONE, 0 BLOCKED**
+**Status akhir:** **20/20 tugas DONE + 9/9 perbaikan pasca-review DONE, 0 BLOCKED**
 
 > Panduan terpadu (arsitektur, konfigurasi, skema, API, alur kerja, operator):
 > `docs/bps/DOKUMENTASI-IMPLEMENTASI.md`.
@@ -38,6 +38,23 @@
 | P3-4 | Manajemen mitra | DONE | `mitra_code`, `mitraWorkload()` | `89d56ea` |
 | P3-5 | Integrasi WebAPI BPS | DONE | `BpsWebApiClient`, `FetchBpsReleases` | `f2e479a` |
 
+### Perbaikan Pasca-Review (`REVIEW-IMPLEMENTASI-2026-11-18.md`)
+
+| ID | Temuan | Status | Commit |
+|---|---|---|---|
+| FIX-1 | 3.1 — route `sls-geo` & working tree | DONE | `f3f0c3b` |
+| FIX-2 | 3.2 — filter `commodity` laporan non-panen | DONE | `ccc110d` |
+| FIX-3 | 3.3 — produktivitas Ubinan & kewajaran GKG | DONE | `d5b00fc` |
+| FIX-4 | 3.4 — supresi privasi `<N` | DONE | `daec20d` |
+| FIX-5 | 3.5 — dedup & catatan LBS pada cross-check | DONE | `ffe6e0c` |
+| FIX-6 | 3.6 — prefiks segmen 7 digit | DONE | `77664c0` |
+| FIX-7 | 3.7 — narasi komparatif di matriks/CSV/XLSX | DONE | `40371cd` |
+| FIX-8 | 3.8 — dedup & filter petugas di PDRB | DONE | `63873b2` |
+| FIX-9 | 3.9 — query N+1 | DONE | `f7ecd73` |
+
+**Konfirmasi:** seluruh **9 temuan** di `docs/bps/REVIEW-IMPLEMENTASI-2026-11-18.md` dinyatakan
+**ditutup** (DONE), dengan test otomatis dan dokumentasi di `CHANGELOG-BPS.md`.
+
 ---
 
 ## 2. Pemetaan Temuan Analisis → Tugas
@@ -66,7 +83,7 @@
 |---|---|
 | `cd apps/api && composer lint` | **lulus** (Pint) |
 | `cd apps/api && composer analyse` | **0 error** (57 file, PHPStan) |
-| `cd apps/api && composer test` | **134 lulus, 0 gagal (647 assertions)** |
+| `cd apps/api && composer test` | **146 lulus, 0 gagal (721 assertions)** |
 | `npm run sync-types` | **lulus** (OpenAPI → TypeScript) |
 | `npm run typecheck` | **0 error** |
 | `npm run lint` | **0 error/warning** |

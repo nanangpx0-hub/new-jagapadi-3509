@@ -38,3 +38,19 @@
 | P1 | 6 | 6 | 0 | 0 |
 | P2 | 5 | 5 | 0 | 0 |
 | P3 | 5 | 5 | 0 | 0 |
+
+## Perbaikan Pasca-Review (`REVIEW-IMPLEMENTASI-2026-11-18.md`)
+
+| ID | Perbaikan | Status | Commit |
+|---|---|---|---|
+| FIX-1 | Tuntaskan endpoint `sls-geo` & working tree | DONE | `f3f0c3b` |
+| FIX-2 | Filter `commodity` — laporan non-panen tidak hilang | DONE | `ccc110d` |
+| FIX-3 | Integrasi Ubinan ke agregat & cek kewajaran GKG | DONE | `d5b00fc` |
+| FIX-4 | Supresi privasi `<N` & narasi tersupresi | DONE | `daec20d` |
+| FIX-5 | `AreaDeduplicator` di cross-check + ringkas LBS | DONE | `ffe6e0c` |
+| FIX-6 | Prefiks segmen KSA 7 digit | DONE | `77664c0` |
+| FIX-7 | Narasi komparatif di matriks/CSV/XLSX | DONE | `40371cd` |
+| FIX-8 | Dedup & filter petugas di PDRB | DONE | `63873b2` |
+| FIX-9 | Eliminasi query N+1 | DONE | `f7ecd73` |
+
+**Ringkasan:** 9/9 perbaikan DONE, 0 BLOCKED. Verifikasi akhir: backend 146 test / 721 assertion, frontend 3/3 test.

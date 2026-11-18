@@ -12,15 +12,15 @@ manual, Catatan/Keterbatasan.
 
 | ID | Judul | Status | Commit |
 |---|---|---|---|
-| FIX-1 | Tuntaskan endpoint `sls-geo` & bersihkan working tree | DONE | (entri berikut) |
-| FIX-2 | Filter `commodity` untuk laporan non-panen | DONE | (entri berikut) |
-| FIX-3 | Integrasi Ubinan ke agregat & cek kewajaran GKG | DONE | (entri berikut) |
-| FIX-4 | Supresi privasi `<N` & sembunyikan narasi sel tersupresi | DONE | (entri berikut) |
-| FIX-5 | `AreaDeduplicator` di `KsaCrossCheckService` + ringkas LBS | DONE | (entri berikut) |
-| FIX-6 | Prefiks segmen KSA 7 digit | DONE | (entri berikut) |
-| FIX-7 | Narasi komparatif di matriks/CSV/XLSX | DONE | (entri berikut) |
-| FIX-8 | Dedup & filter petugas di PDRB | DONE | (entri berikut) |
-| FIX-9 | Eliminasi query N+1 | DONE | (entri berikut) |
+| FIX-1 | Tuntaskan endpoint `sls-geo` & bersihkan working tree | DONE | `f3f0c3b` |
+| FIX-2 | Filter `commodity` untuk laporan non-panen | DONE | `ccc110d` |
+| FIX-3 | Integrasi Ubinan ke agregat & cek kewajaran GKG | DONE | `d5b00fc` |
+| FIX-4 | Supresi privasi `<N` & sembunyikan narasi sel tersupresi | DONE | `daec20d` |
+| FIX-5 | `AreaDeduplicator` di `KsaCrossCheckService` + ringkas LBS | DONE | `ffe6e0c` |
+| FIX-6 | Prefiks segmen KSA 7 digit | DONE | `77664c0` |
+| FIX-7 | Narasi komparatif di matriks/CSV/XLSX | DONE | `40371cd` |
+| FIX-8 | Dedup & filter petugas di PDRB | DONE | `63873b2` |
+| FIX-9 | Eliminasi query N+1 | DONE | `f7ecd73` |
 
 ---
 
