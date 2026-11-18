@@ -389,6 +389,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/phenomena/export-xlsx": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Ekspor XLSX multi-sheet (P2-3) */
+        get: operations["phenomena.export.xlsx"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/phenomena/export-microdata": {
         parameters: {
             query?: never;
@@ -674,6 +691,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/districts/{district}/sls-geo": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Batas poligon SLS (GeoJSON FeatureCollection) di bawah satu kecamatan.
+         *     Mendukung ?simplify=<derajat> untuk generalisasi geometri (default 0,0001°)
+         */
+        get: operations["districts.sls-geo"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/villages/{village}/sls": {
         parameters: {
             query?: never;
@@ -686,6 +723,26 @@ export interface paths {
          *     Mendukung ?search=<nama/kode> dan ?per_page= (default 500, maks 1000)
          */
         get: operations["villages.sls"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/villages/{village}/sls-geo": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Batas poligon SLS (GeoJSON FeatureCollection) di bawah satu desa/kelurahan.
+         *     Mendukung ?simplify=<derajat> untuk generalisasi geometri (default 0,0001°)
+         */
+        get: operations["villages.sls-geo"];
         put?: never;
         post?: never;
         delete?: never;
@@ -980,6 +1037,8 @@ export interface components {
             updated_at: string | null;
             latitude: number | null;
             longitude: number | null;
+            geom: string | null;
+            centroid: string | null;
         };
         /** Village */
         Village: {
@@ -2043,6 +2102,8 @@ export interface operations {
                                 ksa_harvest_ha: number;
                                 ksa_puso_ha: number;
                                 ksa_production_ton: number;
+                                raw_sum_ha: number;
+                                dedup_ha: number;
                             };
                             ksa_anomalies: unknown[];
                             ksa_crosscheck: unknown[][];
@@ -2066,7 +2127,9 @@ export interface operations {
     };
     "phenomena.export": {
         parameters: {
-            query?: never;
+            query?: {
+                with_metadata?: boolean;
+            };
             header?: never;
             path?: never;
             cookie?: never;
@@ -2080,6 +2143,27 @@ export interface operations {
                 };
                 content: {
                     "text/csv; charset=UTF-8": string;
+                };
+            };
+            401: components["responses"]["AuthenticationException"];
+        };
+    };
+    "phenomena.export.xlsx": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    "Transfer-Encoding": "chunked";
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet": string;
                 };
             };
             401: components["responses"]["AuthenticationException"];
@@ -3040,6 +3124,64 @@ export interface operations {
             404: components["responses"]["ModelNotFoundException"];
         };
     };
+    "districts.sls-geo": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description The district ID */
+                district: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @constant */
+                        type: "FeatureCollection";
+                        features: {
+                            /** @constant */
+                            type: "Feature";
+                            properties: {
+                                idsls: string;
+                                code: string;
+                                name: string;
+                                kk: number | null;
+                                muatan: number | null;
+                                luas: number | null;
+                                village_id: number;
+                                district_id: number;
+                                village_name: string;
+                                district_name: string;
+                            };
+                            geometry: unknown;
+                        }[];
+                        meta: {
+                            count: number;
+                            simplify: number;
+                        };
+                    } | {
+                        /** @constant */
+                        type: "FeatureCollection";
+                        features: string[];
+                        meta: {
+                            /** @constant */
+                            count: 0;
+                            simplify: number;
+                            /** @constant */
+                            note: "Geometri batas SLS hanya tersedia pada PostgreSQL/PostGIS.";
+                        };
+                    };
+                };
+            };
+            404: components["responses"]["ModelNotFoundException"];
+        };
+    };
     "villages.sls": {
         parameters: {
             query?: never;
@@ -3066,6 +3208,64 @@ export interface operations {
                             total_kk: number;
                             total_muatan: number;
                             total_luas_ha: number;
+                        };
+                    };
+                };
+            };
+            404: components["responses"]["ModelNotFoundException"];
+        };
+    };
+    "villages.sls-geo": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description The village ID */
+                village: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @constant */
+                        type: "FeatureCollection";
+                        features: {
+                            /** @constant */
+                            type: "Feature";
+                            properties: {
+                                idsls: string;
+                                code: string;
+                                name: string;
+                                kk: number | null;
+                                muatan: number | null;
+                                luas: number | null;
+                                village_id: number;
+                                district_id: number;
+                                village_name: string;
+                                district_name: string;
+                            };
+                            geometry: unknown;
+                        }[];
+                        meta: {
+                            count: number;
+                            simplify: number;
+                        };
+                    } | {
+                        /** @constant */
+                        type: "FeatureCollection";
+                        features: string[];
+                        meta: {
+                            /** @constant */
+                            count: 0;
+                            simplify: number;
+                            /** @constant */
+                            note: "Geometri batas SLS hanya tersedia pada PostgreSQL/PostGIS.";
                         };
                     };
                 };

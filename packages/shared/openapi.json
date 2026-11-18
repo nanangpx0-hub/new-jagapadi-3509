@@ -2505,6 +2505,12 @@
                                                         },
                                                         "ksa_production_ton": {
                                                             "type": "number"
+                                                        },
+                                                        "raw_sum_ha": {
+                                                            "type": "number"
+                                                        },
+                                                        "dedup_ha": {
+                                                            "type": "number"
                                                         }
                                                     },
                                                     "required": [
@@ -2528,7 +2534,9 @@
                                                         "above_etl_count",
                                                         "ksa_harvest_ha",
                                                         "ksa_puso_ha",
-                                                        "ksa_production_ton"
+                                                        "ksa_production_ton",
+                                                        "raw_sum_ha",
+                                                        "dedup_ha"
                                                     ]
                                                 },
                                                 "ksa_anomalies": {
@@ -2616,11 +2624,57 @@
                 "tags": [
                     "Phenomenon"
                 ],
+                "parameters": [
+                    {
+                        "name": "with_metadata",
+                        "in": "query",
+                        "schema": {
+                            "type": "boolean",
+                            "default": true
+                        }
+                    }
+                ],
                 "responses": {
                     "200": {
                         "description": "",
                         "content": {
                             "text/csv; charset=UTF-8": {
+                                "schema": {
+                                    "type": "string",
+                                    "format": "binary"
+                                }
+                            }
+                        },
+                        "headers": {
+                            "Transfer-Encoding": {
+                                "required": true,
+                                "schema": {
+                                    "type": "string",
+                                    "enum": [
+                                        "chunked"
+                                    ]
+                                }
+                            }
+                        }
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/AuthenticationException"
+                    }
+                }
+            }
+        },
+        "/phenomena/export-xlsx": {
+            "get": {
+                "operationId": "phenomena.export.xlsx",
+                "summary": "Ekspor XLSX multi-sheet (P2-3)",
+                "tags": [
+                    "Phenomenon"
+                ],
+                "responses": {
+                    "200": {
+                        "description": "",
+                        "content": {
+                            "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet": {
                                 "schema": {
                                     "type": "string",
                                     "format": "binary"
@@ -5289,6 +5343,188 @@
                 }
             }
         },
+        "/districts/{district}/sls-geo": {
+            "get": {
+                "operationId": "districts.sls-geo",
+                "summary": "Batas poligon SLS (GeoJSON FeatureCollection) di bawah satu kecamatan.\nMendukung ?simplify=<derajat> untuk generalisasi geometri (default 0,0001\u00b0)",
+                "tags": [
+                    "Sls"
+                ],
+                "parameters": [
+                    {
+                        "name": "district",
+                        "in": "path",
+                        "required": true,
+                        "description": "The district ID",
+                        "schema": {
+                            "type": "integer"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "anyOf": [
+                                        {
+                                            "type": "object",
+                                            "properties": {
+                                                "type": {
+                                                    "type": "string",
+                                                    "const": "FeatureCollection"
+                                                },
+                                                "features": {
+                                                    "type": "array",
+                                                    "items": {
+                                                        "type": "object",
+                                                        "properties": {
+                                                            "type": {
+                                                                "type": "string",
+                                                                "const": "Feature"
+                                                            },
+                                                            "properties": {
+                                                                "type": "object",
+                                                                "properties": {
+                                                                    "idsls": {
+                                                                        "type": "string"
+                                                                    },
+                                                                    "code": {
+                                                                        "type": "string"
+                                                                    },
+                                                                    "name": {
+                                                                        "type": "string"
+                                                                    },
+                                                                    "kk": {
+                                                                        "type": [
+                                                                            "integer",
+                                                                            "null"
+                                                                        ]
+                                                                    },
+                                                                    "muatan": {
+                                                                        "type": [
+                                                                            "integer",
+                                                                            "null"
+                                                                        ]
+                                                                    },
+                                                                    "luas": {
+                                                                        "type": [
+                                                                            "number",
+                                                                            "null"
+                                                                        ]
+                                                                    },
+                                                                    "village_id": {
+                                                                        "type": "integer"
+                                                                    },
+                                                                    "district_id": {
+                                                                        "type": "integer"
+                                                                    },
+                                                                    "village_name": {
+                                                                        "type": "string"
+                                                                    },
+                                                                    "district_name": {
+                                                                        "type": "string"
+                                                                    }
+                                                                },
+                                                                "required": [
+                                                                    "idsls",
+                                                                    "code",
+                                                                    "name",
+                                                                    "kk",
+                                                                    "muatan",
+                                                                    "luas",
+                                                                    "village_id",
+                                                                    "district_id",
+                                                                    "village_name",
+                                                                    "district_name"
+                                                                ]
+                                                            },
+                                                            "geometry": {}
+                                                        },
+                                                        "required": [
+                                                            "type",
+                                                            "properties",
+                                                            "geometry"
+                                                        ]
+                                                    }
+                                                },
+                                                "meta": {
+                                                    "type": "object",
+                                                    "properties": {
+                                                        "count": {
+                                                            "type": "integer"
+                                                        },
+                                                        "simplify": {
+                                                            "type": "number"
+                                                        }
+                                                    },
+                                                    "required": [
+                                                        "count",
+                                                        "simplify"
+                                                    ]
+                                                }
+                                            },
+                                            "required": [
+                                                "type",
+                                                "features",
+                                                "meta"
+                                            ]
+                                        },
+                                        {
+                                            "type": "object",
+                                            "properties": {
+                                                "type": {
+                                                    "type": "string",
+                                                    "const": "FeatureCollection"
+                                                },
+                                                "features": {
+                                                    "type": "array",
+                                                    "items": {
+                                                        "type": "string"
+                                                    },
+                                                    "minItems": 0,
+                                                    "maxItems": 0
+                                                },
+                                                "meta": {
+                                                    "type": "object",
+                                                    "properties": {
+                                                        "count": {
+                                                            "type": "integer",
+                                                            "const": 0
+                                                        },
+                                                        "simplify": {
+                                                            "type": "number"
+                                                        },
+                                                        "note": {
+                                                            "type": "string",
+                                                            "const": "Geometri batas SLS hanya tersedia pada PostgreSQL/PostGIS."
+                                                        }
+                                                    },
+                                                    "required": [
+                                                        "count",
+                                                        "simplify",
+                                                        "note"
+                                                    ]
+                                                }
+                                            },
+                                            "required": [
+                                                "type",
+                                                "features",
+                                                "meta"
+                                            ]
+                                        }
+                                    ]
+                                }
+                            }
+                        }
+                    },
+                    "404": {
+                        "$ref": "#/components/responses/ModelNotFoundException"
+                    }
+                }
+            }
+        },
         "/villages/{village}/sls": {
             "get": {
                 "operationId": "villages.sls",
@@ -5353,6 +5589,188 @@
                                         "status",
                                         "data",
                                         "summary"
+                                    ]
+                                }
+                            }
+                        }
+                    },
+                    "404": {
+                        "$ref": "#/components/responses/ModelNotFoundException"
+                    }
+                }
+            }
+        },
+        "/villages/{village}/sls-geo": {
+            "get": {
+                "operationId": "villages.sls-geo",
+                "summary": "Batas poligon SLS (GeoJSON FeatureCollection) di bawah satu desa/kelurahan.\nMendukung ?simplify=<derajat> untuk generalisasi geometri (default 0,0001\u00b0)",
+                "tags": [
+                    "Sls"
+                ],
+                "parameters": [
+                    {
+                        "name": "village",
+                        "in": "path",
+                        "required": true,
+                        "description": "The village ID",
+                        "schema": {
+                            "type": "integer"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "anyOf": [
+                                        {
+                                            "type": "object",
+                                            "properties": {
+                                                "type": {
+                                                    "type": "string",
+                                                    "const": "FeatureCollection"
+                                                },
+                                                "features": {
+                                                    "type": "array",
+                                                    "items": {
+                                                        "type": "object",
+                                                        "properties": {
+                                                            "type": {
+                                                                "type": "string",
+                                                                "const": "Feature"
+                                                            },
+                                                            "properties": {
+                                                                "type": "object",
+                                                                "properties": {
+                                                                    "idsls": {
+                                                                        "type": "string"
+                                                                    },
+                                                                    "code": {
+                                                                        "type": "string"
+                                                                    },
+                                                                    "name": {
+                                                                        "type": "string"
+                                                                    },
+                                                                    "kk": {
+                                                                        "type": [
+                                                                            "integer",
+                                                                            "null"
+                                                                        ]
+                                                                    },
+                                                                    "muatan": {
+                                                                        "type": [
+                                                                            "integer",
+                                                                            "null"
+                                                                        ]
+                                                                    },
+                                                                    "luas": {
+                                                                        "type": [
+                                                                            "number",
+                                                                            "null"
+                                                                        ]
+                                                                    },
+                                                                    "village_id": {
+                                                                        "type": "integer"
+                                                                    },
+                                                                    "district_id": {
+                                                                        "type": "integer"
+                                                                    },
+                                                                    "village_name": {
+                                                                        "type": "string"
+                                                                    },
+                                                                    "district_name": {
+                                                                        "type": "string"
+                                                                    }
+                                                                },
+                                                                "required": [
+                                                                    "idsls",
+                                                                    "code",
+                                                                    "name",
+                                                                    "kk",
+                                                                    "muatan",
+                                                                    "luas",
+                                                                    "village_id",
+                                                                    "district_id",
+                                                                    "village_name",
+                                                                    "district_name"
+                                                                ]
+                                                            },
+                                                            "geometry": {}
+                                                        },
+                                                        "required": [
+                                                            "type",
+                                                            "properties",
+                                                            "geometry"
+                                                        ]
+                                                    }
+                                                },
+                                                "meta": {
+                                                    "type": "object",
+                                                    "properties": {
+                                                        "count": {
+                                                            "type": "integer"
+                                                        },
+                                                        "simplify": {
+                                                            "type": "number"
+                                                        }
+                                                    },
+                                                    "required": [
+                                                        "count",
+                                                        "simplify"
+                                                    ]
+                                                }
+                                            },
+                                            "required": [
+                                                "type",
+                                                "features",
+                                                "meta"
+                                            ]
+                                        },
+                                        {
+                                            "type": "object",
+                                            "properties": {
+                                                "type": {
+                                                    "type": "string",
+                                                    "const": "FeatureCollection"
+                                                },
+                                                "features": {
+                                                    "type": "array",
+                                                    "items": {
+                                                        "type": "string"
+                                                    },
+                                                    "minItems": 0,
+                                                    "maxItems": 0
+                                                },
+                                                "meta": {
+                                                    "type": "object",
+                                                    "properties": {
+                                                        "count": {
+                                                            "type": "integer",
+                                                            "const": 0
+                                                        },
+                                                        "simplify": {
+                                                            "type": "number"
+                                                        },
+                                                        "note": {
+                                                            "type": "string",
+                                                            "const": "Geometri batas SLS hanya tersedia pada PostgreSQL/PostGIS."
+                                                        }
+                                                    },
+                                                    "required": [
+                                                        "count",
+                                                        "simplify",
+                                                        "note"
+                                                    ]
+                                                }
+                                            },
+                                            "required": [
+                                                "type",
+                                                "features",
+                                                "meta"
+                                            ]
+                                        }
                                     ]
                                 }
                             }
@@ -6977,6 +7395,18 @@
                             "number",
                             "null"
                         ]
+                    },
+                    "geom": {
+                        "type": [
+                            "string",
+                            "null"
+                        ]
+                    },
+                    "centroid": {
+                        "type": [
+                            "string",
+                            "null"
+                        ]
                     }
                 },
                 "required": [
@@ -6992,7 +7422,9 @@
                     "created_at",
                     "updated_at",
                     "latitude",
-                    "longitude"
+                    "longitude",
+                    "geom",
+                    "centroid"
                 ],
                 "title": "Sls"
             },

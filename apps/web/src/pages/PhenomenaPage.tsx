@@ -4,6 +4,7 @@ import { useQuery } from '@tanstack/react-query';
 import { Panel } from '../components/Panel';
 import {
   downloadPhenomenaCsvUrl,
+  downloadPhenomenaXlsxUrl,
   getPdrbPhenomena,
   getPhenomenaSummary,
   listDistricts,
@@ -63,6 +64,7 @@ export function PhenomenaPage() {
   const summary = summaryQuery.data;
   const narratives = summary?.narratives ?? [];
   const csvUrl = downloadPhenomenaCsvUrl(params);
+  const xlsxUrl = downloadPhenomenaXlsxUrl(params);
 
   const copyAll = async () => {
     try {
@@ -298,9 +300,15 @@ export function PhenomenaPage() {
                 </button>
                 <a
                   href={csvUrl}
+                  className="inline-flex min-h-10 items-center gap-1.5 rounded-md border border-garis bg-panel2 px-3 py-2 text-xs font-bold text-tinta transition-colors hover:border-cta hover:text-cta"
+                >
+                  <Download size={15} aria-hidden="true" /> Unduh CSV
+                </a>
+                <a
+                  href={xlsxUrl}
                   className="inline-flex min-h-10 items-center gap-1.5 rounded-md bg-cta px-3 py-2 text-xs font-bold text-ctafg transition-colors hover:bg-sawah800"
                 >
-                  <Download size={15} aria-hidden="true" /> Unduh CSV/Excel Rekonsiliasi
+                  <Download size={15} aria-hidden="true" /> Unduh XLSX Multi-Sheet
                 </a>
               </div>
             }

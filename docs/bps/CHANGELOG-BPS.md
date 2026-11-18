@@ -259,3 +259,19 @@ kerangka dokumentasi dan pusat konfigurasi metodologi BPS (sesuai ATURAN WAJIB #
 **Catatan/Keterbatasan:** Perbandingan hanya untuk `total_reports`; perbandingan luas/productivity dapat ditambahkan kemudian bila diperlukan. Narasi tetap deterministik — tidak ada pemanggilan LLM/API eksternal.
 
 ---
+
+## [P2-3] Ekspor XLSX multi-sheet — 2026-11-18
+
+**Status:** DONE
+**Masalah yang diselesaikan:** Temuan 3.10 — ekspor CSV tidak memuat KSA, narasi diulang per baris, kolom "Luas Ha" bermakna berbeda, dan tidak ada baris metadata/disclaimer/versi.
+**Perubahan:**
+- Backend: dependency baru `phpoffice/phpspreadsheet ^1.29` (`composer.json`/`composer.lock`); `app/Services/PhenomenonXlsxExportService.php` (baru) — 6 sheet: **Metadata, Matriks Kecamatan, Data Mikro (anonim), Narasi, Anomali KSA, Fenomena PDRB**; `PhenomenonController::exportXlsx()`; ekspor CSV kini punya 3 kolom luas per jenis, `?with_metadata=0`, dan narasi tetap di kolom terakhir (kompatibel).
+- Database: tidak ada.
+- Frontend: `PhenomenaPage.tsx` tombol "Unduh XLSX Multi-Sheet" dan "Unduh CSV"; `lib/api.ts` — `downloadPhenomenaXlsxUrl`.
+- Konfigurasi: tidak ada kunci baru.
+**API:** `GET /api/phenomena/export-xlsx?year=&quarter=` (permission `exports.generate`); `GET /api/phenomena/export?...&with_metadata=0` (opsi baru). Data mikro XLSX mengganti identitas petugas dengan `MITRA-<10 heks sha256 user_id>`; viewer mendapat baris "Data mikro tidak tersedia untuk peran pengguna ini.".
+**Test:** `tests/Feature/PhenomenonXlsxExportTest.php` (3 test: 6 sheet & header metadata, anonimisasi viewer vs admin, opsi with_metadata & kolom luas per jenis) — **3 lulus, 0 gagal**. Total backend **116 lulus, 0 gagal (555 assertions)**; frontend **3/3 lulus**; semua verifikasi lulus.
+**Cara verifikasi manual:** unduh XLSX dari halaman Rekap Fenomena, buka di Excel — ada 6 tab; tab Data Mikro tidak berisi nama petugas; tab Narasi berisi narasi per kecamatan.
+**Catatan/Keterbatasan:** `phpspreadsheet` dipilih karena murni PHP (tanpa ekstensi PHP tambahan) dan lazim dipakai Laravel; `maatwebsite/excel` tidak dipilih karena menambah lapisan abstraksi yang tidak diperlukan untuk ekspor sekali jalan. hash `MITRA-` masih bisa ditautkan kembali jika `user_id` diketahui — untuk anonimisasi kuat diperlukan salt rahasia (P3-2).
+
+---

@@ -1,4 +1,4 @@
-import type { DistrictItem, OptItem, Paginated, Report, SlsItem, VillageItem } from './types';
+import type { DistrictItem, OptItem, Paginated, Report, SlsGeoCollection, SlsItem, VillageItem } from './types';
 
 export type { SlsItem };
 
@@ -709,6 +709,25 @@ export async function districtSlsStats(districtId: number): Promise<SlsDistrictS
   return res.data;
 }
 
+/**
+ * Batas poligon SLS per desa/kelurahan (GeoJSON FeatureCollection).
+ * `simplify` = toleransi generalisasi geometri dalam derajat (mis. 0.0001).
+ */
+export async function villageSlsGeo(villageId: number, simplify?: number): Promise<SlsGeoCollection> {
+  const query = new URLSearchParams();
+  if (simplify != null) query.set('simplify', String(simplify));
+  const qs = query.toString();
+  return apiFetch<SlsGeoCollection>(`/api/villages/${villageId}/sls-geo${qs ? `?${qs}` : ''}`);
+}
+
+/** Batas poligon SLS per kecamatan (GeoJSON FeatureCollection). */
+export async function districtSlsGeo(districtId: number, simplify?: number): Promise<SlsGeoCollection> {
+  const query = new URLSearchParams();
+  if (simplify != null) query.set('simplify', String(simplify));
+  const qs = query.toString();
+  return apiFetch<SlsGeoCollection>(`/api/districts/${districtId}/sls-geo${qs ? `?${qs}` : ''}`);
+}
+
 /** URL publik file foto laporan (disk public Laravel, di-symlink ke /storage). */
 export function publicPhotoUrl(filePath: string): string {
   return `/storage/${filePath}`;
@@ -922,4 +941,9 @@ export async function getPhenomenaSummary(params: PhenomenaParams = {}): Promise
 export function downloadPhenomenaCsvUrl(params: PhenomenaParams = {}): string {
   const qs = phenomenaQuery(params).toString();
   return `/api/phenomena/export${qs ? `?${qs}` : ''}`;
+}
+
+export function downloadPhenomenaXlsxUrl(params: PhenomenaParams = {}): string {
+  const qs = phenomenaQuery(params).toString();
+  return `/api/phenomena/export-xlsx${qs ? `?${qs}` : ''}`;
 }

@@ -16,10 +16,12 @@ use App\Models\ReportIrrigationDetail;
 use App\Models\ReportPestDetail;
 use App\Models\ReportWeatherDetail;
 use App\Models\Sls;
+use App\Models\User;
 use App\Models\Village;
 use App\Services\KsaCrossCheckService;
 use App\Services\PdrbPhenomenonService;
 use App\Services\PhenomenonNarrativeService;
+use App\Services\PhenomenonXlsxExportService;
 use App\Support\AreaDeduplicator;
 use App\Support\PhenomenonFilter;
 use Illuminate\Database\Eloquent\Builder;
@@ -37,6 +39,7 @@ final class PhenomenonController extends Controller
         private readonly AreaDeduplicator $areaDeduplicator,
         private readonly PdrbPhenomenonService $pdrbService,
         private readonly PhenomenonNarrativeService $narrativeService,
+        private readonly PhenomenonXlsxExportService $xlsxExportService,
     ) {}
 
     /** Template fenomena pendukung PDRB Lapangan Usaha A (P2-1). */
@@ -190,6 +193,7 @@ final class PhenomenonController extends Controller
         $filter = PhenomenonFilter::fromRequest($request);
         $periodLabel = $filter->periodLabel();
         $reports = $this->periodReports($filter);
+        $withMetadata = $request->boolean('with_metadata', true);
 
         /**
          * P0-5: viewer hanya boleh menerima data agregat. Petugas tetap mendapat
@@ -204,7 +208,8 @@ final class PhenomenonController extends Controller
                 'Kode Kecamatan', 'Nama Kecamatan', 'Kode Desa', 'Nama Desa', 'ID SLS',
                 'Nomor Laporan', 'Tanggal', 'Subround', 'Triwulan', 'Domain', 'Komoditas',
                 'Segmen KSA', 'Fase KSA', 'Dampak Statistik', 'Ringkasan Detail',
-                'Luas Ha', 'Status', 'Narasi',
+                'Luas Terdampak OPT (Ha)', 'Luas Terdampak Cuaca (Ha)', 'Luas Panen (Ha)',
+                'Status', 'Narasi',
             ];
             $narratives = [];
             foreach (District::orderBy('code')->get() as $district) {
@@ -216,13 +221,15 @@ final class PhenomenonController extends Controller
             }
             $filename = 'rekap-fenomena-bps-'.now()->format('Ymd-His').'.csv';
 
-            return response()->stream(function () use ($reports, $narratives, $headers, $periodLabel): void {
+            return response()->stream(function () use ($reports, $narratives, $headers, $periodLabel, $withMetadata): void {
                 $handle = fopen('php://output', 'w');
                 if ($handle === false) {
                     return;
                 }
                 fwrite($handle, "\xEF\xBB\xBF"); // BOM UTF-8 agar rapi di Excel Indonesia
-                $this->writeCsvMetadata($handle, $periodLabel);
+                if ($withMetadata) {
+                    $this->writeCsvMetadata($handle, $periodLabel);
+                }
                 fputcsv($handle, $headers);
                 foreach ($reports as $report) {
                     fputcsv($handle, [
@@ -241,7 +248,7 @@ final class PhenomenonController extends Controller
                         $report->ksa_phase ?? '',
                         is_array($report->statistical_impacts) ? implode('; ', $report->statistical_impacts) : '',
                         $this->detailSummary($report),
-                        $this->areaHa($report),
+                        ...$this->areaColumns($report),
                         $report->status,
                         $narratives[$report->district_id] ?? '',
                     ]);
@@ -259,13 +266,15 @@ final class PhenomenonController extends Controller
         $matrix = $this->buildMatrix($filter, $reports, $periodLabel);
         $filename = 'rekap-fenomena-agregat-'.now()->format('Ymd-His').'.csv';
 
-        return response()->stream(function () use ($matrix, $headers, $periodLabel): void {
+        return response()->stream(function () use ($matrix, $headers, $periodLabel, $withMetadata): void {
             $handle = fopen('php://output', 'w');
             if ($handle === false) {
                 return;
             }
             fwrite($handle, "\xEF\xBB\xBF");
-            $this->writeCsvMetadata($handle, $periodLabel);
+            if ($withMetadata) {
+                $this->writeCsvMetadata($handle, $periodLabel);
+            }
             fputcsv($handle, $headers);
             foreach ($matrix as $row) {
                 fputcsv($handle, [
@@ -284,6 +293,118 @@ final class PhenomenonController extends Controller
             }
             fclose($handle);
         }, 200, $this->csvHeaders($filename));
+    }
+
+    /** Ekspor XLSX multi-sheet (P2-3). */
+    public function exportXlsx(Request $request): StreamedResponse
+    {
+        $filter = PhenomenonFilter::fromRequest($request);
+        $periodLabel = $filter->periodLabel();
+        $reports = $this->periodReports($filter);
+        $districts = District::orderBy('code')->get();
+        $matrix = $this->buildMatrix($filter, $reports, $periodLabel);
+        $crosscheck = $this->crossCheckService->check($districts, $reports, $this->ksaByDistrict($filter));
+        $ksaMeta = $this->ksaMeta($filter);
+
+        /** @var User|null $user */
+        $user = $request->user();
+        $canMicrodata = $user !== null
+            && ($user->can('exports.microdata') || $user->hasRole('petugas'));
+
+        $metadata = [
+            ['Sumber', 'JAGAPADI v3 — laporan lapangan terverifikasi & data KSA'],
+            ['Periode', $periodLabel],
+            ['Status data', $filter->dataStatus()],
+            ['Sumber KSA', $ksaMeta['source'] ?? '—'],
+            ['Status rilis KSA', $ksaMeta['release_status'] ?? '—'],
+            ['Versi KSA', $ksaMeta['data_version'] ?? '—'],
+            ['Data KSA simulasi', $ksaMeta['is_simulated'] ? 'YA — bukan angka BPS' : 'TIDAK'],
+            ['Luas mentah (Ha)', $this->areaDeduplicator->areas($reports)['raw_sum']],
+            ['Luas setelah deduplikasi (Ha)', $this->areaDeduplicator->areas($reports)['dedup']],
+            ['Tanggal tarik', now()->format('Y-m-d H:i:s')],
+            ['Disclaimer', (string) config('bps.ksa.level_note')],
+        ];
+
+        $matrixHeaders = [
+            'Kode Kecamatan', 'Nama Kecamatan', 'Total Laporan', 'Terverifikasi',
+            'Luas Terdampak OPT (Ha)', 'Luas Terdampak Cuaca (Ha)', 'Luas Panen (Ha)',
+            'Panen KSA (Ha)', 'Puso KSA (Ha)', 'Produktivitas (ku/ha GKG)', 'Harga Petani (Rp)',
+        ];
+        $matrixRows = array_map(static fn (array $row): array => [
+            $row['district_code'], $row['district_name'], $row['total_reports'], $row['verified_reports'],
+            $row['affected_pest_ha'], $row['impacted_weather_ha'], $row['harvest_area_ha'],
+            $row['ksa_harvest_ha'], $row['ksa_puso_ha'],
+            $row['avg_productivity_ku_ha_gkg'] ?? $row['avg_productivity_ton_ha'] ?? '',
+            $row['avg_farmer_price_rp'] ?? '',
+        ], $matrix);
+
+        $microHeaders = [
+            'Kode Mitra (anonim)', 'Kode Kecamatan', 'Nama Kecamatan', 'Kode Desa', 'ID SLS',
+            'Nomor Laporan', 'Tanggal', 'Domain', 'Komoditas',
+            'Luas Terdampak OPT (Ha)', 'Luas Terdampak Cuaca (Ha)', 'Luas Panen (Ha)',
+            'Segmen KSA', 'Fase KSA', 'Dampak Statistik', 'Status',
+        ];
+        /** @var list<list<mixed>> $microRows */
+        $microRows = [];
+        if ($canMicrodata) {
+            foreach ($reports as $report) {
+                $areas = $this->areaColumns($report);
+                $microRows[] = [
+                    'MITRA-'.substr(hash('sha256', (string) $report->user_id), 0, 10),
+                    $this->districtCode($report), $this->districtName($report),
+                    $this->villageCode($report), $this->slsId($report),
+                    $report->report_number ?? '',
+                    $report->report_date ? Carbon::parse((string) $report->report_date)->format('Y-m-d') : '',
+                    $report->report_type, $report->commodity ?? '',
+                    $areas[0], $areas[1], $areas[2],
+                    $report->ksa_segment_code ?? '', $report->ksa_phase ?? '',
+                    is_array($report->statistical_impacts) ? implode('; ', $report->statistical_impacts) : '',
+                    $report->status,
+                ];
+            }
+        } else {
+            $microRows[] = ['Data mikro tidak tersedia untuk peran pengguna ini.'];
+        }
+
+        /** @var list<list<mixed>> $narrativeRows */
+        $narrativeRows = array_map(static fn (array $row): array => [
+            $row['district_code'], $row['district_name'], $row['narrative'],
+        ], $matrix);
+
+        $anomalyHeaders = ['Kode Kecamatan', 'Nama Kecamatan', 'Tipe', 'Keparahan', 'Nilai KSA', 'Nilai Lapangan', 'Ambang', 'Penjelasan'];
+        /** @var list<list<mixed>> $anomalyRows */
+        $anomalyRows = array_map(static fn (array $a): array => [
+            $a['district_code'], $a['district_name'], $a['type'], $a['severity'],
+            $a['ksa_value'], $a['field_value'], $a['threshold'], $a['explanation'],
+        ], $crosscheck['anomalies']);
+
+        $quarter = $filter->quarter ?? ($filter->month !== null ? (int) ceil($filter->month / 3) : 1);
+        $pdrbHeaders = ['Subkategori', 'Komoditas', 'Indikator Utama', 'Nilai', 'Satuan', 'Sumber Nilai', 'q-to-q (%)', 'y-on-y (%)', 'Penyebab', 'Sumber Laporan'];
+        /** @var list<list<mixed>> $pdrbRows */
+        $pdrbRows = [];
+        foreach ($this->pdrbService->build($filter->year, $quarter) as $item) {
+            $pdrbRows[] = [
+                $item['nama'], implode(', ', $item['komoditas']),
+                $item['indikator_utama']['nama'], $item['indikator_utama']['nilai'], $item['indikator_utama']['satuan'],
+                $item['indikator_utama']['sumber_nilai'],
+                $item['perubahan']['luas_panen_q_to_q']['persen'] ?? '',
+                $item['perubahan']['luas_panen_y_on_y']['persen'] ?? '',
+                implode('; ', $item['penyebab']), implode(', ', $item['sumber']),
+            ];
+        }
+
+        return $this->xlsxExportService->stream([
+            'metadata' => $metadata,
+            'matrix_headers' => $matrixHeaders,
+            'matrix_rows' => $matrixRows,
+            'micro_headers' => $microHeaders,
+            'micro_rows' => $microRows,
+            'anomaly_headers' => $anomalyHeaders,
+            'anomaly_rows' => $anomalyRows,
+            'pdrb_headers' => $pdrbHeaders,
+            'pdrb_rows' => $pdrbRows,
+            'narrative_rows' => $narrativeRows,
+        ]);
     }
 
     /** Baris metadata di awal CSV (P0-6). @param resource $handle */
@@ -576,16 +697,18 @@ final class PhenomenonController extends Controller
         return $opt instanceof Opt ? (string) $opt->name : '—';
     }
 
-    private function areaHa(Report $report): string
+    /** @return array{0: string, 1: string, 2: string} Luas OPT, cuaca, dan panen per jenis. */
+    private function areaColumns(Report $report): array
     {
-        $area = match ($report->report_type) {
-            'pest' => $this->pestDetail($report)?->affected_area_ha,
-            'weather' => $this->weatherDetail($report)?->impacted_area_ha,
-            'harvest' => $this->harvestDetail($report)?->harvest_area_ha,
-            default => null,
-        };
+        $pest = $this->pestDetail($report)?->affected_area_ha;
+        $weather = $this->weatherDetail($report)?->impacted_area_ha;
+        $harvest = $this->harvestDetail($report)?->harvest_area_ha;
 
-        return $area !== null ? (string) round((float) $area, 2) : '';
+        return [
+            $pest !== null ? (string) round((float) $pest, 2) : '',
+            $weather !== null ? (string) round((float) $weather, 2) : '',
+            $harvest !== null ? (string) round((float) $harvest, 2) : '',
+        ];
     }
 
     private function roman(int $number): string

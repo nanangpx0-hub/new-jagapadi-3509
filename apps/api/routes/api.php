@@ -30,8 +30,10 @@ Route::prefix('districts')->group(function () {
     Route::get('/', [DistrictController::class, 'index'])->name('districts.index');
     Route::get('/{district}/villages', [DistrictController::class, 'villages'])->name('districts.villages');
     Route::get('/{district}/sls-stats', [SlsController::class, 'statsByDistrict'])->name('districts.sls-stats');
+    Route::get('/{district}/sls-geo', [SlsController::class, 'geoByDistrict'])->name('districts.sls-geo');
 });
 Route::get('/villages/{village}/sls', [SlsController::class, 'byVillage'])->name('villages.sls');
+Route::get('/villages/{village}/sls-geo', [SlsController::class, 'geoByVillage'])->name('villages.sls-geo');
 Route::get('/regions/locate', [DistrictController::class, 'locate'])->name('regions.locate');
 
 // Master OPT (Baca Publik untuk Form Draf)
@@ -102,6 +104,8 @@ Route::middleware('auth:sanctum')->group(function () {
             ->middleware('permission:dashboard.view')->name('phenomena.summary');
         Route::get('/export', [PhenomenonController::class, 'export'])
             ->middleware('permission:exports.generate')->name('phenomena.export');
+        Route::get('/export-xlsx', [PhenomenonController::class, 'exportXlsx'])
+            ->middleware('permission:exports.generate')->name('phenomena.export.xlsx');
         // Ekspor data mikro (mengandung nomor laporan & identitas lapangan).
         Route::get('/export-microdata', [PhenomenonController::class, 'export'])
             ->middleware('permission:exports.microdata')->name('phenomena.export.microdata');
