@@ -15,7 +15,7 @@ manual, Catatan/Keterbatasan.
 | J-1 | Laporan diarsipkan tetap terhitung dalam agregat | DONE | (entri berikut) |
 | J-2 | Tanggal kejadian sebagai periode referensi | DONE | (entri berikut) |
 | J-3 | Penutupan periode & snapshot rekap | DONE | (entri berikut) |
-| J-4 | Larang verifikasi laporan sendiri | TODO | — |
+| J-4 | Larang verifikasi laporan sendiri | DONE | (entri berikut) |
 | J-5 | UI impor data referensi & riwayat | TODO | — |
 | J-6 | Struktur lengkap PDRB kategori A | TODO | — |
 | J-7 | Monitoring kelengkapan & ketepatan waktu | TODO | — |
@@ -100,6 +100,28 @@ frontend **3/3 lulus**; lint/analyse/typecheck/build lulus.
 `live_delta.total_laporan = 1`; `?live=1` menampilkan angka terbaru.
 **Catatan:** `snapshot_payload` dibaca dari atribut mentah JSON agar tidak bergantung cast Eloquent;
 file konkuren yang sedang diperbaiki sesi lain dikecualikan sementara saat PHPStan.
+
+---
+
+## [J-4] Larang verifikasi laporan milik sendiri (four-eyes) — 2026-11-18
+
+**Status:** DONE
+**Masalah:** `operator` memiliki `reports.create` + `reports.verify` dan `verifyReport()` tidak mengecek
+`user_id`, sehingga laporan bisa dibuat dan diverifikasi oleh orang yang sama.
+**Perubahan:**
+- Backend: `ReportService::assertNotSelfVerification()` dipakai di `verifyReport()` & `rejectReport()`
+  (422 Bahasa Indonesia) kecuali `bps.quality.allow_self_verification = true`; `PhenomenonController`
+  menambah `verifiedByUser:id,name` pada eager load & kolom "Verifikator"/"Waktu Verifikasi" di sheet Data Mikro XLSX.
+- Database: tidak ada.
+- Frontend: `ReportDetailPage.tsx` menyembunyikan tombol Verifikasi/Tolak untuk laporan sendiri dan
+  menampilkan nama verifikator + waktu verifikasi.
+- Konfigurasi: `bps.quality.allow_self_verification` = false (`BPS_ALLOW_SELF_VERIFICATION`, KONFIRMASI BPS 3509).
+**API:** `POST /api/reports/{id}/verify` & `/reject` → 422 bila actor = pembuat; XLSX Data Mikro memiliki 2 kolom baru.
+**Test:** `tests/Feature/SelfVerificationTest.php` (3 test: verify sendiri 422 & admin lain 200, tolak sendiri 422,
+override config) — **lulus**. Total backend **158 lulus, 0 gagal (828 assertions)**; frontend **3/3 lulus**;
+lint/analyse/typecheck/build lulus.
+**Cara verifikasi manual:** operator membuat laporan → tombol verifikasi tidak tampil & endpoint mengembalikan 422.
+**Catatan:** Flag `allow_self_verification` disediakan untuk kondisi darurat/staf terbatas dan harus dikonfirmasi BPS.
 
 ---
 

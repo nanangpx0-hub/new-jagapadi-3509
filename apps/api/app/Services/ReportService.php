@@ -650,11 +650,23 @@ class ReportService
         });
     }
 
+    /** J-4: prinsip four-eyes — pembuat laporan tidak boleh memverifikasi/menolaknya sendiri. */
+    private function assertNotSelfVerification(Report $report, User $actor): void
+    {
+        if (! (bool) config('bps.quality.allow_self_verification')
+            && (int) $report->user_id === (int) $actor->id) {
+            throw ValidationException::withMessages([
+                'report' => ['Pembuat laporan tidak boleh memverifikasi atau menolak laporannya sendiri.'],
+            ]);
+        }
+    }
+
     /**
      * Verifikasi laporan oleh verifikator (Admin / Operator / Statistisi).
      */
     public function verifyReport(Report $report, User $actor, ?string $notes = null): Report
     {
+        $this->assertNotSelfVerification($report, $actor);
         if ($report->status !== Report::STATUS_SUBMITTED) {
             throw ValidationException::withMessages([
                 'status' => ["Hanya laporan berstatus 'Submitted' yang dapat diverifikasi."],
@@ -696,7 +708,8 @@ class ReportService
      */
     public function rejectReport(Report $report, User $actor, string $reason): Report
     {
-        if ($report->status !== 'Submitted') {
+        $this->assertNotSelfVerification($report, $actor);
+        if ($report->status !== Report::STATUS_SUBMITTED) {
             throw ValidationException::withMessages([
                 'status' => ["Hanya laporan berstatus 'Submitted' yang dapat ditolak."],
             ]);

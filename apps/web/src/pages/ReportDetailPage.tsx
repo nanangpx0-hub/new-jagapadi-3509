@@ -175,7 +175,10 @@ export function ReportDetailPage() {
   const isOwner = user?.id === report.user?.id;
   const isAdmin = Boolean(user?.roles.includes('superadmin') || user?.roles.includes('admin'));
   const isEditable = report.status === 'Draf' || report.status === 'Ditolak';
-  const canVerify = hasPermission('reports.verify') && report.status === 'Submitted';
+  // J-4: four-eyes — sembunyikan aksi verifikasi pada laporan milik sendiri.
+  const canVerify = hasPermission('reports.verify')
+    && report.status === 'Submitted'
+    && !isOwner;
   const canArchive = hasPermission('reports.archive') && report.status === 'Diverifikasi';
   const canDelete =
     (user && hasPermission('reports.delete') && isAdmin) ||
@@ -300,6 +303,15 @@ export function ReportDetailPage() {
                 <dt className="text-[11px] font-semibold uppercase tracking-wider text-tinta3">Pelapor</dt>
                 <dd className="mt-0.5 text-sm text-tinta">{report.user?.name ?? '—'}</dd>
               </div>
+              {(report.verifiedByUser || report.verified_at) && (
+                <div className="sm:col-span-2">
+                  <dt className="text-[11px] font-semibold uppercase tracking-wider text-tinta3">Diverifikasi oleh</dt>
+                  <dd className="mt-0.5 text-sm text-tinta">
+                    {report.verifiedByUser?.name ?? '—'}
+                    {report.verified_at ? ` · ${formatDateTimeId(report.verified_at)}` : ''}
+                  </dd>
+                </div>
+              )}
               {report.verification_notes && (
                 <div className="sm:col-span-2 rounded-md border border-garis bg-panel2 p-3">
                   <dt className="text-[11px] font-semibold uppercase tracking-wider text-tinta3">Catatan Verifikasi</dt>

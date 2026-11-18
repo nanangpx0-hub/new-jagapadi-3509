@@ -462,7 +462,7 @@ final class PhenomenonController extends Controller
             'Kode Mitra (anonim)', 'Kode Kecamatan', 'Nama Kecamatan', 'Kode Desa', 'ID SLS',
             'Nomor Laporan', 'Tanggal', 'Domain', 'Komoditas',
             'Luas Terdampak OPT (Ha)', 'Luas Terdampak Cuaca (Ha)', 'Luas Panen (Ha)',
-            'Segmen KSA', 'Fase KSA', 'Dampak Statistik', 'Status',
+            'Segmen KSA', 'Fase KSA', 'Dampak Statistik', 'Status', 'Verifikator', 'Waktu Verifikasi',
         ];
         /** @var list<list<mixed>> $microRows */
         $microRows = [];
@@ -480,6 +480,8 @@ final class PhenomenonController extends Controller
                     $report->ksa_segment_code ?? '', $report->ksa_phase ?? '',
                     is_array($report->statistical_impacts) ? implode('; ', $report->statistical_impacts) : '',
                     $report->status,
+                    $this->verifierName($report),
+                    $report->verified_at ? Carbon::parse((string) $report->verified_at)->format('Y-m-d H:i:s') : '',
                 ];
             }
         } else {
@@ -651,6 +653,7 @@ final class PhenomenonController extends Controller
             'harvestDetail',
             'weatherDetail',
             'equipmentDetail',
+            'verifiedByUser:id,name',
         ]);
         $filter->applyToReportQuery($query);
 
@@ -979,6 +982,14 @@ final class PhenomenonController extends Controller
         $opt = $detail->getRelationValue('opt');
 
         return $opt instanceof Opt ? (string) $opt->name : '—';
+    }
+
+    /** Nama verifikator untuk ekspor mikro (J-4). */
+    private function verifierName(Report $report): string
+    {
+        $verifier = $report->getRelationValue('verifiedByUser');
+
+        return $verifier instanceof User ? (string) $verifier->name : '';
     }
 
     /** @return array{0: string, 1: string, 2: string} Luas OPT, cuaca, dan panen per jenis. */

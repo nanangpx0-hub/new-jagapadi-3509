@@ -13,6 +13,11 @@ declare(strict_types=1);
  * Semua nilai di bawah adalah DEFAULT SEMENTARA dan bukan angka resmi BPS.
  */
 return [
+    'quality' => [
+        // KONFIRMASI BPS 3509: default sementara larangan verifikasi laporan sendiri (four-eyes, J-4).
+        'allow_self_verification' => (bool) env('BPS_ALLOW_SELF_VERIFICATION', false),
+    ],
+
     'period' => [
         // KONFIRMASI BPS 3509: default sementara batas keterlambatan input tanggal kejadian
         // terhadap tanggal laporan (hari). J-2.
