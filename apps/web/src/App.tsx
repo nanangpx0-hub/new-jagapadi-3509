@@ -11,6 +11,7 @@ import { LoginPage } from './pages/LoginPage';
 import { MapPage } from './pages/MapPage';
 import { OptsPage } from './pages/OptsPage';
 import { PhenomenaPage } from './pages/PhenomenaPage';
+import { ReferenceImportPage } from './pages/ReferenceImportPage';
 import { ReportDetailPage } from './pages/ReportDetailPage';
 import { ReportEditPage } from './pages/ReportEditPage';
 import { ReportNewPage } from './pages/ReportNewPage';
@@ -61,6 +62,7 @@ export default function App() {
                 <Route path="/users" element={<UsersPage />} />
                 <Route path="/peta" element={<MapPage />} />
                 <Route path="/fenomena" element={<PhenomenaPage />} />
+                <Route path="/referensi/import" element={<ReferenceImportPage />} />
                 <Route path="/audit-logs" element={<AuditLogsPage />} />
                 <Route path="/status" element={<StatusPage />} />
                 <Route path="/akun" element={<AkunPage />} />

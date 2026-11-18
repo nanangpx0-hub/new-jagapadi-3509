@@ -10,7 +10,9 @@ use App\Models\Commodity;
 use App\Models\District;
 use App\Models\KsaMonthly;
 use App\Models\KsaPhase;
+use App\Models\ReferenceImport;
 use App\Models\User;
+use App\Services\ReferenceImportHistory;
 use Carbon\Carbon;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
@@ -28,6 +30,20 @@ use Throwable;
  */
 final class ReferenceController extends Controller
 {
+    public function __construct(private readonly ReferenceImportHistory $importHistory) {}
+
+    /** Riwayat impor referensi (J-5). */
+    public function imports(): JsonResponse
+    {
+        return response()->json([
+            'status' => 'ok',
+            'data' => ReferenceImport::with('importedBy:id,name')
+                ->orderByDesc('created_at')
+                ->limit(100)
+                ->get(),
+        ]);
+    }
+
     /** Kolom wajib pada berkas impor KSA. */
     private const KSA_COLUMNS = [
         'kode_kecamatan', 'tahun', 'bulan', 'komoditas',
@@ -81,6 +97,7 @@ final class ReferenceController extends Controller
         $user = $request->user();
         /** @var UploadedFile $file */
         $file = $validated['file'];
+        $importHash = $this->importHistory->start($file, $request->boolean('force'));
         $handle = fopen($file->getRealPath(), 'r');
         if ($handle === false) {
             throw ValidationException::withMessages(['file' => ['Berkas tidak dapat dibaca.']]);
@@ -150,6 +167,7 @@ final class ReferenceController extends Controller
             ->causedBy($user)
             ->withProperties(['inserted' => $inserted, 'updated' => $updated, 'rejected' => count($rejected)])
             ->log('Impor rilis BPS (ARAM/ATAP) dari CSV.');
+        $this->importHistory->finish('bps_release', $file->getClientOriginalName(), $importHash, $inserted + $updated + count($rejected), $inserted, $updated, $rejected, $user);
 
         return response()->json([
             'status' => 'ok',
@@ -168,6 +186,7 @@ final class ReferenceController extends Controller
         $user = $request->user();
         /** @var UploadedFile $file */
         $file = $validated['file'];
+        $importHash = $this->importHistory->start($file, $request->boolean('force'));
         $handle = fopen($file->getRealPath(), 'r');
         if ($handle === false) {
             throw ValidationException::withMessages(['file' => ['Berkas tidak dapat dibaca.']]);
@@ -226,6 +245,7 @@ final class ReferenceController extends Controller
             ->causedBy($user)
             ->withProperties(['updated' => $inserted, 'rejected' => count($rejected)])
             ->log('Impor Luas Baku Sawah (LBS) dari CSV.');
+        $this->importHistory->finish('lbs', $file->getClientOriginalName(), $importHash, $inserted + count($rejected), 0, $inserted, $rejected, $user);
 
         return response()->json([
             'status' => 'ok',
@@ -285,6 +305,7 @@ final class ReferenceController extends Controller
         $user = $request->user();
         /** @var UploadedFile $file */
         $file = $validated['file'];
+        $importHash = $this->importHistory->start($file, $request->boolean('force'));
 
         $handle = fopen($file->getRealPath(), 'r');
         if ($handle === false) {
@@ -383,6 +404,7 @@ final class ReferenceController extends Controller
                 'filename' => $file->getClientOriginalName(),
             ])
             ->log('Impor data KSA bulanan dari CSV.');
+        $this->importHistory->finish('ksa', $file->getClientOriginalName(), $importHash, $inserted + $updated + count($rejected), $inserted, $updated, $rejected, $user);
 
         return response()->json([
             'status' => 'ok',

@@ -16,6 +16,7 @@ import {
   Search,
   ShieldCheck,
   Sprout,
+  UploadCloud,
   Users,
   X,
 } from 'lucide-react';
@@ -71,6 +72,7 @@ const BREADCRUMB: Record<string, string> = {
   '/': 'Beranda',
   '/peta': 'Peta Sebaran GIS',
   '/fenomena': 'Rekap Fenomena BPS',
+  '/referensi/import': 'Data Referensi BPS',
   '/reports': 'Daftar Laporan',
   '/reports/new': 'Buat Laporan Baru',
   '/wilayah': 'Master Wilayah & SLS',
@@ -125,6 +127,12 @@ const SECTIONS: Array<{
         label: 'Rekap Fenomena BPS',
         Icon: ClipboardList,
         roles: ['superadmin', 'admin', 'operator', 'statistisi', 'viewer'],
+      },
+      {
+        to: '/referensi/import',
+        label: 'Data Referensi BPS',
+        Icon: UploadCloud,
+        permission: 'reference-data.manage',
       },
     ],
   },

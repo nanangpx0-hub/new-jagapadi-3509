@@ -2953,6 +2953,46 @@
                 }
             }
         },
+        "/v1/reference/imports": {
+            "get": {
+                "operationId": "reference.imports",
+                "summary": "Riwayat impor referensi (J-5)",
+                "tags": [
+                    "Reference"
+                ],
+                "responses": {
+                    "200": {
+                        "description": "",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "status": {
+                                            "type": "string",
+                                            "const": "ok"
+                                        },
+                                        "data": {
+                                            "type": "array",
+                                            "items": {
+                                                "$ref": "#/components/schemas/ReferenceImport"
+                                            }
+                                        }
+                                    },
+                                    "required": [
+                                        "status",
+                                        "data"
+                                    ]
+                                }
+                            }
+                        }
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/AuthenticationException"
+                    }
+                }
+            }
+        },
         "/v1/reference/ksa/import": {
             "post": {
                 "operationId": "reference.ksa.import",
@@ -2971,6 +3011,10 @@
                                         "format": "binary",
                                         "contentMediaType": "application/octet-stream",
                                         "description": "Maximum file size: 5120 kilobytes."
+                                    },
+                                    "force": {
+                                        "type": "boolean",
+                                        "default": false
                                     }
                                 },
                                 "required": [
@@ -3055,6 +3099,10 @@
                                         "format": "binary",
                                         "contentMediaType": "application/octet-stream",
                                         "description": "Maximum file size: 5120 kilobytes."
+                                    },
+                                    "force": {
+                                        "type": "boolean",
+                                        "default": false
                                     }
                                 },
                                 "required": [
@@ -3144,6 +3192,10 @@
                                         "format": "binary",
                                         "contentMediaType": "application/octet-stream",
                                         "description": "Maximum file size: 5120 kilobytes."
+                                    },
+                                    "force": {
+                                        "type": "boolean",
+                                        "default": false
                                     }
                                 },
                                 "required": [
@@ -7218,6 +7270,74 @@
                     "updated_at"
                 ],
                 "title": "PeriodClosure"
+            },
+            "ReferenceImport": {
+                "type": "object",
+                "properties": {
+                    "id": {
+                        "type": "integer"
+                    },
+                    "type": {
+                        "type": "string"
+                    },
+                    "file_name": {
+                        "type": "string"
+                    },
+                    "file_sha256": {
+                        "type": "string"
+                    },
+                    "rows_total": {
+                        "type": "integer"
+                    },
+                    "inserted": {
+                        "type": "integer"
+                    },
+                    "updated": {
+                        "type": "integer"
+                    },
+                    "rejected": {
+                        "type": "integer"
+                    },
+                    "rejected_rows": {
+                        "type": "array",
+                        "items": {}
+                    },
+                    "imported_by": {
+                        "type": [
+                            "integer",
+                            "null"
+                        ]
+                    },
+                    "created_at": {
+                        "type": [
+                            "string",
+                            "null"
+                        ],
+                        "format": "date-time"
+                    },
+                    "updated_at": {
+                        "type": [
+                            "string",
+                            "null"
+                        ],
+                        "format": "date-time"
+                    }
+                },
+                "required": [
+                    "id",
+                    "type",
+                    "file_name",
+                    "file_sha256",
+                    "rows_total",
+                    "inserted",
+                    "updated",
+                    "rejected",
+                    "rejected_rows",
+                    "imported_by",
+                    "created_at",
+                    "updated_at"
+                ],
+                "title": "ReferenceImport"
             },
             "Report": {
                 "type": "object",

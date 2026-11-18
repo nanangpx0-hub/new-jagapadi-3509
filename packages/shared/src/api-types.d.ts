@@ -570,6 +570,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/v1/reference/imports": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Riwayat impor referensi (J-5) */
+        get: operations["reference.imports"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/v1/reference/ksa/import": {
         parameters: {
             query?: never;
@@ -1080,6 +1097,23 @@ export interface components {
             note: string | null;
             snapshot_payload: unknown[];
             snapshot_hash: string;
+            /** Format: date-time */
+            created_at: string | null;
+            /** Format: date-time */
+            updated_at: string | null;
+        };
+        /** ReferenceImport */
+        ReferenceImport: {
+            id: number;
+            type: string;
+            file_name: string;
+            file_sha256: string;
+            rows_total: number;
+            inserted: number;
+            updated: number;
+            rejected: number;
+            rejected_rows: unknown[];
+            imported_by: number | null;
             /** Format: date-time */
             created_at: string | null;
             /** Format: date-time */
@@ -2519,6 +2553,30 @@ export interface operations {
             401: components["responses"]["AuthenticationException"];
         };
     };
+    "reference.imports": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @constant */
+                        status: "ok";
+                        data: components["schemas"]["ReferenceImport"][];
+                    };
+                };
+            };
+            401: components["responses"]["AuthenticationException"];
+        };
+    };
     "reference.ksa.import": {
         parameters: {
             query?: never;
@@ -2534,6 +2592,8 @@ export interface operations {
                      * @description Maximum file size: 5120 kilobytes.
                      */
                     file: string;
+                    /** @default false */
+                    force?: boolean;
                 };
             };
         };
@@ -2575,6 +2635,8 @@ export interface operations {
                      * @description Maximum file size: 5120 kilobytes.
                      */
                     file: string;
+                    /** @default false */
+                    force?: boolean;
                 };
             };
         };
@@ -2617,6 +2679,8 @@ export interface operations {
                      * @description Maximum file size: 5120 kilobytes.
                      */
                     file: string;
+                    /** @default false */
+                    force?: boolean;
                 };
             };
         };

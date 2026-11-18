@@ -887,6 +887,41 @@ export interface PhenomenonSummary {
   }>;
 }
 
+export interface ReferenceImport {
+  id: number;
+  type: string;
+  file_name: string;
+  file_sha256: string;
+  rows_total: number;
+  inserted: number;
+  updated: number;
+  rejected: number;
+  rejected_rows: Array<{ baris: number; alasan: string }>;
+  imported_by: number | null;
+  created_at: string;
+  importedBy?: { id: number; name: string } | null;
+}
+
+export async function listReferenceImports(): Promise<ReferenceImport[]> {
+  const res = await apiFetch<{ status: string; data: ReferenceImport[] }>('/api/v1/reference/imports');
+  return res.data;
+}
+
+export async function importReference(
+  type: 'ksa' | 'lbs' | 'bps_release',
+  file: File,
+  force = false,
+): Promise<{ inserted: number; updated: number; rejected: Array<{ baris: number; alasan: string }> }> {
+  const form = new FormData();
+  form.append('file', file);
+  const path = `/api/v1/reference/${type === 'bps_release' ? 'bps-releases' : type}/import${force ? '?force=1' : ''}`;
+  const res = await apiFetch<{
+    status: string;
+    data: { inserted: number; updated: number; rejected: Array<{ baris: number; alasan: string }> };
+  }>(path, { method: 'POST', body: form });
+  return res.data;
+}
+
 export interface PeriodClosure {
   id: number;
   year: number;

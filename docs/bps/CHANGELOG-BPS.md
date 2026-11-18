@@ -16,7 +16,7 @@ manual, Catatan/Keterbatasan.
 | J-2 | Tanggal kejadian sebagai periode referensi | DONE | (entri berikut) |
 | J-3 | Penutupan periode & snapshot rekap | DONE | (entri berikut) |
 | J-4 | Larang verifikasi laporan sendiri | DONE | (entri berikut) |
-| J-5 | UI impor data referensi & riwayat | TODO | — |
+| J-5 | UI impor data referensi & riwayat | DONE | (entri berikut) |
 | J-6 | Struktur lengkap PDRB kategori A | TODO | — |
 | J-7 | Monitoring kelengkapan & ketepatan waktu | TODO | — |
 | J-8 | Produksi, harga, & kekuatan bukti PDRB | TODO | — |
@@ -122,6 +122,29 @@ override config) — **lulus**. Total backend **158 lulus, 0 gagal (828 assertio
 lint/analyse/typecheck/build lulus.
 **Cara verifikasi manual:** operator membuat laporan → tombol verifikasi tidak tampil & endpoint mengembalikan 422.
 **Catatan:** Flag `allow_self_verification` disediakan untuk kondisi darurat/staf terbatas dan harus dikonfirmasi BPS.
+
+---
+
+## [J-5] Halaman impor data referensi BPS & riwayat impor — 2026-11-18
+
+**Status:** DONE
+**Masalah:** Impor KSA/LBS/rilis hanya lewat API; tidak ada UI dan jejak siapa mengimpor file apa.
+**Perubahan:**
+- Database: migrasi baru `2026_11_18_175752_create_reference_imports_table.php` — `reference_imports`
+  (type, file_name, file_sha256, rows_total, inserted, updated, rejected, rejected_rows, imported_by).
+- Backend: model `ReferenceImport`, `ReferenceImportHistory` (hash SHA-256, tolak duplikat 409 kecuali `?force=1`);
+  3 endpoint impor mencatat riwayat; endpoint baru `GET /api/v1/reference/imports`.
+- Frontend: halaman `ReferenceImportPage.tsx` (unggah CSV, unduh template, hasil & tabel riwayat), route
+  `/referensi/import`, menu "Data Referensi BPS" dengan permission `reference-data.manage`; 3 template CSV
+  di `apps/web/public/templates/`; fungsi API `listReferenceImports`, `importReference`.
+- Konfigurasi: tidak ada angka metodologi baru.
+**API:** `GET /api/v1/reference/imports`; `POST /api/v1/reference/{ksa|lbs|bps-releases}/import?force=1`.
+**Test:** `tests/Feature/ReferenceImportHistoryTest.php` (2 test: riwayat & duplikat 409/force, RBAC) dan
+Vitest `reference-import.test.tsx` (render halaman) — **lulus**. Total backend **160 lulus, 0 gagal (840 assertions)**;
+frontend **4/4 lulus**; lint/analyse/typecheck/build lulus.
+**Cara verifikasi manual:** unggah CSV KSA dua kali → yang kedua 409; centang force → berhasil; buka halaman
+Impor Data Referensi untuk melihat tabel riwayat.
+**Catatan:** Duplikat dideteksi dari hash konten, bukan nama berkas; `?force=1` tetap mencatat entri baru.
 
 ---
 
