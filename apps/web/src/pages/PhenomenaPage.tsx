@@ -17,7 +17,7 @@ const MONTHS = [
   [7, 'Juli'], [8, 'Agustus'], [9, 'September'], [10, 'Oktober'], [11, 'November'], [12, 'Desember'],
 ] as const;
 
-const COMMODITIES = ['Padi', 'Jagung', 'Kedelai', 'Tembakau', 'Tebu', 'Edamame', 'Cabai', 'Hortikultura', 'Lainnya'];
+const COMMODITIES = ['Jagung', 'Kedelai', 'Tembakau', 'Tebu', 'Edamame', 'Cabai', 'Hortikultura', 'Lainnya'];
 
 const selectClass =
   'min-h-11 w-full rounded-md border border-garis bg-panel2 px-3 text-sm text-tinta focus:outline-none focus:ring-2 focus:ring-cta';
@@ -35,7 +35,7 @@ export function PhenomenaPage() {
   const [month, setMonth] = useState('');
   const [subround, setSubround] = useState('');
   const [quarter, setQuarter] = useState('');
-  const [commodity, setCommodity] = useState('');
+  const [commodity, setCommodity] = useState('padi');
   const [districtId, setDistrictId] = useState('');
   const [copied, setCopied] = useState(false);
   const [tab, setTab] = useState<'rekap' | 'pdrb' | 'akurasi'>('rekap');
@@ -163,8 +163,9 @@ export function PhenomenaPage() {
           <label>
             <span className={labelClass}>Komoditas</span>
             <select className={selectClass} value={commodity} onChange={(e) => setCommodity(e.target.value)}>
-              <option value="">Semua komoditas</option>
-              {COMMODITIES.map((item) => <option key={item} value={item}>{item}</option>)}
+              <option value="padi">Padi (Default KSA)</option>
+              <option value="all">Semua komoditas</option>
+              {COMMODITIES.map((item) => <option key={item} value={item.toLowerCase()}>{item}</option>)}
             </select>
           </label>
           <label>

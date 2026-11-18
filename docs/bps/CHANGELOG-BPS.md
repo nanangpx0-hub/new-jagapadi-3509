@@ -13,7 +13,7 @@ manual, Catatan/Keterbatasan.
 | ID | Judul | Status | Commit |
 |---|---|---|---|
 | FIX-1 | Tuntaskan endpoint `sls-geo` & bersihkan working tree | DONE | (entri berikut) |
-| FIX-2 | Filter `commodity` untuk laporan non-panen | TODO | — |
+| FIX-2 | Filter `commodity` untuk laporan non-panen | DONE | (entri berikut) |
 | FIX-3 | Integrasi Ubinan ke agregat & cek kewajaran GKG | TODO | — |
 | FIX-4 | Supresi privasi `<N` & sembunyikan narasi sel tersupresi | TODO | — |
 | FIX-5 | `AreaDeduplicator` di `KsaCrossCheckService` + ringkas LBS | TODO | — |
@@ -45,6 +45,32 @@ hanya SLS periode aktif yang dikembalikan) — **lulus**. Total backend **136 lu
 frontend **3/3 lulus**; lint/analyse/typecheck/build lulus.
 **Cara verifikasi manual:** GET `/api/districts/<id>/sls-geo?simplify=0.0001` → 200 FeatureCollection.
 **Catatan/Keterbatasan:** Geometri hanya tersedia di pgsql/PostGIS; driver lain mengembalikan `features: []`.
+
+---
+
+## [FIX-2] Sertakan laporan non-komoditas pada filter fenomena — 2026-11-18
+
+**Status:** DONE
+**Masalah yang diselesaikan:** Temuan 3.2 — filter default `commodity = 'padi'` menghilangkan seluruh
+laporan irigasi/cuaca/pupuk/alsintan yang `commodity IS NULL` atau `non_komoditas`, sementara UI
+"Semua komoditas" (`value=""`) diam-diam diterjemahkan menjadi `padi`.
+**Perubahan:**
+- Backend: `PhenomenonFilter::normalizeCommodity()` menerima `all`/`semua` → `all`; `isAllCommodities()`;
+  `applyToReportQuery()` — bila komoditas spesifik, panen/OPT difilter ketat, tetapi laporan
+  `irrigation|weather|fertilizer|equipment` dengan `commodity NULL` atau `non_komoditas` tetap diikutsertakan;
+  bila `all`, filter komoditas dilewati; `applyToKsaQuery()` juga melewati filter saat `all`.
+- Database: tidak ada.
+- Frontend: `PhenomenaPage.tsx` — default state `padi`, opsi "Padi (Default KSA)" & "Semua komoditas" (`all`),
+  nilai opsi lain lowercase.
+- Konfigurasi: tidak ada.
+**API:** `GET /api/phenomena/summary?commodity=all` (atau `semua`) menampilkan semua komoditas;
+default tanpa parameter tetap `padi` + laporan non-komoditas umum.
+**Test:** `PhenomenonFilterTest.php` — 2 test baru (weather NULL + irrigation `non_komoditas` tetap terhitung
+pada filter padi; tembakau tidak terhitung pada filter padi tetapi terhitung pada `all`/`tembakau`/`semua`) —
+**lulus**. Total backend **138 lulus, 0 gagal (675 assertions)**; frontend **3/3 lulus**; semua verifikasi lulus.
+**Cara verifikasi manual:** buat laporan `weather` tanpa komoditas → tetap muncul di rekap default;
+pilih "Semua komoditas" → laporan tembakau ikut terhitung.
+**Catatan/Keterbatasan:** Default sengaja tetap `padi` agar sejajar dengan KSA padi (P0-2).
 
 ---
 

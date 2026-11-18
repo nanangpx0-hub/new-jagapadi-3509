@@ -77,7 +77,7 @@ final class PhenomenonFilter
         return new self(
             year: isset($validated['year']) ? (int) $validated['year'] : (int) now()->year,
             commodity: isset($validated['commodity'])
-                ? strtolower(trim((string) $validated['commodity']))
+                ? self::normalizeCommodity((string) $validated['commodity'])
                 : 'padi',
             month: isset($validated['month']) ? (int) $validated['month'] : null,
             subround: isset($validated['subround']) ? (int) $validated['subround'] : null,
@@ -86,6 +86,20 @@ final class PhenomenonFilter
             onlyVerified: $onlyVerified,
             ownerId: $ownerId,
         );
+    }
+
+    /** `all`/`semua` berarti tanpa filter komoditas; selain itu lowercase. */
+    private static function normalizeCommodity(string $value): string
+    {
+        $value = strtolower(trim($value));
+
+        return in_array($value, ['all', 'semua'], true) ? 'all' : $value;
+    }
+
+    /** Apakah filter komoditas dinonaktifkan (`?commodity=all`)? */
+    public function isAllCommodities(): bool
+    {
+        return $this->commodity === 'all';
     }
 
     /** Salin filter dengan periode berbeda (untuk narasi komparatif P2-2). */
@@ -131,8 +145,23 @@ final class PhenomenonFilter
     public function applyToReportQuery(Builder $query): void
     {
         $query->whereIn('status', $this->statuses())
-            ->whereYear('report_date', $this->year)
-            ->where('commodity', $this->commodity);
+            ->whereYear('report_date', $this->year);
+
+        if ($this->commodity !== 'all') {
+            // P0-2/P3-fix: laporan panen & OPT difilter ketat per komoditas,
+            // sedangkan laporan infrastruktur/lingkungan yang bersifat umum
+            // (commodity NULL / non_komoditas) tetap ikut terhitung.
+            $query->where(function (Builder $q): void {
+                $q->where('commodity', $this->commodity)
+                    ->orWhere(function (Builder $sub): void {
+                        $sub->whereIn('report_type', ['irrigation', 'weather', 'fertilizer', 'equipment'])
+                            ->where(function (Builder $c): void {
+                                $c->whereNull('commodity')
+                                    ->orWhere('commodity', 'non_komoditas');
+                            });
+                    });
+            });
+        }
 
         if ($this->ownerId !== null) {
             $query->where('user_id', $this->ownerId);
@@ -155,8 +184,10 @@ final class PhenomenonFilter
 
     public function applyToKsaQuery(Builder $query): void
     {
-        $query->where('year', $this->year)
-            ->where('commodity', $this->commodity);
+        $query->where('year', $this->year);
+        if (! $this->isAllCommodities()) {
+            $query->where('commodity', $this->commodity);
+        }
 
         if ($this->month !== null) {
             $query->where('month', $this->month);

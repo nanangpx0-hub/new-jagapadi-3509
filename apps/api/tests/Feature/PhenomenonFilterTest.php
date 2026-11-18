@@ -106,6 +106,57 @@ final class PhenomenonFilterTest extends TestCase
         $this->assertSame(1, $aliasLama['regency']['total_reports']);
     }
 
+    /** @return array<string, mixed> */
+    private function buatLaporanTipe(User $user, District $district, string $type, ?string $commodity, string $date): void
+    {
+        Report::create([
+            'report_type' => $type, 'user_id' => $user->id, 'status' => 'Diverifikasi',
+            'report_date' => $date, 'district_id' => $district->id, 'commodity' => $commodity,
+        ]);
+    }
+
+    public function test_laporan_non_komoditas_tetap_terhitung_pada_filter_padi(): void
+    {
+        $admin = User::where('email', 'admin@jagapadi.test')->firstOrFail();
+        $district = District::orderBy('code')->firstOrFail();
+
+        $this->buatLaporanTipe($admin, $district, 'harvest', 'padi', '2085-06-10');
+        $this->buatLaporanTipe($admin, $district, 'weather', null, '2085-06-11');
+        $this->buatLaporanTipe($admin, $district, 'irrigation', 'non_komoditas', '2085-06-12');
+
+        $data = $this->actingAs($admin)
+            ->getJson('/api/phenomena/summary?year=2085')
+            ->assertOk()->json('data');
+
+        $this->assertSame(3, $data['regency']['total_reports']);
+        $this->assertEquals(1, $data['regency']['weather_count']);
+        $this->assertEquals(1, $data['regency']['irrigation_count']);
+    }
+
+    public function test_komoditas_spesifik_vs_semua_komoditas(): void
+    {
+        $admin = User::where('email', 'admin@jagapadi.test')->firstOrFail();
+        $district = District::orderBy('code')->firstOrFail();
+
+        $this->buatLaporanTipe($admin, $district, 'harvest', 'padi', '2086-06-10');
+        $this->buatLaporanTipe($admin, $district, 'harvest', 'tembakau', '2086-06-11');
+
+        $default = $this->actingAs($admin)->getJson('/api/phenomena/summary?year=2086')->assertOk()->json('data');
+        $this->assertSame(1, $default['regency']['total_reports']);
+
+        $semua = $this->actingAs($admin)
+            ->getJson('/api/phenomena/summary?year=2086&commodity=all')->assertOk()->json('data');
+        $this->assertSame(2, $semua['regency']['total_reports']);
+
+        $tembakau = $this->actingAs($admin)
+            ->getJson('/api/phenomena/summary?year=2086&commodity=tembakau')->assertOk()->json('data');
+        $this->assertSame(1, $tembakau['regency']['total_reports']);
+
+        $semuaAlias = $this->actingAs($admin)
+            ->getJson('/api/phenomena/summary?year=2086&commodity=semua')->assertOk()->json('data');
+        $this->assertSame(2, $semuaAlias['regency']['total_reports']);
+    }
+
     public function test_validasi_month_dan_year_wajar(): void
     {
         $admin = User::where('email', 'admin@jagapadi.test')->firstOrFail();
