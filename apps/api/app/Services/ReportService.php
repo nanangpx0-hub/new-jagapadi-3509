@@ -154,6 +154,36 @@ class ReportService
     }
 
     /**
+     * Cek prefiks kode segmen KSA terhadap kode kecamatan (P1-2).
+     * Secara default hanya menghasilkan peringatan `is_segment_mismatch`.
+     */
+    private function segmentMismatch(?string $segmentCode, int $districtId): bool
+    {
+        if ($segmentCode === null || $segmentCode === '') {
+            return false;
+        }
+        $district = District::find($districtId);
+        if ($district === null) {
+            return false;
+        }
+        $length = (int) config('bps.ksa.segment_prefix_length');
+        $prefix = substr($segmentCode, 0, $length);
+        $districtPrefix = substr((string) $district->code, 0, $length);
+
+        return $prefix !== $districtPrefix;
+    }
+
+    /** Terapkan kebijakan prefiks segmen: peringatan (default) atau penolakan. */
+    private function enforceSegmentPolicy(bool $mismatch): void
+    {
+        if ($mismatch && config('bps.ksa.segment_prefix_match') === 'reject') {
+            throw ValidationException::withMessages([
+                'ksa_segment_code' => ['Prefiks kode segmen KSA tidak sesuai dengan kecamatan laporan.'],
+            ]);
+        }
+    }
+
+    /**
      * Evaluasi Ambang Ekonomi (ETL): apakah populasi terukur melampaui ambang OPT?
      *
      * @param  array{opt_id?: mixed, population_intensity?: mixed, etl_unit?: mixed}  $p
@@ -372,12 +402,17 @@ class ReportService
                 );
             }
 
+            $segmentCode = isset($data['ksa_segment_code']) ? (string) $data['ksa_segment_code'] : null;
+            $segmentMismatch = $this->segmentMismatch($segmentCode, (int) $data['district_id']);
+            $this->enforceSegmentPolicy($segmentMismatch);
+
             $report = Report::create([
                 'client_uuid' => $data['client_uuid'] ?? null,
                 'report_number' => null,
                 'report_type' => $reportType,
                 'commodity' => $data['commodity'] ?? null,
-                'ksa_segment_code' => $data['ksa_segment_code'] ?? null,
+                'ksa_segment_code' => $segmentCode,
+                'is_segment_mismatch' => $segmentMismatch,
                 'ksa_phase' => $data['ksa_phase'] ?? null,
                 'statistical_impacts' => $data['statistical_impacts'] ?? null,
                 'user_id' => $user->id,
@@ -664,6 +699,17 @@ class ReportService
                 if ($lat !== null && $lng !== null) {
                     $update['is_coordinate_mismatch'] = $this->checkCoordinateMismatch((float) $lng, (float) $lat, $districtId, $villageId);
                 }
+            }
+
+            // Prefiks segmen KSA mengikuti perubahan segmen/kecamatan (P1-2).
+            if (array_key_exists('ksa_segment_code', $data) || array_key_exists('district_id', $data)) {
+                $segmentCode = isset($update['ksa_segment_code'])
+                    ? (string) $update['ksa_segment_code']
+                    : ($report->ksa_segment_code !== null ? (string) $report->ksa_segment_code : null);
+                $districtId = (int) ($update['district_id'] ?? $report->district_id);
+                $segmentMismatch = $this->segmentMismatch($segmentCode, $districtId);
+                $this->enforceSegmentPolicy($segmentMismatch);
+                $update['is_segment_mismatch'] = $segmentMismatch;
             }
 
             if ($update !== []) {

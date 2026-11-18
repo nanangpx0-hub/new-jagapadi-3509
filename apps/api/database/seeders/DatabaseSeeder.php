@@ -19,6 +19,7 @@ class DatabaseSeeder extends Seeder
             DistrictVillageSeeder::class,
             OptSeeder::class,
             KsaMonthlySeeder::class,
+            KsaPhaseSeeder::class,
         ]);
     }
 }

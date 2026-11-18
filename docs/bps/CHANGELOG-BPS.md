@@ -147,3 +147,19 @@ kerangka dokumentasi dan pusat konfigurasi metodologi BPS (sesuai ATURAN WAJIB #
 **Catatan/Keterbatasan:** Faktor konversi 0,83 dan ukuran plot 6,25 m² adalah **default sementara**, wajib dikonfirmasi BPS 3509 (lihat `KONFIRMASI-METODOLOGI.md`).
 
 ---
+
+## [P1-2] Kode fase & segmen KSA baku — 2026-11-18
+
+**Status:** DONE
+**Masalah yang diselesaikan:** Temuan 3.8 — `ksa_phase` hanya divalidasi `in:` statis, `ksa_segment_code` hanya panjang maksimal, tidak ada kode numerik fase KSA dan kategori "Sawah ditanami selain padi".
+**Perubahan:**
+- Backend: model & seeder `KsaPhase` (18 baris: 9 padi + 9 jagung); `ReportController` — validasi fase berbasis tabel referensi (label lama tetap diterima) dan regex segmen dari `config('bps.ksa.segment_regex')`; `ReportService` — `segmentMismatch()` & `enforceSegmentPolicy()` mengisi `is_segment_mismatch` (default hanya peringatan); `ReferenceController::ksaPhases()`.
+- Database: migrasi baru `2026_11_18_102149_create_ksa_phases_table.php` dan `2026_11_18_102150_add_is_segment_mismatch_to_reports_table.php`; `DatabaseSeeder` memanggil `KsaPhaseSeeder`.
+- Frontend: `ReportForm.tsx` dropdown fase via endpoint baru (fallback label lama bila endpoint belum termuat); `lib/api.ts` — `listKsaPhases`, `KsaPhaseItem`.
+- Konfigurasi: `ksa.segment_regex`, `ksa.segment_prefix_length`, `ksa.segment_prefix_match` (sudah didefinisikan BPS-000).
+**API:** `GET /api/v1/reference/ksa-phases?commodity=padi` (baru) → `{data:[{code,label,sort_order}]}`. `POST/PUT /api/reports` — `ksa_phase` kini divalidasi terhadap tabel; `ksa_segment_code` wajib cocok regex; respons menyertakan `is_segment_mismatch`.
+**Test:** `tests/Feature/KsaPhaseTest.php` (4 test: endpoint 2 komoditas, validasi fase & label lama, regex segmen, peringatan prefiks) — **4 lulus, 0 gagal**. Total backend **88 lulus, 0 gagal (455 assertions)**; frontend **3/3 lulus**; semua verifikasi lulus.
+**Cara verifikasi manual:** buka form laporan — dropdown "Fase Amatan KSA" terisi dari endpoint; isi segmen `350901999-A1` pada kecamatan lain → laporan tersimpan dengan `is_segment_mismatch=true`.
+**Catatan/Keterbatasan:** **Kode numerik fase dan daftar jagung adalah default sementara** — wajib dicocokkan dengan pedoman KSA edisi terbaru (lihat `KONFIRMASI-METODOLOGI.md`). Karena kode kecamatan di DB berupa 7 digit, perbandingan prefiks memakai `substr(code, 0, segment_prefix_length)` pada kedua sisi.
+
+---

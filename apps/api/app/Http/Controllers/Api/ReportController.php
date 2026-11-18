@@ -5,12 +5,14 @@ declare(strict_types=1);
 namespace App\Http\Controllers\Api;
 
 use App\Http\Controllers\Controller;
+use App\Models\KsaPhase;
 use App\Models\Report;
 use App\Models\ReportPestFollowup;
 use App\Models\ReportPhoto;
 use App\Models\User;
 use App\Services\ImageProcessor;
 use App\Services\ReportService;
+use Closure;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
@@ -275,8 +277,8 @@ final class ReportController extends Controller
 
             // Konteks Statistik BPS (KSA / Ubinan / PDRB)
             'commodity' => ['nullable', 'string', 'max:100', 'in:padi,jagung,kedelai,tembakau,tebu,edamame,cabai,hortikultura,lainnya,non_komoditas'],
-            'ksa_segment_code' => ['nullable', 'string', 'max:20'],
-            'ksa_phase' => ['nullable', 'string', 'max:40', 'in:Vegetatif 1,Vegetatif 2,Generatif,Panen,Persiapan Lahan,Bera,Puso,Bukan Sawah'],
+            'ksa_segment_code' => ['nullable', 'string', 'max:20', 'regex:'.(string) config('bps.ksa.segment_regex')],
+            'ksa_phase' => $this->ksaPhaseRules($request, false),
             'statistical_impacts' => ['nullable', 'array', 'max:5'],
             'statistical_impacts.*' => ['string', 'max:50', 'in:luas_panen,produktivitas,jadwal_tanam,harga_petani,alih_fungsi_lahan'],
 
@@ -415,8 +417,8 @@ final class ReportController extends Controller
             'notes' => ['sometimes', 'nullable', 'string', 'max:5000'],
 
             'commodity' => ['sometimes', 'nullable', 'string', 'max:100', 'in:padi,jagung,kedelai,tembakau,tebu,edamame,cabai,hortikultura,lainnya,non_komoditas'],
-            'ksa_segment_code' => ['sometimes', 'nullable', 'string', 'max:20'],
-            'ksa_phase' => ['sometimes', 'nullable', 'string', 'max:40', 'in:Vegetatif 1,Vegetatif 2,Generatif,Panen,Persiapan Lahan,Bera,Puso,Bukan Sawah'],
+            'ksa_segment_code' => ['sometimes', 'nullable', 'string', 'max:20', 'regex:'.(string) config('bps.ksa.segment_regex')],
+            'ksa_phase' => $this->ksaPhaseRules($request, true),
             'statistical_impacts' => ['sometimes', 'nullable', 'array', 'max:5'],
             'statistical_impacts.*' => ['string', 'max:50', 'in:luas_panen,produktivitas,jadwal_tanam,harga_petani,alih_fungsi_lahan'],
 
@@ -670,12 +672,58 @@ final class ReportController extends Controller
     /** Komoditas padi (dari laporan atau detail panen) — P1-1. */
     private function isPadiHarvest(Request $request): bool
     {
+        return $this->commodityForKsa($request) === 'padi';
+    }
+
+    /** Komoditas yang dipakai untuk validasi konteks KSA (default padi). */
+    private function commodityForKsa(Request $request): string
+    {
         $commodity = $request->input('commodity');
         if (! is_string($commodity) || trim($commodity) === '') {
             $commodity = $request->input('harvest_detail.commodity');
         }
 
-        return is_string($commodity) && strtolower(trim($commodity)) === 'padi';
+        return is_string($commodity) && trim($commodity) !== ''
+            ? strtolower(trim($commodity))
+            : 'padi';
+    }
+
+    /**
+     * Aturan fase KSA berbasis tabel referensi (P1-2). Label lama tetap diterima
+     * agar laporan lama tidak gagal saat diedit (backward compatible).
+     *
+     * @return array<int, mixed>
+     */
+    private function ksaPhaseRules(Request $request, bool $sometimes): array
+    {
+        $rules = [$sometimes ? 'sometimes' : 'nullable', 'string', 'max:40'];
+        $rules[] = function (string $attribute, mixed $value, Closure $fail) use ($request): void {
+            if (! is_string($value) || $value === '') {
+                return;
+            }
+
+            $legacy = ['Vegetatif 1', 'Vegetatif 2', 'Generatif', 'Panen', 'Persiapan Lahan', 'Bera', 'Puso', 'Bukan Sawah'];
+            if (in_array($value, $legacy, true)) {
+                return;
+            }
+
+            $commodity = $this->commodityForKsa($request);
+            $exists = KsaPhase::where('commodity', $commodity)
+                ->where(static function ($query) use ($value): void {
+                    $query->where('label', $value);
+                    if (is_numeric($value)) {
+                        $query->orWhere('code', (int) $value);
+                    }
+                })
+                ->where('is_active', true)
+                ->exists();
+
+            if (! $exists) {
+                $fail('Fase KSA '.$value.' tidak dikenal untuk komoditas '.$commodity.'.');
+            }
+        };
+
+        return $rules;
     }
 
     /**

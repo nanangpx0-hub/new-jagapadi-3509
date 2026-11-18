@@ -130,6 +130,19 @@ export async function locateRegionByGps(latitude: number, longitude: number): Pr
   return res.data;
 }
 
+export interface KsaPhaseItem {
+  code: number;
+  label: string;
+  sort_order: number;
+}
+
+export async function listKsaPhases(commodity: string): Promise<KsaPhaseItem[]> {
+  const res = await apiFetch<{ status: string; data: KsaPhaseItem[] }>(
+    `/api/v1/reference/ksa-phases?commodity=${encodeURIComponent(commodity)}`,
+  );
+  return res.data;
+}
+
 export async function listOpts(params?: { category?: string; search?: string }): Promise<OptItem[]> {
   const query = new URLSearchParams();
   if (params?.category) query.set('category', params.category);

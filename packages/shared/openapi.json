@@ -2570,6 +2570,62 @@
                 }
             }
         },
+        "/v1/reference/ksa-phases": {
+            "get": {
+                "operationId": "reference.ksa-phases",
+                "summary": "Daftar fase KSA yang aktif untuk satu komoditas (P1-2)",
+                "tags": [
+                    "Reference"
+                ],
+                "responses": {
+                    "200": {
+                        "description": "",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "status": {
+                                            "type": "string",
+                                            "const": "ok"
+                                        },
+                                        "data": {
+                                            "type": "array",
+                                            "items": {
+                                                "$ref": "#/components/schemas/KsaPhase"
+                                            }
+                                        },
+                                        "meta": {
+                                            "type": "object",
+                                            "properties": {
+                                                "commodity": {
+                                                    "type": "string"
+                                                },
+                                                "total": {
+                                                    "type": "integer"
+                                                }
+                                            },
+                                            "required": [
+                                                "commodity",
+                                                "total"
+                                            ]
+                                        }
+                                    },
+                                    "required": [
+                                        "status",
+                                        "data",
+                                        "meta"
+                                    ]
+                                }
+                            }
+                        }
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/AuthenticationException"
+                    }
+                }
+            }
+        },
         "/v1/reference/ksa/import": {
             "post": {
                 "operationId": "reference.ksa.import",
@@ -2879,23 +2935,13 @@
                                             "string",
                                             "null"
                                         ],
+                                        "pattern": "^\\d{9}(-[A-C][1-3])?$",
                                         "maxLength": 20
                                     },
                                     "ksa_phase": {
                                         "type": [
                                             "string",
                                             "null"
-                                        ],
-                                        "enum": [
-                                            "Vegetatif 1",
-                                            "Vegetatif 2",
-                                            "Generatif",
-                                            "Panen",
-                                            "Persiapan Lahan",
-                                            "Bera",
-                                            "Puso",
-                                            "Bukan Sawah",
-                                            null
                                         ],
                                         "maxLength": 40
                                     },
@@ -3674,24 +3720,11 @@
                                             "string",
                                             "null"
                                         ],
+                                        "pattern": "^\\d{9}(-[A-C][1-3])?$",
                                         "maxLength": 20
                                     },
                                     "ksa_phase": {
-                                        "type": [
-                                            "string",
-                                            "null"
-                                        ],
-                                        "enum": [
-                                            "Vegetatif 1",
-                                            "Vegetatif 2",
-                                            "Generatif",
-                                            "Panen",
-                                            "Persiapan Lahan",
-                                            "Bera",
-                                            "Puso",
-                                            "Bukan Sawah",
-                                            null
-                                        ],
+                                        "type": "string",
                                         "maxLength": 40
                                     },
                                     "statistical_impacts": {
@@ -5805,6 +5838,54 @@
                 ],
                 "title": "District"
             },
+            "KsaPhase": {
+                "type": "object",
+                "properties": {
+                    "id": {
+                        "type": "integer"
+                    },
+                    "commodity": {
+                        "type": "string"
+                    },
+                    "code": {
+                        "type": "integer"
+                    },
+                    "label": {
+                        "type": "string"
+                    },
+                    "sort_order": {
+                        "type": "integer"
+                    },
+                    "is_active": {
+                        "type": "boolean"
+                    },
+                    "created_at": {
+                        "type": [
+                            "string",
+                            "null"
+                        ],
+                        "format": "date-time"
+                    },
+                    "updated_at": {
+                        "type": [
+                            "string",
+                            "null"
+                        ],
+                        "format": "date-time"
+                    }
+                },
+                "required": [
+                    "id",
+                    "commodity",
+                    "code",
+                    "label",
+                    "sort_order",
+                    "is_active",
+                    "created_at",
+                    "updated_at"
+                ],
+                "title": "KsaPhase"
+            },
             "Opt": {
                 "type": "object",
                 "properties": {
@@ -6201,6 +6282,9 @@
                             "type": "string"
                         }
                     },
+                    "is_segment_mismatch": {
+                        "type": "boolean"
+                    },
                     "subround": {
                         "type": "integer"
                     },
@@ -6237,6 +6321,7 @@
                     "ksa_segment_code",
                     "ksa_phase",
                     "statistical_impacts",
+                    "is_segment_mismatch",
                     "subround",
                     "quarter"
                 ],

@@ -22,6 +22,7 @@ import { compressPhoto } from '../offline/compress-image';
 import { saveDraft, uuid } from '../offline/database';
 import {
   createReportWithPhotos,
+  listKsaPhases,
   listOpts,
   locateRegionByGps,
   updateReport,
@@ -196,6 +197,14 @@ export function ReportForm({
   const optsQuery = useQuery({
     queryKey: ['opts'],
     queryFn: () => listOpts(),
+    staleTime: 5 * 60_000,
+  });
+
+  // Fase KSA berasal dari tabel referensi (P1-2), mengikuti komoditas aktif.
+  const ksaCommodity = (commodity || harvestCommodity || 'padi').toLowerCase();
+  const ksaPhasesQuery = useQuery({
+    queryKey: ['ksa-phases', ksaCommodity],
+    queryFn: () => listKsaPhases(ksaCommodity),
     staleTime: 5 * 60_000,
   });
 
@@ -1006,9 +1015,15 @@ export function ReportForm({
                 <label className={labelClass} htmlFor="ksa_phase">Fase Amatan KSA</label>
                 <select id="ksa_phase" className={inputClass} value={ksaPhase} onChange={(e) => setKsaPhase(e.target.value)}>
                   <option value="">-- Pilih fase --</option>
-                  {['Vegetatif 1', 'Vegetatif 2', 'Generatif', 'Panen', 'Persiapan Lahan', 'Bera', 'Puso', 'Bukan Sawah'].map((item) => (
-                    <option key={item} value={item}>{item}</option>
+                  {(ksaPhasesQuery.data ?? []).map((phase) => (
+                    <option key={phase.code} value={phase.label}>{phase.code} — {phase.label}</option>
                   ))}
+                  {/* Label lama tetap tersedia bila endpoint belum termuat (backward compatible). */}
+                  {ksaPhasesQuery.data === undefined
+                    ? ['Vegetatif 1', 'Vegetatif 2', 'Generatif', 'Panen', 'Persiapan Lahan', 'Bera', 'Puso', 'Bukan Sawah'].map((item) => (
+                        <option key={item} value={item}>{item}</option>
+                      ))
+                    : null}
                 </select>
               </div>
               <div className="sm:col-span-2">

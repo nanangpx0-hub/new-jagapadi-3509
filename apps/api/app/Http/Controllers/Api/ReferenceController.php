@@ -7,6 +7,7 @@ namespace App\Http\Controllers\Api;
 use App\Http\Controllers\Controller;
 use App\Models\District;
 use App\Models\KsaMonthly;
+use App\Models\KsaPhase;
 use App\Models\User;
 use Carbon\Carbon;
 use Illuminate\Http\JsonResponse;
@@ -64,6 +65,22 @@ final class ReferenceController extends Controller
             'status' => 'ok',
             'data' => $rows,
             'meta' => ['total' => count($rows)],
+        ]);
+    }
+
+    /** Daftar fase KSA yang aktif untuk satu komoditas (P1-2). */
+    public function ksaPhases(Request $request): JsonResponse
+    {
+        $commodity = strtolower(trim((string) $request->query('commodity', 'padi')));
+        $rows = KsaPhase::where('commodity', $commodity)
+            ->where('is_active', true)
+            ->orderBy('sort_order')
+            ->get(['code', 'label', 'sort_order']);
+
+        return response()->json([
+            'status' => 'ok',
+            'data' => $rows,
+            'meta' => ['commodity' => $commodity, 'total' => $rows->count()],
         ]);
     }
 

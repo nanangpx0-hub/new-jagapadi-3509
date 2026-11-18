@@ -23,6 +23,7 @@ BPS_KSA_SEGMENT_PREFIX_MATCH=warning
 | `ksa.segment_regex` | `/^\d{9}(-[A-C][1-3])?$/` | regex | Pola ID segmen KSA umum (9 digit + opsional subsegmen) | Apakah format ID segmen KSA edisi terbaru masih `NNNNNNNNN-[A-C][1-3]`? |
 | `ksa.segment_prefix_length` | `6` | digit | Prefiks 6 digit pertama adalah kode kecamatan (`3509xx`) | Apakah prefsegmen segmen selalu diawali kode kecamatan 6 digit? |
 | `ksa.segment_prefix_match` | `warning` | `warning`\|`reject` | Saat ragu, hasilkan peringatan (`is_segment_mismatch`), bukan penolakan (sesuai instruksi P1-2) | Apakah ketidaksesuaian prefiks harus menolak laporan atau hanya ditandai? |
+| `ksa_phases` (tabel) kode numerik padi & jagung | `1..9` (Persiapan Lahan … Sawah ditanami selain padi) | kode + label | Di-seed dari daftar lama di `ReportController` + kategori baru; **default sementara** | **Wajib dicocokkan dengan pedoman KSA edisi terbaru**, terutama kode numerik dan daftar fase jagung |
 | `ksa.level_note` | "Estimasi KSA tingkat kecamatan bersifat indikatif, bukan angka resmi BPS." | teks | Label wajib pada angka KSA kecamatan (P0-6) | Apakah kalimat ini sudah sesuai pedoman diseminasi BPS 3509? |
 | `crosscheck.min_puso_ha` | `10.0` | ha | Ambang puso KSA memicu under-reporting (P1-3) | Berapa ambang puso yang layak ditindaklanjuti? |
 | `crosscheck.under_reporting_ratio_pct` | `25.0` | % | Rasio luas laporan terhadap puso KSA (P1-3) | Berapa rasio minimum yang dianggap cukup melaporkan? |

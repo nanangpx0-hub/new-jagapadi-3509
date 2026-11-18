@@ -404,6 +404,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/v1/reference/ksa-phases": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Daftar fase KSA yang aktif untuk satu komoditas (P1-2) */
+        get: operations["reference.ksa-phases"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/v1/reference/ksa/import": {
         parameters: {
             query?: never;
@@ -748,6 +765,19 @@ export interface components {
             /** Format: date-time */
             updated_at: string | null;
         };
+        /** KsaPhase */
+        KsaPhase: {
+            id: number;
+            commodity: string;
+            code: number;
+            label: string;
+            sort_order: number;
+            is_active: boolean;
+            /** Format: date-time */
+            created_at: string | null;
+            /** Format: date-time */
+            updated_at: string | null;
+        };
         /** Opt */
         Opt: {
             id: number;
@@ -831,6 +861,7 @@ export interface components {
             ksa_segment_code: string | null;
             ksa_phase: string | null;
             statistical_impacts: string[] | null;
+            is_segment_mismatch: boolean;
             subround: number;
             quarter: number;
         };
@@ -1984,6 +2015,34 @@ export interface operations {
             401: components["responses"]["AuthenticationException"];
         };
     };
+    "reference.ksa-phases": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @constant */
+                        status: "ok";
+                        data: components["schemas"]["KsaPhase"][];
+                        meta: {
+                            commodity: string;
+                            total: number;
+                        };
+                    };
+                };
+            };
+            401: components["responses"]["AuthenticationException"];
+        };
+    };
     "reference.ksa.import": {
         parameters: {
             query?: never;
@@ -2093,8 +2152,7 @@ export interface operations {
                      */
                     commodity?: "padi" | "jagung" | "kedelai" | "tembakau" | "tebu" | "edamame" | "cabai" | "hortikultura" | "lainnya" | "non_komoditas" | null;
                     ksa_segment_code?: string | null;
-                    /** @enum {string|null} */
-                    ksa_phase?: "Vegetatif 1" | "Vegetatif 2" | "Generatif" | "Panen" | "Persiapan Lahan" | "Bera" | "Puso" | "Bukan Sawah" | null;
+                    ksa_phase?: string | null;
                     statistical_impacts?: ("luas_panen" | "produktivitas" | "jadwal_tanam" | "harga_petani" | "alih_fungsi_lahan")[] | null;
                     /** @description Foto lampiran (opsional untuk draf; wajib minimal 1 saat submit) */
                     photos?: string[];
@@ -2316,8 +2374,7 @@ export interface operations {
                     /** @enum {string|null} */
                     commodity?: "padi" | "jagung" | "kedelai" | "tembakau" | "tebu" | "edamame" | "cabai" | "hortikultura" | "lainnya" | "non_komoditas" | null;
                     ksa_segment_code?: string | null;
-                    /** @enum {string|null} */
-                    ksa_phase?: "Vegetatif 1" | "Vegetatif 2" | "Generatif" | "Panen" | "Persiapan Lahan" | "Bera" | "Puso" | "Bukan Sawah" | null;
+                    ksa_phase?: string;
                     statistical_impacts?: ("luas_panen" | "produktivitas" | "jadwal_tanam" | "harga_petani" | "alih_fungsi_lahan")[] | null;
                     pest_detail?: {
                         opt_id?: number;

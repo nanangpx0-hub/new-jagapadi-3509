@@ -39,6 +39,7 @@ class Report extends Model
         'report_type',
         'commodity',
         'ksa_segment_code',
+        'is_segment_mismatch',
         'ksa_phase',
         'statistical_impacts',
         'user_id',
@@ -68,6 +69,7 @@ class Report extends Model
             'latitude' => 'float',
             'longitude' => 'float',
             'is_coordinate_mismatch' => 'boolean',
+            'is_segment_mismatch' => 'boolean',
             'verified_at' => 'datetime',
             'statistical_impacts' => 'array',
         ];
