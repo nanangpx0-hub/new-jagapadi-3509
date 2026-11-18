@@ -1002,6 +1002,7 @@ export interface components {
             created_at: string | null;
             /** Format: date-time */
             updated_at: string | null;
+            pdrb_subkategori: string | null;
         };
         /** District */
         District: {

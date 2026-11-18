@@ -12,6 +12,7 @@ class Commodity extends Model
         'code',
         'name',
         'group',
+        'pdrb_subkategori',
         'bps_kbli',
         'is_active',
     ];

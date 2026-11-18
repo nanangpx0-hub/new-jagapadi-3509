@@ -998,6 +998,9 @@ export interface PdrbSubkategori {
   indikator_utama: { nama: string; nilai: number; satuan: string; sumber_nilai: string };
   perubahan: Record<string, PdrbChange>;
   penyebab: string[];
+  penyebab_rinci?: Array<{ penyebab: string; jumlah_laporan: number; luas_ha: number }>;
+  cakupan?: 'tercakup' | 'tidak_tercakup';
+  catatan?: string | null;
   sumber: string[];
   luas_terdampak_ha: number;
   ksa_simulasi: boolean;

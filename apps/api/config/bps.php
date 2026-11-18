@@ -13,6 +13,23 @@ declare(strict_types=1);
  * Semua nilai di bawah adalah DEFAULT SEMENTARA dan bukan angka resmi BPS.
  */
 return [
+    'pdrb' => [
+        // KONFIRMASI BPS 3509: struktur Lapangan Usaha A (Kategori A BPS) — J-6.
+        // Komoditas tanpa sumber data di JAGAPADI tetap ditampilkan sebagai tidak_tercakup.
+        'subkategori' => [
+            'A.1.a' => ['nama' => 'A.1.a Tanaman Pangan', 'komoditas' => ['padi', 'jagung', 'kedelai', 'edamame']],
+            'A.1.b' => ['nama' => 'A.1.b Tanaman Hortikultura Semusim', 'komoditas' => ['cabai', 'cabai_rawit', 'cabai_besar', 'bawang_merah']],
+            'A.1.c' => ['nama' => 'A.1.c Perkebunan Semusim', 'komoditas' => ['tembakau', 'tebu']],
+            'A.1.d' => ['nama' => 'A.1.d Hortikultura Tahunan', 'komoditas' => ['jeruk', 'buah_naga', 'pisang', 'hortikultura']],
+            'A.1.e' => ['nama' => 'A.1.e Perkebunan Tahunan', 'komoditas' => ['kopi', 'kakao', 'karet', 'kelapa']],
+            'A.1.f' => ['nama' => 'A.1.f Peternakan', 'komoditas' => []],
+            'A.1.g' => ['nama' => 'A.1.g Jasa Pertanian & Perburuan', 'komoditas' => []],
+            'A.2' => ['nama' => 'A.2 Kehutanan', 'komoditas' => []],
+            'A.3' => ['nama' => 'A.3 Perikanan', 'komoditas' => []],
+        ],
+        'tidak_tercakup_catatan' => 'Tidak dicakup oleh laporan lapangan JAGAPADI',
+    ],
+
     'quality' => [
         // KONFIRMASI BPS 3509: default sementara larangan verifikasi laporan sendiri (four-eyes, J-4).
         'allow_self_verification' => (bool) env('BPS_ALLOW_SELF_VERIFICATION', false),

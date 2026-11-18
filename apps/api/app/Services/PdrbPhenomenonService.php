@@ -18,29 +18,15 @@ final class PdrbPhenomenonService
 {
     public function __construct(private readonly AreaDeduplicator $areaDeduplicator) {}
 
-    /** @var array<string, array{nama: string, komoditas: list<string>}> */
-    private const SUBKATEGORI = [
-        'tanaman_pangan' => [
-            'nama' => 'Tanaman Pangan',
-            'komoditas' => ['padi', 'jagung', 'kedelai', 'edamame'],
-        ],
-        'hortikultura' => [
-            'nama' => 'Hortikultura',
-            'komoditas' => ['cabai', 'hortikultura'],
-        ],
-        'perkebunan' => [
-            'nama' => 'Perkebunan (tembakau & tebu)',
-            'komoditas' => ['tembakau', 'tebu'],
-        ],
-    ];
-
     /**
      * @return list<array<string, mixed>>
      */
     public function build(int $year, int $quarter, ?int $ownerId = null): array
     {
         $result = [];
-        foreach (self::SUBKATEGORI as $code => $definition) {
+        /** @var array<string, array{nama: string, komoditas: list<string>}> $definitions */
+        $definitions = config('bps.pdrb.subkategori', []);
+        foreach ($definitions as $code => $definition) {
             $current = $this->metric($year, $quarter, $definition['komoditas'], $ownerId);
             $previous = $this->metric(...$this->previousPeriod($year, $quarter), commodities: $definition['komoditas'], ownerId: $ownerId);
             $yearAgo = $this->metric($year - 1, $quarter, $definition['komoditas'], $ownerId);
@@ -62,9 +48,14 @@ final class PdrbPhenomenonService
                     'jumlah_laporan_y_on_y' => $this->change($current['jumlah_laporan'], $yearAgo['jumlah_laporan']),
                 ],
                 'penyebab' => $current['penyebab'],
+                'penyebab_rinci' => $current['penyebab_rinci'],
                 'sumber' => $current['sumber'],
                 'luas_terdampak_ha' => $current['luas_terdampak_ha'],
                 'ksa_simulasi' => $current['ksa_simulasi'],
+                'cakupan' => $definition['komoditas'] === [] ? 'tidak_tercakup' : 'tercakup',
+                'catatan' => $definition['komoditas'] === []
+                    ? (string) config('bps.pdrb.tidak_tercakup_catatan')
+                    : null,
             ];
         }
 
@@ -85,7 +76,7 @@ final class PdrbPhenomenonService
      * Hitung metrik satu subkategori pada satu triwulan.
      *
      * @param  list<string>  $commodities
-     * @return array{luas_panen_ha: float, jumlah_laporan: int, luas_terdampak_ha: float, penyebab: list<string>, sumber: list<string>, sumber_nilai: string, ksa_simulasi: bool}
+     * @return array{luas_panen_ha: float, jumlah_laporan: int, luas_terdampak_ha: float, penyebab: list<string>, penyebab_rinci: list<array<string, mixed>>, sumber: list<string>, sumber_nilai: string, ksa_simulasi: bool}
      */
     private function metric(int $year, int $quarter, array $commodities, ?int $ownerId = null): array
     {
@@ -105,8 +96,15 @@ final class PdrbPhenomenonService
         $areas = $this->areaDeduplicator->areas($reports);
         $harvestArea = $areas['harvest'];
         $affectedArea = round($areas['pest'] + $areas['weather'], 2);
-        /** @var list<string> $penyebab */
-        $penyebab = [];
+        /** @var array<string, array{penyebab: string, jumlah_laporan: int, luas_ha: float}> $rinci */
+        $rinci = [];
+        $tambahPenyebab = static function (string $label, float $luas) use (&$rinci): void {
+            if (! isset($rinci[$label])) {
+                $rinci[$label] = ['penyebab' => $label, 'jumlah_laporan' => 0, 'luas_ha' => 0.0];
+            }
+            $rinci[$label]['jumlah_laporan']++;
+            $rinci[$label]['luas_ha'] += $luas;
+        };
         /** @var list<string> $sumber */
         $sumber = [];
         foreach ($reports as $report) {
@@ -115,18 +113,21 @@ final class PdrbPhenomenonService
             }
             $pest = $report->getRelationValue('pestDetail');
             if ($pest instanceof ReportPestDetail) {
-                $penyebab[] = 'Serangan OPT ('.$pest->intensity_level.')';
+                $tambahPenyebab('Serangan OPT ('.$pest->intensity_level.')', (float) $pest->affected_area_ha);
             }
             $weather = $report->getRelationValue('weatherDetail');
             if ($weather instanceof ReportWeatherDetail) {
-                $penyebab[] = 'Cuaca: '.$weather->weather_condition;
+                $tambahPenyebab('Cuaca: '.$weather->weather_condition, (float) $weather->impacted_area_ha);
             }
             if (is_array($report->statistical_impacts)) {
                 foreach ($report->statistical_impacts as $impact) {
-                    $penyebab[] = 'Dampak statistik: '.(string) $impact;
+                    $tambahPenyebab('Dampak statistik: '.(string) $impact, 0.0);
                 }
             }
         }
+        $penyebabRinci = array_values($rinci);
+        usort($penyebabRinci, static fn (array $a, array $b): int => $b['luas_ha'] <=> $a['luas_ha']);
+        $penyebab = array_column($penyebabRinci, 'penyebab');
 
         $ksaQuery = KsaMonthly::where('year', $year)
             ->whereBetween('month', [$startMonth, $endMonth])
@@ -149,6 +150,7 @@ final class PdrbPhenomenonService
             'jumlah_laporan' => $reports->count(),
             'luas_terdampak_ha' => round($affectedArea, 2),
             'penyebab' => array_values(array_unique($penyebab)),
+            'penyebab_rinci' => $penyebabRinci,
             'sumber' => array_values(array_unique($sumber)),
             'sumber_nilai' => $sumberNilai,
             'ksa_simulasi' => $ksaSimulasi,

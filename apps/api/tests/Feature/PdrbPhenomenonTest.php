@@ -6,8 +6,10 @@ namespace Tests\Feature;
 
 use App\Models\District;
 use App\Models\KsaMonthly;
+use App\Models\Opt;
 use App\Models\Report;
 use App\Models\ReportHarvestDetail;
+use App\Models\ReportPestDetail;
 use App\Models\Sls;
 use App\Models\User;
 use Illuminate\Foundation\Testing\DatabaseTransactions;
@@ -71,8 +73,8 @@ final class PdrbPhenomenonTest extends TestCase
             ->getJson('/api/v1/phenomena/pdrb?year=2093&quarter=3')
             ->assertOk()->json('data');
 
-        $this->assertCount(3, $data['subkategori']);
-        $pangan = collect($data['subkategori'])->firstWhere('kode', 'tanaman_pangan');
+        $this->assertCount(9, $data['subkategori']);
+        $pangan = collect($data['subkategori'])->firstWhere('kode', 'A.1.a');
         $this->assertEquals(100, $pangan['indikator_utama']['nilai']);
         $this->assertSame('KSA', $pangan['indikator_utama']['sumber_nilai']);
         $this->assertEquals(25, $pangan['perubahan']['luas_panen_q_to_q']['persen']);
@@ -80,7 +82,7 @@ final class PdrbPhenomenonTest extends TestCase
         $this->assertContains('Dampak statistik: luas_panen', $pangan['penyebab']);
         $this->assertContains('LPA-20930715-0001', $pangan['sumber']);
 
-        $perkebunan = collect($data['subkategori'])->firstWhere('kode', 'perkebunan');
+        $perkebunan = collect($data['subkategori'])->firstWhere('kode', 'A.1.c');
         $this->assertEquals(20, $perkebunan['indikator_utama']['nilai']);
         $this->assertSame('laporan', $perkebunan['indikator_utama']['sumber_nilai']);
         $this->assertContains('LPA-20930720-0001', $perkebunan['sumber']);
@@ -98,7 +100,7 @@ final class PdrbPhenomenonTest extends TestCase
         $data = $this->actingAs($user)
             ->getJson('/api/v1/phenomena/pdrb?year=2094&quarter=3')
             ->assertOk()->json('data');
-        $perkebunan = collect($data['subkategori'])->firstWhere('kode', 'perkebunan');
+        $perkebunan = collect($data['subkategori'])->firstWhere('kode', 'A.1.c');
 
         $this->assertEquals(20, $perkebunan['indikator_utama']['nilai']);
         $this->assertEquals(2, $perkebunan['perubahan']['jumlah_laporan_q_to_q']['absolut']);
@@ -116,7 +118,7 @@ final class PdrbPhenomenonTest extends TestCase
         $data = $this->actingAs($petugas)
             ->getJson('/api/v1/phenomena/pdrb?year=2096&quarter=3')
             ->assertOk()->json('data');
-        $pangan = collect($data['subkategori'])->firstWhere('kode', 'tanaman_pangan');
+        $pangan = collect($data['subkategori'])->firstWhere('kode', 'A.1.a');
 
         $this->assertEquals(5, $pangan['indikator_utama']['nilai']);
         $this->assertSame('laporan', $pangan['indikator_utama']['sumber_nilai']);
@@ -125,9 +127,42 @@ final class PdrbPhenomenonTest extends TestCase
         $adminData = $this->actingAs($admin)
             ->getJson('/api/v1/phenomena/pdrb?year=2096&quarter=3')
             ->assertOk()->json('data');
-        $panganAdmin = collect($adminData['subkategori'])->firstWhere('kode', 'tanaman_pangan');
+        $panganAdmin = collect($adminData['subkategori'])->firstWhere('kode', 'A.1.a');
         $this->assertEquals(100, $panganAdmin['indikator_utama']['nilai']);
         $this->assertSame('KSA', $panganAdmin['indikator_utama']['sumber_nilai']);
+    }
+
+    public function test_subkategori_lengkap_kopi_dan_penyebab_rinci(): void
+    {
+        $admin = User::where('email', 'admin@jagapadi.test')->firstOrFail();
+        $district = District::firstOrFail();
+
+        foreach ([['Berat', 20.0], ['Sedang', 5.0]] as [$kondisi, $luas]) {
+            $report = Report::create([
+                'report_type' => 'pest', 'user_id' => $admin->id, 'status' => Report::STATUS_VERIFIED,
+                'report_date' => '2095-07-15', 'district_id' => $district->id,
+                'commodity' => 'tembakau',
+            ]);
+            ReportPestDetail::create([
+                'report_id' => $report->id, 'opt_id' => Opt::firstOrFail()->id,
+                'intensity_level' => $kondisi,
+                'affected_area_ha' => $luas,
+            ]);
+        }
+
+        $data = $this->actingAs($admin)
+            ->getJson('/api/v1/phenomena/pdrb?year=2095&quarter=3')->assertOk()->json('data');
+
+        $perkebunan = collect($data['subkategori'])->firstWhere('kode', 'A.1.c');
+        $this->assertContains('tembakau', $perkebunan['komoditas']);
+        $this->assertSame('Serangan OPT (Berat)', $perkebunan['penyebab_rinci'][0]['penyebab'] ?? null);
+
+        $tahunan = collect($data['subkategori'])->firstWhere('kode', 'A.1.e');
+        $this->assertContains('kopi', $tahunan['komoditas']);
+
+        $peternakan = collect($data['subkategori'])->firstWhere('kode', 'A.1.f');
+        $this->assertSame('tidak_tercakup', $peternakan['cakupan']);
+        $this->assertNotNull($peternakan['catatan']);
     }
 
     public function test_validasi_tahun_dan_triwulan(): void

@@ -540,7 +540,12 @@ export function PhenomenaPage() {
               {pdrbQuery.data.subkategori.map((item) => (
                 <div key={item.kode} className="rounded-lg border border-garis bg-panel2/60 p-4">
                   <div className="flex flex-wrap items-center justify-between gap-2">
-                    <h3 className="text-sm font-bold text-tinta">{item.nama}</h3>
+                    <h3 className="text-sm font-bold text-tinta">{item.kode} — {item.nama}</h3>
+                    {item.cakupan === 'tidak_tercakup' ? (
+                      <span className="rounded-full bg-chip-warn-bg/40 px-2 py-0.5 text-[10px] font-bold text-chip-warn-fg">
+                        {item.catatan}
+                      </span>
+                    ) : null}
                     {item.ksa_simulasi ? (
                       <span className="rounded-full bg-red-50 px-2 py-0.5 text-[10px] font-bold text-red-700">KSA SIMULASI</span>
                     ) : null}
@@ -557,7 +562,15 @@ export function PhenomenaPage() {
                       </p>
                     ))}
                   </div>
-                  {item.penyebab.length > 0 ? (
+                  {item.penyebab_rinci && item.penyebab_rinci.length > 0 ? (
+                    <ul className="mt-2 space-y-0.5 text-[11px] text-tinta2">
+                      {item.penyebab_rinci.map((rinci) => (
+                        <li key={rinci.penyebab}>
+                          {rinci.penyebab} — {rinci.jumlah_laporan} laporan, {num(rinci.luas_ha, 2)} Ha
+                        </li>
+                      ))}
+                    </ul>
+                  ) : item.penyebab.length > 0 ? (
                     <p className="mt-2 text-[11px] text-tinta2">Penyebab: {item.penyebab.join('; ')}</p>
                   ) : null}
                   {item.sumber.length > 0 ? (

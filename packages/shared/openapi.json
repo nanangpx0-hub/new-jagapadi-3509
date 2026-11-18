@@ -6796,6 +6796,12 @@
                             "null"
                         ],
                         "format": "date-time"
+                    },
+                    "pdrb_subkategori": {
+                        "type": [
+                            "string",
+                            "null"
+                        ]
                     }
                 },
                 "required": [
@@ -6806,7 +6812,8 @@
                     "bps_kbli",
                     "is_active",
                     "created_at",
-                    "updated_at"
+                    "updated_at",
+                    "pdrb_subkategori"
                 ],
                 "title": "Commodity"
             },

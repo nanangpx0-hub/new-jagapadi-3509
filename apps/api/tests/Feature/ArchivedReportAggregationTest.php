@@ -70,7 +70,7 @@ final class ArchivedReportAggregationTest extends TestCase
         // PDRB: tidak ada KSA pada tahun ini sehingga nilai berasal dari laporan.
         $pdrb = $this->actingAs($admin)
             ->getJson('/api/v1/phenomena/pdrb?year=2088&quarter=2')->assertOk()->json('data');
-        $pangan = collect($pdrb['subkategori'])->firstWhere('kode', 'tanaman_pangan');
+        $pangan = collect($pdrb['subkategori'])->firstWhere('kode', 'A.1.a');
         $this->assertEquals(10, $pangan['indikator_utama']['nilai']);
     }
 

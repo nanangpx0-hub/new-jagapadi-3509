@@ -17,7 +17,7 @@ manual, Catatan/Keterbatasan.
 | J-3 | Penutupan periode & snapshot rekap | DONE | (entri berikut) |
 | J-4 | Larang verifikasi laporan sendiri | DONE | (entri berikut) |
 | J-5 | UI impor data referensi & riwayat | DONE | (entri berikut) |
-| J-6 | Struktur lengkap PDRB kategori A | TODO | — |
+| J-6 | Struktur lengkap PDRB kategori A | DONE | (entri berikut) |
 | J-7 | Monitoring kelengkapan & ketepatan waktu | TODO | — |
 | J-8 | Produksi, harga, & kekuatan bukti PDRB | TODO | — |
 | J-9 | Kalender musim tanam & crosswalk Kemendagri | TODO | — |
@@ -145,6 +145,30 @@ frontend **4/4 lulus**; lint/analyse/typecheck/build lulus.
 **Cara verifikasi manual:** unggah CSV KSA dua kali → yang kedua 409; centang force → berhasil; buka halaman
 Impor Data Referensi untuk melihat tabel riwayat.
 **Catatan:** Duplikat dideteksi dari hash konten, bukan nama berkas; `?force=1` tetap mencatat entri baru.
+
+---
+
+## [J-6] Struktur lengkap PDRB kategori A & komoditas unggulan Jember — 2026-11-18
+
+**Status:** DONE
+**Masalah:** Subkategori PDRB di-hardcode hanya 3 kelompok; komoditas unggulan Jember belum ada;
+`penyebab` hanya `array_unique` tanpa frekuensi/luas.
+**Perubahan:**
+- Database: migrasi baru `2026_11_18_194624_add_pdrb_subkategori_to_commodities_table.php`.
+- Backend: `config/bps.php` — `pdrb.subkategori` (A.1.a…A.3, 9 entri) & catatan tidak_tercakup;
+  `CommoditySeeder` — 20 komoditas (10 lama dipertahankan + cabai_rawit, cabai_besar, bawang_merah,
+  jeruk, buah_naga, pisang, kopi, kakao, karet, kelapa) dengan `pdrb_subkategori`;
+  `PdrbPhenomenonService` — 9 subkategori selalu muncul, `cakupan`/`catatan`, `penyebab_rinci`
+  terstruktur `{penyebab, jumlah_laporan, luas_ha}` diurutkan menurun; field lama `penyebab` dipertahankan.
+- Frontend: tab PDRB menampilkan kode subkategori, badge tidak_tercakup, dan daftar `penyebab_rinci`;
+  sheet XLSX "Fenomena PDRB" menambah kolom Kode, Cakupan, Penyebab Rinci.
+- Konfigurasi: nilai baru `pdrb.*` (KONFIRMASI BPS 3509).
+**API:** `GET /api/v1/phenomena/pdrb` — `subkategori[].{kode,cakupan,catatan,penyebab_rinci}` (field lama tetap ada).
+**Test:** `PdrbPhenomenonTest` (4 test, termasuk 9 subkategori, kopi di A.1.e, A.1.f tidak_tercakup,
+urutan penyebab_rinci) — **lulus**. Total backend **161 lulus, 0 gagal (846 assertions)**;
+frontend **4/4 lulus**; lint/analyse/typecheck/build lulus.
+**Cara verifikasi manual:** buka tab Fenomena PDRB — 9 kartu subkategori A.1.a…A.3; A.1.f bertanda "Tidak dicakup".
+**Catatan:** Rentang kewajaran produktivitas untuk komoditas baru sengaja dikosongkan (belum yakin nilai BPS).
 
 ---
 

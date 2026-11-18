@@ -537,18 +537,23 @@ final class PhenomenonController extends Controller
         ], $crosscheck['anomalies']);
 
         $quarter = $filter->quarter ?? ($filter->month !== null ? (int) ceil($filter->month / 3) : 1);
-        $pdrbHeaders = ['Subkategori', 'Komoditas', 'Indikator Utama', 'Nilai', 'Satuan', 'Sumber Nilai', 'q-to-q (%)', 'y-on-y (%)', 'Penyebab', 'Sumber Laporan'];
+        $pdrbHeaders = ['Kode', 'Subkategori', 'Komoditas', 'Cakupan', 'Indikator Utama', 'Nilai', 'Satuan', 'Sumber Nilai', 'q-to-q (%)', 'y-on-y (%)', 'Penyebab Rinci', 'Sumber Laporan'];
         /** @var list<list<mixed>> $pdrbRows */
         $pdrbRows = [];
         $pdrbOwnerId = $user !== null && $user->hasRole('petugas') ? (int) $user->id : null;
         foreach ($this->pdrbService->build($filter->year, $quarter, $pdrbOwnerId) as $item) {
+            $rinci = array_map(
+                static fn (array $r): string => $r['penyebab'].' ('.$r['jumlah_laporan'].' laporan, '.$r['luas_ha'].' Ha)',
+                $item['penyebab_rinci'] ?? []
+            );
             $pdrbRows[] = [
-                $item['nama'], implode(', ', $item['komoditas']),
+                $item['kode'], $item['nama'], implode(', ', $item['komoditas']),
+                $item['cakupan'] ?? 'tercakup',
                 $item['indikator_utama']['nama'], $item['indikator_utama']['nilai'], $item['indikator_utama']['satuan'],
                 $item['indikator_utama']['sumber_nilai'],
                 $item['perubahan']['luas_panen_q_to_q']['persen'] ?? '',
                 $item['perubahan']['luas_panen_y_on_y']['persen'] ?? '',
-                implode('; ', $item['penyebab']), implode(', ', $item['sumber']),
+                implode('; ', $rinci), implode(', ', $item['sumber']),
             ];
         }
 
