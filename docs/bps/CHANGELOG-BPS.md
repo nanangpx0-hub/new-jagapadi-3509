@@ -179,3 +179,19 @@ kerangka dokumentasi dan pusat konfigurasi metodologi BPS (sesuai ATURAN WAJIB #
 **Catatan/Keterbatasan:** Bila `lbs_ha` kosong, aturan berbasis LBS dilewati dan dicatat di `ksa_crosscheck_notes`. Deduplikasi luas belum diterapkan di sini (P1-4).
 
 ---
+
+## [P1-4] Deduplikasi luas (hindari hitung ganda) — 2026-11-18
+
+**Status:** DONE
+**Masalah yang diselesaikan:** Temuan 3.7 — luas OPT, cuaca, dan panen dijumlahkan langsung per laporan sehingga beberapa petugas pada hamparan sama menggelembungkan angka.
+**Perubahan:**
+- Backend: `app/Support/AreaDeduplicator.php` (baru) — kelompok `(sls_id atau village_id, report_type, commodity, bulan)`, ambil maksimum per kelompok (strategi `max` dari config; `sum` juga didukung); `PhenomenonController::matrixRow()` memakai hasil deduplikasi; `raw_sum_ha` & `dedup_ha` ditambahkan ke summary & tiap baris matriks; helper lama `pestAffectedHa()`/`weatherImpactedHa()`/`harvestAreaHa()` dihapus.
+- Database: tidak ada.
+- Frontend: `PhenomenaPage.tsx` menampilkan "Luas mentah … Ha · Luas setelah deduplikasi … Ha"; tipe `raw_sum_ha`, `dedup_ha`.
+- Konfigurasi: `dedup.strategy` = `max` (BPS-000).
+**API:** `GET /api/phenomena/summary` — field baru `data.raw_sum_ha`, `data.dedup_ha`, dan `matrix[].raw_sum_ha`, `matrix[].dedup_ha`.
+**Test:** `tests/Feature/AreaDeduplicationTest.php` (4 test: 2 laporan SLS/bulan sama tidak dijumlahkan, SLS beda dijumlahkan, followup Gerdal tidak menambah luas, strategi `sum` via config) — **4 lulus, 0 gagal**. Total backend **97 lulus, 0 gagal (484 assertions)**; frontend **3/3 lulus**; semua verifikasi lulus.
+**Cara verifikasi manual:** buat 2 laporan hama pada SLS & bulan sama (luas 10 ha & 7 ha) — kolom Luas OPT harus 10 ha, dengan `raw_sum_ha=17` dan `dedup_ha=10`.
+**Catatan/Keterbatasan:** Deduplikasi memakai SLS/desa, bukan *union* poligon lahan (belum tersedia). Pemberat produktivitas (P0-4) masih memakai luas panen mentah per laporan.
+
+---

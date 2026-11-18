@@ -781,6 +781,8 @@ export interface PhenomenonMatrixRow {
   affected_pest_ha: number;
   impacted_weather_ha: number;
   harvest_area_ha: number;
+  raw_sum_ha?: number;
+  dedup_ha?: number;
   avg_productivity_ton_ha: number | null;
   avg_productivity_ku_ha_gkg?: number | null;
   avg_farmer_price_rp: number | null;
@@ -821,6 +823,8 @@ export interface PhenomenonSummary {
     explanation: string;
   }>;
   ksa_crosscheck_notes?: string[];
+  raw_sum_ha: number;
+  dedup_ha: number;
   ksa_meta: {
     source: string | null;
     release_status: string | null;

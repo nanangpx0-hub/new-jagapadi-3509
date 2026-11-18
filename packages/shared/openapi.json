@@ -2124,6 +2124,12 @@
                                                             "harvest_area_ha": {
                                                                 "type": "number"
                                                             },
+                                                            "raw_sum_ha": {
+                                                                "type": "number"
+                                                            },
+                                                            "dedup_ha": {
+                                                                "type": "number"
+                                                            },
                                                             "avg_productivity_ton_ha": {
                                                                 "type": [
                                                                     "number",
@@ -2173,6 +2179,8 @@
                                                             "affected_pest_ha",
                                                             "impacted_weather_ha",
                                                             "harvest_area_ha",
+                                                            "raw_sum_ha",
+                                                            "dedup_ha",
                                                             "avg_productivity_ton_ha",
                                                             "avg_productivity_ku_ha_gkg",
                                                             "avg_farmer_price_rp",
@@ -2304,6 +2312,12 @@
                                                         "type": "string"
                                                     }
                                                 },
+                                                "raw_sum_ha": {
+                                                    "type": "number"
+                                                },
+                                                "dedup_ha": {
+                                                    "type": "number"
+                                                },
                                                 "ksa_meta": {
                                                     "type": "object",
                                                     "properties": {
@@ -2338,6 +2352,8 @@
                                                 "ksa_anomalies",
                                                 "ksa_crosscheck",
                                                 "ksa_crosscheck_notes",
+                                                "raw_sum_ha",
+                                                "dedup_ha",
                                                 "ksa_meta",
                                                 "ksa_level_note",
                                                 "narratives"

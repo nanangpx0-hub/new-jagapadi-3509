@@ -18,6 +18,7 @@ use App\Models\ReportWeatherDetail;
 use App\Models\Sls;
 use App\Models\Village;
 use App\Services\KsaCrossCheckService;
+use App\Support\AreaDeduplicator;
 use App\Support\PhenomenonFilter;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\JsonResponse;
@@ -28,7 +29,10 @@ use Symfony\Component\HttpFoundation\StreamedResponse;
 
 final class PhenomenonController extends Controller
 {
-    public function __construct(private readonly KsaCrossCheckService $crossCheckService) {}
+    public function __construct(
+        private readonly KsaCrossCheckService $crossCheckService,
+        private readonly AreaDeduplicator $areaDeduplicator,
+    ) {}
 
     public function summary(Request $request): JsonResponse
     {
@@ -40,6 +44,7 @@ final class PhenomenonController extends Controller
 
         $matrix = $this->buildMatrix($filter, $reports, $periodLabel);
         $crosscheck = $this->crossCheckService->check($districts, $reports, $ksaByDistrict);
+        $areaTotals = $this->areaDeduplicator->areas($reports);
 
         $ksaAnomalies = array_values(array_map(
             fn (array $row): array => [
@@ -118,6 +123,8 @@ final class PhenomenonController extends Controller
                 'ksa_anomalies' => $ksaAnomalies,
                 'ksa_crosscheck' => $crosscheck['anomalies'],
                 'ksa_crosscheck_notes' => $crosscheck['notes'],
+                'raw_sum_ha' => $areaTotals['raw_sum'],
+                'dedup_ha' => $areaTotals['dedup'],
                 'ksa_meta' => $this->ksaMeta($filter),
                 'ksa_level_note' => (string) config('bps.ksa.level_note'),
                 'narratives' => $narratives,
@@ -345,6 +352,7 @@ final class PhenomenonController extends Controller
         $weather = $reports->where('report_type', 'weather');
         $harvest = $reports->where('report_type', 'harvest');
         $harvestMetrics = $this->weightedHarvestMetrics($harvest);
+        $areas = $this->areaDeduplicator->areas($reports);
 
         $row = [
             'district_id' => $district->id,
@@ -358,9 +366,11 @@ final class PhenomenonController extends Controller
             'harvest_count' => $harvest->count(),
             'weather_count' => $weather->count(),
             'equipment_count' => $reports->where('report_type', 'equipment')->count(),
-            'affected_pest_ha' => round($pests->sum(fn (Report $r) => $this->pestAffectedHa($r)), 2),
-            'impacted_weather_ha' => round($weather->sum(fn (Report $r) => $this->weatherImpactedHa($r)), 2),
-            'harvest_area_ha' => round($harvest->sum(fn (Report $r) => $this->harvestAreaHa($r)), 2),
+            'affected_pest_ha' => $areas['pest'],
+            'impacted_weather_ha' => $areas['weather'],
+            'harvest_area_ha' => $areas['harvest'],
+            'raw_sum_ha' => $areas['raw_sum'],
+            'dedup_ha' => $areas['dedup'],
             'avg_productivity_ton_ha' => $harvestMetrics['productivity_ton_ha'],
             'avg_productivity_ku_ha_gkg' => $harvestMetrics['productivity_ku_ha_gkg'],
             'avg_farmer_price_rp' => $harvestMetrics['farmer_price_rp'],
@@ -549,27 +559,6 @@ final class PhenomenonController extends Controller
         $sls = $this->sls($report);
 
         return $sls === null ? '' : (string) $sls->idsls;
-    }
-
-    private function pestAffectedHa(Report $report): float
-    {
-        $detail = $this->pestDetail($report);
-
-        return $detail === null ? 0.0 : (float) $detail->affected_area_ha;
-    }
-
-    private function weatherImpactedHa(Report $report): float
-    {
-        $detail = $this->weatherDetail($report);
-
-        return $detail === null ? 0.0 : (float) $detail->impacted_area_ha;
-    }
-
-    private function harvestAreaHa(Report $report): float
-    {
-        $detail = $this->harvestDetail($report);
-
-        return $detail === null ? 0.0 : (float) $detail->harvest_area_ha;
     }
 
     private function district(Report $report): ?District

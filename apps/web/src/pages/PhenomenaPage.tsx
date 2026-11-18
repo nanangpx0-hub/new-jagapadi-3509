@@ -338,6 +338,9 @@ export function PhenomenaPage() {
                 </tbody>
               </table>
             </div>
+            <p className="border-t border-garis px-3 py-2 text-[11px] text-tinta3">
+              Luas mentah: {num(summary.raw_sum_ha, 2)} Ha · Luas setelah deduplikasi: {num(summary.dedup_ha, 2)} Ha
+            </p>
             {summary.ksa_level_note ? (
               <p className="border-t border-garis px-3 py-2 text-[11px] italic text-tinta3">
                 Catatan: {summary.ksa_level_note}
