@@ -1071,6 +1071,7 @@ export interface components {
             lbs_ha: number | null;
             lbs_source: string | null;
             lbs_year: number | null;
+            kemendagri_code: string | null;
         };
         /** KsaPhase */
         KsaPhase: {
@@ -1284,6 +1285,7 @@ export interface components {
             updated_at: string | null;
             latitude: number | null;
             longitude: number | null;
+            kemendagri_code: string | null;
         };
     };
     responses: {
@@ -3134,9 +3136,9 @@ export interface operations {
                     latitude?: number | null;
                     longitude?: number | null;
                     notes?: string | null;
-                    commodity?: string;
+                    commodity?: string | null;
                     ksa_segment_code?: string | null;
-                    ksa_phase?: string;
+                    ksa_phase?: string | null;
                     statistical_impacts?: ("luas_panen" | "produktivitas" | "jadwal_tanam" | "harga_petani" | "alih_fungsi_lahan")[] | null;
                     pest_detail?: {
                         opt_id?: number;

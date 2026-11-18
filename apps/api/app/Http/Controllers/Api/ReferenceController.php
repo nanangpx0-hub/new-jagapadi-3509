@@ -7,6 +7,7 @@ namespace App\Http\Controllers\Api;
 use App\Http\Controllers\Controller;
 use App\Models\BpsRelease;
 use App\Models\Commodity;
+use App\Models\CropPhase;
 use App\Models\District;
 use App\Models\KsaMonthly;
 use App\Models\KsaPhase;
@@ -17,7 +18,6 @@ use Carbon\Carbon;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Http\UploadedFile;
-use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
 use Throwable;
@@ -31,6 +31,17 @@ use Throwable;
 final class ReferenceController extends Controller
 {
     public function __construct(private readonly ReferenceImportHistory $importHistory) {}
+
+    /** Peta kode kecamatan BPS & Kemendagri -> id (J-9). */
+    private function districtCodeMap(): array
+    {
+        $map = District::pluck('id', 'code')->all();
+        foreach (District::whereNotNull('kemendagri_code')->get(['id', 'kemendagri_code']) as $district) {
+            $map[(string) $district->kemendagri_code] = (int) $district->id;
+        }
+
+        return $map;
+    }
 
     /** Riwayat impor referensi (J-5). */
     public function imports(): JsonResponse
@@ -210,7 +221,7 @@ final class ReferenceController extends Controller
                 ]);
             }
 
-            $districts = District::pluck('id', 'code');
+            $districts = collect($this->districtCodeMap());
             $line = 1;
             while (($row = fgetcsv($handle)) !== false) {
                 $line++;
@@ -295,6 +306,43 @@ final class ReferenceController extends Controller
         ]);
     }
 
+    /** Daftar fase tanaman (pertumbuhan OPT) yang aktif untuk satu komoditas. */
+    public function cropPhases(Request $request): JsonResponse
+    {
+        $commodity = strtolower(trim((string) $request->query('commodity', 'padi')));
+        if ($commodity === '') {
+            $commodity = 'padi';
+        }
+
+        $rows = CropPhase::where('commodity', $commodity)
+            ->where('is_active', true)
+            ->orderBy('sort_order')
+            ->get(['code', 'label', 'sort_order']);
+
+        $fallback = false;
+        if ($rows->isEmpty()) {
+            $rows = CropPhase::where('commodity', 'lainnya')
+                ->where('is_active', true)
+                ->orderBy('sort_order')
+                ->get(['code', 'label', 'sort_order']);
+            $fallback = true;
+        }
+
+        $meta = [
+            'commodity' => $commodity,
+            'total' => $rows->count(),
+        ];
+        if ($fallback) {
+            $meta['fallback'] = true;
+        }
+
+        return response()->json([
+            'status' => 'ok',
+            'data' => $rows,
+            'meta' => $meta,
+        ]);
+    }
+
     public function ksaImport(Request $request): JsonResponse
     {
         $validated = $request->validate([
@@ -332,7 +380,7 @@ final class ReferenceController extends Controller
                 }
             }
 
-            $districtCodes = District::pluck('id', 'code');
+            $districtCodes = $this->districtCodeMap();
             $line = 1;
 
             DB::transaction(function () use ($handle, $header, $districtCodes, $user, &$line, &$inserted, &$updated, &$rejected): void {
@@ -419,9 +467,9 @@ final class ReferenceController extends Controller
     /**
      * Validasi satu baris. Mengembalikan null bila valid, atau teks alasan.
      *
-     * @param  Collection<int|string, int>  $districtCodes
+     * @param  array<string, int>  $districtCodes
      */
-    private function validateRow(array $data, $districtCodes): ?string
+    private function validateRow(array $data, array $districtCodes): ?string
     {
         foreach (self::KSA_COLUMNS as $column) {
             if (! array_key_exists($column, $data)) {
@@ -429,7 +477,7 @@ final class ReferenceController extends Controller
             }
         }
 
-        if ($data['kode_kecamatan'] === '' || ! $districtCodes->has($data['kode_kecamatan'])) {
+        if ($data['kode_kecamatan'] === '' || ! array_key_exists($data['kode_kecamatan'], $districtCodes)) {
             return 'Kode kecamatan tidak ditemukan: '.$data['kode_kecamatan'];
         }
 

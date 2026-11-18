@@ -20,7 +20,7 @@ manual, Catatan/Keterbatasan.
 | J-6 | Struktur lengkap PDRB kategori A | DONE | (entri berikut) |
 | J-7 | Monitoring kelengkapan & ketepatan waktu | DONE | (entri berikut) |
 | J-8 | Produksi, harga, & kekuatan bukti PDRB | DONE | (entri berikut) |
-| J-9 | Kalender musim tanam & crosswalk Kemendagri | TODO | — |
+| J-9 | Kalender musim tanam & crosswalk Kemendagri | DONE | (entri berikut) |
 | J-10 | Index komposit & query rentang tanggal | TODO | — |
 
 ---
@@ -217,6 +217,29 @@ frontend **4/4 lulus**; lint/analyse/typecheck/build lulus.
 **Cara verifikasi manual:** buka tab Fenomena PDRB — setiap subkategori tercakup menampilkan produksi,
 harga, dan "(bukti lapangan: …)".
 **Catatan:** Ambang bukti default sementara; `pangsa_luas_ksa_pct` = rasio luas laporan terhadap KSA (maks 100%).
+
+---
+
+## [J-9] Kalender musim tanam & crosswalk kode wilayah Kemendagri — 2026-11-18
+
+**Status:** DONE
+**Masalah:** Koordinasi dengan Dinas Pertanian memakai musim tanam (MT) yang belum tersedia sebagai filter;
+kode Kemendagri (`35.09.xx`) berbeda urutan dengan kode BPS 7 digit sehingga impor mitra rawan salah kecamatan.
+**Perubahan:**
+- Database: migrasi baru `2026_11_18_204856_add_kemendagri_codes_to_wilayah_tables.php` —
+  `districts.kemendagri_code` (unik) & `villages.kemendagri_code` (index).
+- Backend: `config/bps.php` — `calendar.musim_tanam` (MT I Okt–Mar, MT II Apr–Jul, MT III Agu–Sep);
+  `PhenomenonFilter` menerima `?musim_tanam=1..3&tahun_musim=` (MT I lintas tahun, label "MT I 2026/2027"),
+  menolak kombinasi dengan bulan/subround/triwulan; `ReferenceController` menerima `kode_kecamatan`
+  BPS **atau** Kemendagri pada impor KSA/LBS; perintah `bps:import-kemendagri-codes {csv}`.
+- Frontend: `WilayahPage.tsx` menampilkan kedua kode (BPS & Kemendagri) untuk kecamatan/desa; tipe diperbarui.
+- Konfigurasi: `calendar.musim_tanam` (KONFIRMASI BPS 3509).
+**API:** `GET /api/phenomena/summary?musim_tanam=1&tahun_musim=2026`; `POST /api/v1/reference/ksa|lbs/import` menerima kode Kemendagri.
+**Test:** `tests/Feature/MusimTanamTest.php` (4 test: filter MT I lintas tahun, konflik 422, impor KSA
+dengan kode Kemendagri, command crosswalk) — **lulus**. Total backend **176 lulus, 0 gagal (916 assertions)**;
+frontend **9/9 lulus**; lint/analyse/typecheck/build lulus.
+**Cara verifikasi manual:** `GET /api/phenomena/summary?musim_tanam=1&tahun_musim=2026` → label MT I 2026/2027.
+**Catatan:** `tahun_musim` adalah tahun awal musim; MT II/III tidak melintasi tahun.
 
 ---
 
@@ -832,5 +855,33 @@ kerangka dokumentasi dan pusat konfigurasi metodologi BPS (sesuai ATURAN WAJIB #
 **Test:** `tests/Feature/BpsWebApiIntegrationTest.php` (3 test memakai `Http::fake()` — tanpa panggilan API sungguhan: tanpa kunci tidak ada request, dengan kunci upsert rilis, respons 403 diabaikan) — **3 lulus, 0 gagal**. Total backend **134 lulus, 0 gagal (647 assertions)**; lint & analyse lulus.
 **Cara verifikasi manual:** tanpa `BPS_WEBAPI_KEY`, jalankan job → log "kunci belum dikonfigurasi"; isi kunci di `.env` lalu `php artisan queue:work` → tabel `bps_releases` terisi.
 **Catatan/Keterbatasan:** Path endpoint WebAPI (`/statistic`) dan struktur respons perlu disesuaikan dengan kontrak WebAPI yang dipakai BPS 3509; faktor `retry/backoff` memakai bawaan queue Laravel.
+
+---
+
+## [UX-1] Fase tanaman mengikuti komoditas pada laporan Hama & Penyakit — 2026-11-18
+
+**Status:** DONE
+**Masalah yang diselesaikan:** Dropdown "Fase tanaman" pada laporan hama memakai daftar tetap
+`vegetatif/generatif/panen` untuk semua komoditas, padahal stadia pengamatan OPT padi, jagung, kedelai,
+dan cabai berbeda. Blok "Konteks Statistik BPS (Opsional)" juga tidak relevan untuk laporan hama.
+**Perubahan:**
+- Backend: model `CropPhase`; `ReferenceController::cropPhases()` (fallback ke `lainnya` + `meta.fallback`);
+  `ReportController::cropPhaseRules()` memvalidasi `pest_detail.crop_phase` terhadap `crop_phases` sesuai
+  `pest_detail.crop_type` (saat update tanpa `crop_type` memakai nilai tersimpan); nilai lama
+  `vegetatif|generatif|panen` tetap diterima.
+- Database: migrasi `2026_11_18_203000_create_crop_phases_table.php` sekaligus mengisi data awal lewat
+  `CropPhaseSeeder` (25 baris: padi 7, jagung 5, kedelai 5, cabai 5, lainnya 3). `DatabaseSeeder` juga
+  memanggil `CropPhaseSeeder` (idempoten, `updateOrCreate`).
+- Frontend: `lib/cropPhases.ts` (`CROP_PHASE_FALLBACK` untuk offline, `formatCropPhaseLabel`,
+  `formatLegacyPhaseLabel`); `ReportForm.tsx` — fase mengikuti komoditas, reset saat komoditas berganti,
+  nilai lama tampil sebagai "(data lama)"; blok Konteks Statistik BPS disembunyikan untuk laporan hama dan
+  `commodity` diturunkan dari `crop_type`; `ReportDetailPage.tsx` menampilkan label fase.
+- Konfigurasi: tidak ada.
+**API:** `GET /api/v1/reference/crop-phases?commodity=padi` (permission `reference-data.view`).
+**Test:** `tests/Feature/CropPhaseTest.php` (6 test) dan `src/__tests__/crop-phases.test.ts` (5 test) — lulus.
+**Cara verifikasi manual:** `/reports/new` → Hama & Penyakit → ganti Komoditas Padi ↔ Jagung → daftar fase
+berganti dan fase yang tidak cocok ter-reset; detail laporan menampilkan label fase.
+**Catatan/Keterbatasan:** Daftar fase adalah **default sementara** — perlu dikonfirmasi ke POPT / Dinas
+Pertanian Jember. Isi `CROP_PHASE_FALLBACK` harus diselaraskan manual bila `CropPhaseSeeder` diubah.
 
 ---

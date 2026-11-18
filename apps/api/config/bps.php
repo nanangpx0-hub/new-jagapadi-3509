@@ -45,6 +45,16 @@ return [
         'allow_self_verification' => (bool) env('BPS_ALLOW_SELF_VERIFICATION', false),
     ],
 
+    'calendar' => [
+        // KONFIRMASI BPS 3509: kalender musim tanam Jember (J-9).
+        // MT I melintasi tahun: Okt tahun N s.d. Mar tahun N+1.
+        'musim_tanam' => [
+            1 => ['nama' => 'MT I', 'start_month' => 10, 'end_month' => 3],
+            2 => ['nama' => 'MT II', 'start_month' => 4, 'end_month' => 7],
+            3 => ['nama' => 'MT III', 'start_month' => 8, 'end_month' => 9],
+        ],
+    ],
+
     'period' => [
         // KONFIRMASI BPS 3509: default sementara batas keterlambatan input tanggal kejadian
         // terhadap tanggal laporan (hari). J-2.

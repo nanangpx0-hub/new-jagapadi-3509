@@ -16,6 +16,7 @@ class District extends Model
 
     protected $fillable = [
         'code',
+        'kemendagri_code',
         'regency_bps_code',
         'name',
         'latitude',

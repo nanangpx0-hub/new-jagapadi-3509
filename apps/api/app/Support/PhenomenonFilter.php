@@ -7,6 +7,7 @@ namespace App\Support;
 use App\Models\Report;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\Request;
+use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\Validator;
 use Illuminate\Validation\ValidationException;
 
@@ -37,6 +38,10 @@ final class PhenomenonFilter
         public readonly ?int $districtId,
         public readonly bool $onlyVerified,
         public readonly ?int $ownerId,
+        public readonly ?int $musimTanam = null,
+        public readonly ?int $tahunMusim = null,
+        public readonly ?string $rangeStart = null,
+        public readonly ?string $rangeEnd = null,
     ) {}
 
     /** Bangun filter sekaligus memvalidasi parameter permintaan. */
@@ -47,6 +52,8 @@ final class PhenomenonFilter
             'month' => ['sometimes', 'integer', 'between:1,12'],
             'subround' => ['sometimes', 'integer', 'between:1,3'],
             'quarter' => ['sometimes', 'integer', 'between:1,4'],
+            'musim_tanam' => ['sometimes', 'integer', 'between:1,3'],
+            'tahun_musim' => ['sometimes', 'integer', 'between:2000,2100'],
             'district_id' => ['sometimes', 'integer'],
             'commodity' => ['sometimes', 'string', 'max:50'],
             'include_unverified' => ['sometimes', 'boolean'],
@@ -58,6 +65,12 @@ final class PhenomenonFilter
         if (isset($validated['subround'], $validated['quarter'])) {
             throw ValidationException::withMessages([
                 'subround' => ['Subround dan triwulan tidak boleh digunakan bersamaan.'],
+            ]);
+        }
+        if (isset($validated['musim_tanam']) && (isset($validated['month'])
+            || isset($validated['quarter']) || isset($validated['subround']))) {
+            throw ValidationException::withMessages([
+                'musim_tanam' => ['Musim tanam tidak boleh dikombinasikan dengan bulan, subround, atau triwulan.'],
             ]);
         }
 
@@ -74,6 +87,10 @@ final class PhenomenonFilter
 
         $user = $request->user();
         $ownerId = $user !== null && $user->hasRole('petugas') ? (int) $user->id : null;
+        $musimTanam = isset($validated['musim_tanam']) ? (int) $validated['musim_tanam'] : null;
+        $tahunMusim = isset($validated['tahun_musim']) ? (int) $validated['tahun_musim']
+            : (isset($validated['year']) ? (int) $validated['year'] : (int) now()->year);
+        $range = self::musimRange($musimTanam, $tahunMusim);
 
         return new self(
             year: isset($validated['year']) ? (int) $validated['year'] : (int) now()->year,
@@ -86,7 +103,31 @@ final class PhenomenonFilter
             districtId: isset($validated['district_id']) ? (int) $validated['district_id'] : null,
             onlyVerified: $onlyVerified,
             ownerId: $ownerId,
+            musimTanam: $musimTanam,
+            tahunMusim: $musimTanam !== null ? $tahunMusim : null,
+            rangeStart: $range[0],
+            rangeEnd: $range[1],
         );
+    }
+
+    /** @return array{0: string|null, 1: string|null} */
+    private static function musimRange(?int $musim, int $year): array
+    {
+        if ($musim === null) {
+            return [null, null];
+        }
+        $definisi = config('bps.calendar.musim_tanam.'.$musim, []);
+        if (! is_array($definisi) || ! isset($definisi['start_month'], $definisi['end_month'])) {
+            return [null, null];
+        }
+        // tahun_musim = tahun awal musim (MT I: Okt tahun N s.d. Mar tahun N+1).
+        $startYear = $year;
+        $endYear = $definisi['start_month'] > $definisi['end_month'] ? $year + 1 : $year;
+
+        return [
+            sprintf('%04d-%02d-01', $startYear, $definisi['start_month']),
+            Carbon::create($endYear, $definisi['end_month'], 1)->endOfMonth()->toDateString(),
+        ];
     }
 
     /** `all`/`semua` berarti tanpa filter komoditas; selain itu lowercase. */
@@ -156,7 +197,11 @@ final class PhenomenonFilter
             ? [$this->month]
             : ($this->periodMonths() ?? range(1, 12));
         $query->whereIn('status', $this->statuses());
-        Report::applyReferencePeriod($query, $this->year, $months);
+        if ($this->rangeStart !== null && $this->rangeEnd !== null) {
+            $query->whereBetween(Report::referenceDateSql(), [$this->rangeStart, $this->rangeEnd]);
+        } else {
+            Report::applyReferencePeriod($query, $this->year, $months);
+        }
 
         if ($this->commodity !== 'all') {
             // P0-2/P3-fix: laporan panen & OPT difilter ketat per komoditas,
@@ -184,7 +229,18 @@ final class PhenomenonFilter
 
     public function applyToKsaQuery(Builder $query): void
     {
-        $query->where('year', $this->year);
+        if ($this->rangeStart !== null && $this->rangeEnd !== null) {
+            $startYear = (int) substr($this->rangeStart, 0, 4);
+            $startMonth = (int) substr($this->rangeStart, 5, 2);
+            $endYear = (int) substr($this->rangeEnd, 0, 4);
+            $endMonth = (int) substr($this->rangeEnd, 5, 2);
+            $query->where(static function (Builder $q) use ($startYear, $startMonth, $endYear, $endMonth): void {
+                $q->where('year', $startYear)->where('month', '>=', $startMonth)
+                    ->orWhere('year', $endYear)->where('month', '<=', $endMonth);
+            });
+        } else {
+            $query->where('year', $this->year);
+        }
         if (! $this->isAllCommodities()) {
             $query->where('commodity', $this->commodity);
         }
@@ -203,6 +259,18 @@ final class PhenomenonFilter
 
     public function periodLabel(): string
     {
+        if ($this->musimTanam !== null && $this->tahunMusim !== null) {
+            $definisi = config('bps.calendar.musim_tanam.'.$this->musimTanam, []);
+            if (is_array($definisi) && isset($definisi['nama'])) {
+                $label = $definisi['nama'].' '.$this->tahunMusim;
+                if ($this->rangeStart !== null && $this->rangeEnd !== null
+                    && substr($this->rangeStart, 0, 4) !== substr($this->rangeEnd, 0, 4)) {
+                    $label .= '/'.substr($this->rangeEnd, 0, 4);
+                }
+
+                return $label;
+            }
+        }
         if ($this->subround !== null && $this->subround >= 1 && $this->subround <= 3) {
             return 'Subround '.self::ROMAN[$this->subround]
                 .' ('.self::SUBROUND_MONTHS[$this->subround].') '.$this->year;

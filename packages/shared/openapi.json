@@ -4530,7 +4530,10 @@
                                         "maxLength": 5000
                                     },
                                     "commodity": {
-                                        "type": "string",
+                                        "type": [
+                                            "string",
+                                            "null"
+                                        ],
                                         "maxLength": 100
                                     },
                                     "ksa_segment_code": {
@@ -4542,7 +4545,10 @@
                                         "maxLength": 20
                                     },
                                     "ksa_phase": {
-                                        "type": "string",
+                                        "type": [
+                                            "string",
+                                            "null"
+                                        ],
                                         "maxLength": 40
                                     },
                                     "statistical_impacts": {
@@ -7166,6 +7172,12 @@
                             "integer",
                             "null"
                         ]
+                    },
+                    "kemendagri_code": {
+                        "type": [
+                            "string",
+                            "null"
+                        ]
                     }
                 },
                 "required": [
@@ -7181,7 +7193,8 @@
                     "updated_at",
                     "lbs_ha",
                     "lbs_source",
-                    "lbs_year"
+                    "lbs_year",
+                    "kemendagri_code"
                 ],
                 "title": "District"
             },
@@ -8160,6 +8173,12 @@
                             "number",
                             "null"
                         ]
+                    },
+                    "kemendagri_code": {
+                        "type": [
+                            "string",
+                            "null"
+                        ]
                     }
                 },
                 "required": [
@@ -8173,7 +8192,8 @@
                     "created_at",
                     "updated_at",
                     "latitude",
-                    "longitude"
+                    "longitude",
+                    "kemendagri_code"
                 ],
                 "title": "Village"
             }

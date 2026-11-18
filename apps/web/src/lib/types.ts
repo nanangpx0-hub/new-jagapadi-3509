@@ -3,6 +3,7 @@
 export interface DistrictItem {
   id: number;
   code: string;
+  kemendagri_code?: string | null;
   name: string;
   latitude: number | null;
   longitude: number | null;
@@ -13,6 +14,7 @@ export interface VillageItem {
   id: number;
   district_id: number;
   code: string;
+  kemendagri_code?: string | null;
   name: string;
   fallback_radius_m: number | null;
 }

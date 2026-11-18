@@ -105,18 +105,26 @@ export function WilayahPage() {
       )}
 
       {district && (
+        <>
+        <p className="text-[11px] text-tinta3">
+          Kecamatan {district.name} — kode BPS {district.code}
+          {district.kemendagri_code ? ` · kode Kemendagri ${district.kemendagri_code}` : ''}
+        </p>
         <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
           <StatCard label="SLS di Kecamatan" value={statsQuery.data ? String(statsQuery.data.total_sls) : '—'} />
           <StatCard label="Desa/Kelurahan" value={statsQuery.data ? String(statsQuery.data.total_villages) : '—'} />
           <StatCard label="Jiwa (Muatan KK)" value={statsQuery.data ? statsQuery.data.total_muatan.toLocaleString('id-ID') : '—'} />
           <StatCard label="Luas Wilayah (ha)" value={statsQuery.data ? statsQuery.data.total_luas_ha.toLocaleString('id-ID', { maximumFractionDigits: 1 }) : '—'} />
         </div>
+        </>
       )}
 
       {village && (
         <Panel
           title={`SLS di Desa/Kelurahan ${village.name}`}
-          subtitle={village ? `${village.code} · ${village.name}` : undefined}
+          subtitle={village
+            ? `BPS ${village.code}${village.kemendagri_code ? ` · Kemendagri ${village.kemendagri_code}` : ''} · ${village.name}`
+            : undefined}
           actions={
             summary && (
               <span className="text-[11px] font-semibold text-tinta2">
