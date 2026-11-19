@@ -39,6 +39,14 @@ Schedule::command('ext:climate-era5')
     ->runInBackground()
     ->name('climate-era5-mingguan');
 
+// Curah hujan CHIRPS per poligon kecamatan (ClimateSERV); data final tertunda ±7 minggu -> bulanan.
+Schedule::command('ext:climate-chirps')
+    ->monthlyOn(5, '04:00')
+    ->timezone('Asia/Jakarta')
+    ->withoutOverlapping(120)
+    ->runInBackground()
+    ->name('climate-chirps-bulanan');
+
 // Pekerja antrean (QUEUE_CONNECTION=database) tanpa proses permanen: setiap menit
 // memproses job yang menunggu lalu berhenti. Penjadwal dipicu Task Scheduler
 // Windows "JAGAPADI Laravel Scheduler" (scripts/windows/pasang-penjadwal-laravel.ps1).

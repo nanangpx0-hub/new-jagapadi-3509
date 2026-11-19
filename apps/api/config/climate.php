@@ -38,6 +38,23 @@ return [
         'attribution' => 'Sumber: Open-Meteo Historical Weather API (reanalisis ECMWF ERA5), CC BY 4.0 — estimasi, bukan pengamatan BMKG',
     ],
 
+    /*
+     | Sumber `chirps`: CHIRPS v2 (UCSB Climate Hazards Center), curah hujan harian
+     | satelit + pos hujan, grid 0,05° (±5,5 km), domain publik. Rata-rata per poligon
+     | kecamatan (gabungan poligon SLS) dihitung oleh ClimateSERV (NASA/USAID SERVIR).
+     | Data final tertunda ±6–8 minggu. https://climateserv.servirglobal.net
+     */
+    'chirps' => [
+        'url' => (string) env('CLIMATE_CHIRPS_URL', 'https://climateserv.servirglobal.net/api'),
+        'datatype' => 0,            // 0 = CHIRPS (ClimateSERV)
+        'timeout' => 60,
+        'poll_interval_ms' => (int) env('CLIMATE_CHIRPS_POLL_MS', 5000),
+        'max_wait_seconds' => (int) env('CLIMATE_CHIRPS_MAX_WAIT', 900),
+        'request_delay_ms' => (int) env('CLIMATE_CHIRPS_REQUEST_DELAY_MS', 3000),
+        'simplify_degrees' => 0.003, // penyederhanaan poligon (±300 m) agar URL tetap ringkas
+        'attribution' => 'Sumber: CHIRPS v2 (UCSB Climate Hazards Center) via ClimateSERV (NASA/USAID SERVIR) — estimasi satelit, bukan pengamatan BMKG',
+    ],
+
     'backfill_from' => '2018-01-01',
 
     'user_agent' => (string) env('CLIMATE_USER_AGENT', 'JAGAPADI-v3/1.0 (+https://jagapadi.my.id)'),

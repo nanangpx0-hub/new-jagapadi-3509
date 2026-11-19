@@ -13,7 +13,8 @@ use Illuminate\Support\Facades\DB;
 
 /**
  * Deret cuaca harian/bulanan per kecamatan atau rata-rata kabupaten.
- * Sumber `era5` = estimasi reanalisis (Open-Meteo/ECMWF ERA5), bukan pengamatan BMKG.
+ * Sumber `era5` = estimasi reanalisis (Open-Meteo/ECMWF ERA5); `chirps` = curah hujan
+ * satelit+pos hujan per poligon kecamatan. Keduanya estimasi, bukan pengamatan BMKG.
  */
 final class ClimateController extends Controller
 {
@@ -24,7 +25,7 @@ final class ClimateController extends Controller
             'from' => ['nullable', 'date'],
             'to' => ['nullable', 'date', 'after_or_equal:from'],
             'interval' => ['nullable', 'in:harian,bulanan'],
-            'source' => ['nullable', 'in:era5'],
+            'source' => ['nullable', 'in:era5,chirps'],
         ]);
         $source = (string) ($validated['source'] ?? 'era5');
         $interval = (string) ($validated['interval'] ?? 'bulanan');
@@ -117,8 +118,10 @@ final class ClimateController extends Controller
             'data' => $rows->values(),
             'meta' => [
                 'sumber' => $source,
-                'atribusi' => (string) config('climate.era5.attribution'),
-                'catatan' => 'Estimasi reanalisis pada titik pusat kecamatan; rata-rata kabupaten = rata-rata 31 kecamatan. Bukan pengamatan stasiun BMKG.',
+                'atribusi' => (string) config("climate.{$source}.attribution"),
+                'catatan' => $source === 'chirps'
+                    ? 'Estimasi curah hujan satelit+pos hujan, rata-rata poligon kecamatan; rata-rata kabupaten = rata-rata kecamatan. Bukan pengamatan stasiun BMKG. Hanya curah hujan.'
+                    : 'Estimasi reanalisis pada titik pusat kecamatan; rata-rata kabupaten = rata-rata kecamatan. Bukan pengamatan stasiun BMKG.',
                 'cakupan' => $districtId === null ? 'kabupaten' : 'kecamatan',
                 'district_id' => $districtId,
                 'interval' => $interval,
