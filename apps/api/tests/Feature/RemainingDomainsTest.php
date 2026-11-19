@@ -6,6 +6,8 @@ namespace Tests\Feature;
 
 use App\Models\District;
 use App\Models\Opt;
+use App\Models\Report;
+use App\Models\ReportFertilizerDetail;
 use App\Models\User;
 use Illuminate\Foundation\Testing\DatabaseTransactions;
 use Illuminate\Http\UploadedFile;
@@ -28,7 +30,7 @@ final class RemainingDomainsTest extends TestCase
         ];
     }
 
-    public function test_laporan_pupuk_dapat_disubmit(): void
+    public function test_laporan_pupuk_dapat_disubmit_tanpa_takaran(): void
     {
         Storage::fake('public');
         $petugas = User::where('email', 'petugas@jagapadi.test')->firstOrFail();
@@ -37,9 +39,6 @@ final class RemainingDomainsTest extends TestCase
         $response = $this->actingAs($petugas)->post('/api/reports', array_merge($this->basePayload('fertilizer'), [
             'fertilizer_detail' => [
                 'fertilizer_type' => 'Urea',
-                'dosage_amount' => 250,
-                'dosage_unit' => 'kg/ha',
-                'application_method' => 'Tebar',
                 'availability_status' => 'Langka',
                 'related_opt_id' => $opt->id,
             ],
@@ -48,7 +47,10 @@ final class RemainingDomainsTest extends TestCase
         $response->assertCreated()
             ->assertJsonPath('data.status', 'Submitted')
             ->assertJsonPath('data.fertilizer_detail.fertilizer_type', 'Urea')
-            ->assertJsonPath('data.fertilizer_detail.availability_status', 'Langka');
+            ->assertJsonPath('data.fertilizer_detail.availability_status', 'Langka')
+            ->assertJsonPath('data.fertilizer_detail.dosage_amount', null)
+            ->assertJsonPath('data.fertilizer_detail.dosage_unit', null)
+            ->assertJsonPath('data.fertilizer_detail.application_method', null);
         $this->assertStringStartsWith('LP-', (string) $response->json('data.report_number'));
     }
 
@@ -164,7 +166,8 @@ final class RemainingDomainsTest extends TestCase
             'fertilizer_detail' => ['dosage_amount' => 5],
         ])->assertCreated();
         $this->assertSame('', $fertilizer->json('data.fertilizer_detail.fertilizer_type'));
-        $this->assertSame('kg/ha', $fertilizer->json('data.fertilizer_detail.dosage_unit'));
+        $this->assertNull($fertilizer->json('data.fertilizer_detail.dosage_unit'));
+        $this->assertEquals(5, $fertilizer->json('data.fertilizer_detail.dosage_amount'));
         $this->assertSame('Tersedia', $fertilizer->json('data.fertilizer_detail.availability_status'));
 
         $harvest = $this->actingAs($petugas)->postJson('/api/reports', [
@@ -193,5 +196,97 @@ final class RemainingDomainsTest extends TestCase
         $this->assertSame('', $equipment->json('data.equipment_detail.equipment_category'));
         $this->assertSame('', $equipment->json('data.equipment_detail.equipment_name'));
         $this->assertSame('Baik', $equipment->json('data.equipment_detail.condition_status'));
+    }
+
+    public function test_edit_laporan_pupuk_lama_tanpa_key_takaran_mempertahankan_nilai_lama(): void
+    {
+        $petugas = User::where('email', 'petugas@jagapadi.test')->firstOrFail();
+        $district = District::firstOrFail();
+
+        $report = Report::create([
+            'report_type' => 'fertilizer',
+            'user_id' => $petugas->id,
+            'status' => 'Draf',
+            'report_date' => '2026-11-04',
+            'district_id' => $district->id,
+        ]);
+        ReportFertilizerDetail::create([
+            'report_id' => $report->id,
+            'fertilizer_type' => 'Urea',
+            'dosage_amount' => 250,
+            'dosage_unit' => 'kg/ha',
+            'application_method' => 'Tebar',
+            'availability_status' => 'Tersedia',
+        ]);
+
+        $this->actingAs($petugas)
+            ->putJson('/api/reports/'.$report->id, [
+                'fertilizer_detail' => [
+                    'fertilizer_type' => 'Urea',
+                    'availability_status' => 'Langka',
+                ],
+            ])
+            ->assertOk()
+            ->assertJsonPath('data.fertilizer_detail.fertilizer_type', 'Urea')
+            ->assertJsonPath('data.fertilizer_detail.availability_status', 'Langka');
+
+        $report->refresh()->load('fertilizerDetail');
+        $this->assertEquals(250, (float) $report->fertilizerDetail->dosage_amount);
+        $this->assertSame('kg/ha', $report->fertilizerDetail->dosage_unit);
+        $this->assertSame('Tebar', $report->fertilizerDetail->application_method);
+    }
+
+    public function test_edit_laporan_pupuk_dengan_null_eksplisit_dapat_mengosongkan_takaran(): void
+    {
+        $petugas = User::where('email', 'petugas@jagapadi.test')->firstOrFail();
+        $district = District::firstOrFail();
+
+        $report = Report::create([
+            'report_type' => 'fertilizer',
+            'user_id' => $petugas->id,
+            'status' => 'Draf',
+            'report_date' => '2026-11-04',
+            'district_id' => $district->id,
+        ]);
+        ReportFertilizerDetail::create([
+            'report_id' => $report->id,
+            'fertilizer_type' => 'Urea',
+            'dosage_amount' => 250,
+            'dosage_unit' => 'kg/ha',
+            'application_method' => 'Tebar',
+            'availability_status' => 'Tersedia',
+        ]);
+
+        $this->actingAs($petugas)
+            ->putJson('/api/reports/'.$report->id, [
+                'fertilizer_detail' => [
+                    'fertilizer_type' => 'Urea',
+                    'dosage_amount' => null,
+                    'dosage_unit' => null,
+                    'application_method' => null,
+                ],
+            ])
+            ->assertOk();
+
+        $report->refresh()->load('fertilizerDetail');
+        $this->assertNull($report->fertilizerDetail->dosage_amount);
+        $this->assertNull($report->fertilizerDetail->dosage_unit);
+        $this->assertNull($report->fertilizerDetail->application_method);
+    }
+
+    public function test_klien_lama_dengan_dosage_unit_di_luar_in_tetap_422(): void
+    {
+        Storage::fake('public');
+        $petugas = User::where('email', 'petugas@jagapadi.test')->firstOrFail();
+
+        $this->actingAs($petugas)->post('/api/reports', array_merge($this->basePayload('fertilizer'), [
+            'fertilizer_detail' => [
+                'fertilizer_type' => 'Urea',
+                'dosage_amount' => 10,
+                'dosage_unit' => 'karung/ha',
+            ],
+        ]))
+            ->assertUnprocessable()
+            ->assertJsonValidationErrors('fertilizer_detail.dosage_unit');
     }
 }

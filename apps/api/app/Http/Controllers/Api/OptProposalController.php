@@ -42,7 +42,7 @@ final class OptProposalController extends Controller
             'scientific_name' => ['nullable', 'string', 'max:200'],
             'local_name' => ['nullable', 'string', 'max:150'],
             'category' => ['sometimes', 'string', 'max:50', Rule::in(['hama', 'penyakit', 'gulma'])],
-            'target_crop' => ['sometimes', 'string', 'max:100'],
+            'target_crop' => ['sometimes', 'string', Rule::in(OptController::TARGET_CROPS)],
             'attack_signs' => ['nullable', 'string'],
             'description' => ['nullable', 'string'],
         ]);
@@ -79,9 +79,16 @@ final class OptProposalController extends Controller
             return response()->json(['message' => 'Usulan ini sudah disetujui.'], 422);
         }
 
-        $code = 'OPT-U'.str_pad((string) $optProposal->id, 3, '0', STR_PAD_LEFT);
+        // Peninjau boleh mengoreksi/melengkapi data (kode, bahaya, ambang kendali, PHT, dst.) sebelum
+        // usulan menjadi Master OPT. Field yang tidak dikirim memakai isi usulan.
+        $overrides = $request->validate(OptController::optRules(false));
+
+        $code = $overrides['code'] ?? 'OPT-U'.str_pad((string) $optProposal->id, 3, '0', STR_PAD_LEFT);
+        if (! isset($overrides['code']) && Opt::withTrashed()->where('code', $code)->exists()) {
+            return response()->json(['message' => "Kode {$code} sudah dipakai. Isi kode OPT secara manual."], 422);
+        }
+
         $opt = Opt::create([
-            'code' => $code,
             'name' => $optProposal->name,
             'scientific_name' => $optProposal->scientific_name,
             'local_name' => $optProposal->local_name,
@@ -90,6 +97,8 @@ final class OptProposalController extends Controller
             'target_crop' => $optProposal->target_crop,
             'attack_signs' => $optProposal->attack_signs,
             'description' => $optProposal->description,
+            ...$overrides,
+            'code' => $code,
             'is_active' => true,
         ]);
 

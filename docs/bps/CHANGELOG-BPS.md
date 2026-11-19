@@ -596,6 +596,118 @@ paralel di Apache Windows) belum ditangani — kandidat solusi `php artisan conf
 
 ---
 
+## [UI-4] Perbaikan Katalog OPT Pangan (`/opts`) — 2026-11-18
+
+**Status:** DONE
+**Masalah yang diselesaikan:** hasil analisis halaman `/opts`:
+1. Kotak cari menjanjikan pencarian "gejala", tetapi `attack_signs` tidak ikut dicari (web & API);
+   API juga tidak mencari `local_name`.
+2. Di ponsel chip komoditas melar menjadi oval tinggi karena satu baris dengan filter kategori; kotak cari
+   lebar tetap 256 px.
+3. OPT kategori `gulma` bisa dibuat lewat form, tetapi tidak ada filter "Gulma".
+4. Isi salah: Wereng Batang Coklat — nama virus tertukar (grassy stunt = kerdil rumput, ragged stunt =
+   kerdil hampa); Bulai Jagung — Oomycota disebut "jamur".
+5. OPT uji "[UJI-DUMMY] Hama Uji A" (OPT-U103) tampil paling atas di katalog.
+**Perubahan:**
+- Backend: `OptController::index()` — pencarian juga ke `local_name` dan `attack_signs`.
+- Database: `database/data/opts.json` dikoreksi; migrasi data
+  `2026_11_18_220000_fix_opt_descriptions_wereng_bulai.php` mengganti hanya potongan teks yang salah
+  (`REPLACE`, dengan `down()`), sehingga suntingan lain di database tidak tertimpa.
+- Frontend: `pages/OptsPage.tsx` — pencarian lokal mencakup `attack_signs`; filter kategori dipisah ke
+  baris/grup sendiri (`role="group"`, `aria-pressed`) dan ditambah "Gulma"; chip komoditas `items-center`;
+  kotak cari `w-full sm:w-64`.
+- Data: OPT-U103 di-*soft delete* di database lokal (bisa dipulihkan). `jagapadi:uji-dummy --purge`
+  **tidak** dijalankan karena akan menghapus permanen 93 dari 102 laporan (data uji).
+**API:** `GET /api/opts?search=` kini juga cocok dengan nama lokal dan gejala.
+**Test:** `tests/Feature/OptSearchTest.php` (2 test, 11 assertion) — **lulus**; Rbac & CropPhase tetap
+lulus (12 test); pint & phpstan lulus; `tsc`, `lint`, `vitest` (**9 lulus**), `build` sukses.
+**Cara verifikasi manual:** `/opts` → cari "sundep", "hopperburn", "kresek" masing-masing menemukan 1 OPT;
+filter kategori berisi Semua/Hama/Penyakit/Gulma; total 14 OPT tanpa data uji; di 375 px chip setinggi
+40 px tanpa scroll horizontal (sudah dicek 2026-11-18).
+**Catatan/Keterbatasan:** isi katalog (deskripsi, ambang kendali, PHT) tetap perlu ditinjau ahli proteksi
+tanaman. Rekomendasi lanjutan (ambang kendali di kartu/modal, tombol "Laporkan OPT ini", warna tingkat
+bahaya, `target_crop` berupa pilihan) belum dikerjakan.
+
+---
+
+## [UI-5] Foto asli berlisensi terbuka pada Katalog OPT — 2026-11-18
+
+**Status:** DONE
+**Masalah yang diselesaikan:** katalog `/opts` hanya memakai ilustrasi kartun (SVG); pengguna meminta foto asli.
+**Perubahan:**
+- Aset: 14 foto dari Wikimedia Commons (lisensi CC BY / CC BY-SA, dicek per file), diperkecil ke lebar
+  800 px dan dikonversi ke WebP q80 → `apps/web/public/opt/foto/<kode-opt>.webp` (±790 KB total).
+- Database: migrasi `2026_11_18_223000_add_licensed_photos_to_opts.php` — kolom `illustration_url`,
+  `photo_credit`, `photo_license`, `photo_license_url`, `photo_source_url`; SVG lama dipindah ke
+  `illustration_url`, `photo_url` menunjuk foto WebP. `database/data/opts.json`, `OptSeeder`, dan
+  `Opt::$fillable` ikut diperbarui.
+- Frontend: `pages/OptsPage.tsx` — komponen `OptImage` (foto → ilustrasi bila kosong/gagal muat → ikon);
+  atribusi singkat di kartu (lisensi · pembuat) dan atribusi lengkap di modal (tautan ke halaman berkas &
+  teks lisensi, keterangan "diperkecil & dikonversi ke WebP"); catatan kaki katalog diganti; filter
+  komoditas/kategori bertumpuk sampai `xl`; label komoditas di atas foto berlatar gelap.
+  `lib/types.ts` — field baru `OptItem`.
+- Konfigurasi: `vite.config.ts` — runtime cache `CacheFirst` untuk `/opt/foto/` (tidak di-precache).
+**API:** `GET /api/opts` mengembalikan field foto & atribusi baru.
+**Test:** pint lulus; `OptSearchTest` + `RbacTest` lulus (5 test); `tsc`, `lint`, `vitest` (**9 lulus**),
+`build` sukses. Browser: 14/14 foto termuat, 14 kredit tampil, tautan sumber & lisensi di modal benar.
+**Kredit foto:** Wereng Batang Coklat — portioid (CC BY 4.0); Hawar Daun Bakteri — Donald Groth, LSU
+AgCenter, Bugwood.org (CC BY 3.0 US); Keong Mas — H. Zell (CC BY-SA 3.0); Penggerek Batang Padi Kuning —
+Donald Hobern (CC BY 2.0); Blas Padi — Miquel Pujol Palol (CC BY-SA 3.0); Tikus Sawah — IRRI Photos
+(CC BY 2.0); Walang Sangit — Jeevan Jose (CC BY-SA 4.0); Penggerek Tongkol Jagung — LiCheng Shih
+(CC BY 2.0); Bulai Jagung — Kembangraps (CC BY-SA 4.0); Ulat Grayak Jagung — Wee Hong (CC BY-SA 4.0);
+Penggerek Polong Kedelai — Ben Sale (CC BY 2.0); Ulat Grayak Kedelai — M. de Lisle (CC BY-SA 4.0);
+Tungau Merah Singkong — Gilles San Martin (CC BY-SA 2.0); Hama Boleng Ubi Jalar — Graham Wise (CC BY 2.0).
+**Catatan/Keterbatasan:** beberapa foto menampilkan serangga dewasa (ngengat), bukan larva/gejala;
+sebaiknya diganti foto lapangan Jember bila tersedia. Belum ada fitur unggah foto lewat UI — OPT baru tetap
+memakai ikon bila `photo_url` kosong. `packages/shared` (tipe hasil `sync-types`) belum diregenerasi.
+
+---
+
+## [UI-6] Kelola Master OPT lengkap: tambah, edit, hapus, setujui usulan dengan koreksi — 2026-11-18
+
+**Status:** DONE
+**Masalah yang diselesaikan:** analisis tombol "Tambah OPT" vs "Usulkan OPT Baru" di `/opts`:
+1. Admin/operator melihat kedua tombol; "Usulkan" tidak relevan bagi pengelola.
+2. Setujui usulan membuat OPT dengan data minim (bahaya selalu "Sedang", tanpa ambang kendali/PHT/foto) tanpa
+   kesempatan koreksi.
+3. Form "Tambah OPT" tanpa ambang kendali, PHT, dan foto — dan **bug**: `OptController::store/update` tidak
+   memvalidasi `attack_signs`/`management`, sehingga gejala yang diisi dibuang diam-diam.
+4. Tidak ada UI edit/hapus OPT.
+6. `target_crop` teks bebas di kedua form.
+**Perubahan:**
+- Backend:
+  - `OptController::optRules()` — aturan bersama tambah/edit/setujui: `target_crop` wajib salah satu
+    `TARGET_CROPS` (padi, jagung, kedelai, ubi_kayu, ubi_jalar), `attack_signs`, `management`, `references`,
+    ambang kendali (`etl_unit` wajib bila `etl_reference` diisi), atribusi foto (URL tervalidasi).
+  - `POST /api/opts/{opt}/photo` (permission `opts.manage`) — unggah foto via `ImageProcessor` (WebP ≤1280 px,
+    disk public `opts/`), `photo_credit` wajib; foto unggahan lama dihapus, foto bawaan `/opt/foto/` tidak.
+  - `OptProposalController::approve()` menerima koreksi peninjau (field `optRules`); kode default `OPT-Uxxx`,
+    ditolak 422 bila kode default sudah terpakai (termasuk OPT terhapus). `store()` memvalidasi `target_crop`.
+- Frontend:
+  - `components/OptFormModal.tsx` — satu form OPT lengkap (kode, nama, nama ilmiah/lokal, kategori, komoditas &
+    bahaya berupa pilihan, ambang kendali + satuan, deskripsi, gejala, PHT, unggah foto + kredit/lisensi) untuk
+    mode `create`, `edit`, dan `approve`.
+  - `pages/OptsPage.tsx` — form lama dihapus; tombol Edit & Hapus (dengan dialog konfirmasi, soft delete) di tiap
+    kartu bagi `opts.manage`; tombol "Tinjau & Setujui" membuka form terisi data usulan; "Usulkan OPT Baru"
+    disembunyikan bagi pengelola; form usulan memakai pilihan komoditas/kategori dan kolom nama lokal terpisah
+    (sebelumnya nama lokal tidak pernah tersimpan).
+  - `lib/optCatalog.ts` (daftar komoditas/kategori/bahaya bersama), `lib/api.ts` (`OptFormPayload`, `deleteOpt`,
+    `uploadOptPhoto`, `approveOptProposal(id, overrides)`).
+**API (perubahan kontrak):** `POST /api/opts` kini **wajib** `target_crop` dari daftar di atas;
+`POST/PUT /api/opts` menerima `attack_signs`, `management`, `references`, dan atribusi foto;
+`POST /api/opt-proposals/{id}/approve` menerima body koreksi (opsional).
+**Test:** `tests/Feature/OptManagementTest.php` (6 test: simpan gejala/PHT/ambang, validasi komoditas,
+edit+hapus, setujui dengan koreksi, unggah foto wajib kredit, petugas dilarang) — **lulus**; `RbacTest`
+disesuaikan (tambah `target_crop`); `AdvancedRecommendationsTest`, `OptSearchTest` tetap lulus (15 test).
+pint & phpstan lulus; `tsc`, `lint`, `vitest` (**9 lulus**), `build` sukses.
+**Cara verifikasi manual (dicek 2026-11-18 sebagai Administrator):** tombol "Usulkan" tidak tampil; 14 kartu
+punya Edit & Hapus; form Edit Wereng terisi lengkap (ambang 10 ekor/rumpun, PHT) dan simpan → `PUT` 200, foto &
+data tetap; form Tambah berisi pilihan komoditas/kategori/bahaya; dialog Hapus muncul dan bisa dibatalkan.
+**Catatan/Keterbatasan:** alur "Tinjau & Setujui" dan unggah foto belum dicoba lewat browser (tidak ada usulan
+menunggu; diuji di test backend). Belum ada peringatan duplikat saat mengusulkan OPT (rekomendasi #5).
+
+---
+
 ## [BPS-000] Baseline dan Kerangka Dokumentasi — 2026-11-18
 
 **Status:** DONE
@@ -1000,7 +1112,23 @@ dan cabai berbeda. Blok "Konteks Statistik BPS (Opsional)" juga tidak relevan un
 **Test:** `tests/Feature/CropPhaseTest.php` (6 test) dan `src/__tests__/crop-phases.test.ts` (5 test) — lulus.
 **Cara verifikasi manual:** `/reports/new` → Hama & Penyakit → ganti Komoditas Padi ↔ Jagung → daftar fase
 berganti dan fase yang tidak cocok ter-reset; detail laporan menampilkan label fase.
-**Catatan/Keterbatasan:** Daftar fase adalah **default sementara** — perlu dikonfirmasi ke POPT / Dinas
+**Catatan/Keterbatasan:** Daftar fase adalah **default sementara** - perlu dikonfirmasi ke POPT / Dinas
 Pertanian Jember. Isi `CROP_PHASE_FALLBACK` harus diselaraskan manual bila `CropPhaseSeeder` diubah.
+
+---
+
+## [UI-7] Hapus Takaran/Satuan takaran/Cara aplikasi dari form Pupuk - 2026-11-19
+
+**Status:** DONE
+**Masalah yang diselesaikan:** Form laporan Pupuk (`/reports/new`, edit) masih mewajibkan dan mengirim isian **Takaran** (`fertilizer_detail.dosage_amount`), **Satuan takaran** (`dosage_unit`), dan **Cara aplikasi** (`application_method`) yang tidak lagi diperlukan, berisiko mengisi nilai palsu pada laporan baru.
+**Perubahan:**
+- Backend: `ReportController` (store/update) menerima `fertilizer_detail.dosage_amount`, `dosage_unit`, dan `application_method` sebagai opsional/nullable (`sometimes`) namun **tetap mempertahankan daftar `in:`** pada field yang memilikinya (legacy/offline/draf lama tetap tervalidasi; nilai di luar `in:` tetap 422); `fertilizer_type` tetap wajib saat submit pupuk. `ReportService::createDomainDetails()` tidak lagi memberi fallback palsu `0`/`'kg/ha'` (menyimpan `null` bila tidak ada), dan `updateReport()` mempertahankan nilai lama bila key takaran/satuan/cara aplikasi tidak dikirim dalam `fertilizer_detail` (menggunakan `array_key_exists` sehingga `null` eksplisit tetap dapat mengosongkan) serta hanya mengganti detail domain tambahan bila payload memuat key detail tipe laporan tersebut. `PhenomenonController::detailSummary()` memakai `fertilizerDetailSummary()` agar ringkasan pupuk tidak menghasilkan "0 kg/ha"/spasi ganda.
+- Database: migrasi baru `2026_11_19_000001_make_fertilizer_dosage_nullable.php` menjadikan `report_fertilizer_details.dosage_amount` dan `dosage_unit` nullable (kolom dipertahankan, data lama tidak diubah; `application_method` sudah nullable). `down()` mengisi `null` menjadi `0`/`'kg/ha'` lalu mengembalikan NOT NULL.
+- Frontend: `ReportForm.tsx` menghapus state/JSX/validasi/payload untuk takaran, satuan takaran, dan cara aplikasi pada laporan Pupuk (form baru/edit hanya mengirim `fertilizer_type`, `availability_status`, dan `related_opt_id` bila ada, tanpa key takaran). `ReportDetailPage.tsx` menampilkan "Takaran" dan "Cara aplikasi" hanya bila datanya valid/terisi. `apps/web/src/lib/types.ts` menjadikan `dosage_amount`, `dosage_unit`, dan `application_method` opsional/nullable pada `FertilizerDetail`.
+- Konfigurasi: tidak ada.
+**API:** Perubahan kontrak `fertilizer_detail`: `dosage_amount`, `dosage_unit`, `application_method` tidak lagi wajib saat submit dan boleh `null`/tidak dikirim pada laporan baru (disimpan `null`). Nilai di luar daftar `in:` yang ada tetap ditolak 422. Saat update, bila `fertilizer_detail` dikirim tanpa key-key tersebut, nilai lama dipertahankan; bila dikirim sebagai `null` eksplisit, nilai dikosongkan. Kolom DB dipertahankan untuk kompatibilitas data/laporan lama.
+**Test:** `tests/Feature/RemainingDomainsTest.php` diperbarui/ditambah (submit pupuk tanpa takaran → 201 & `dosage_amount`/`dosage_unit` `null`, edit laporan pupuk lama tanpa key takaran mempertahankan nilai lama, `null` eksplisit mengosongkan, klien lama dengan `dosage_unit` di luar `in:` tetap 422, asersi draf parsial disesuaikan). Verifikasi: `php artisan migrate --force` OK; `php artisan test --filter="RemainingDomainsTest|FertilizerReportTest|ReportLifecycleTest|PhenomenonTest"` **35 lulus, 218 assertion** (termasuk Phenomenon/PDRB); `vendor/bin/pint --test` lulus; `vendor/bin/phpstan analyse --no-progress` 0 error. Frontend: `npm run sync-types` berhasil, `npx tsc --noEmit` 0, `npm run lint` 0, `npx vitest run` **9/9 lulus**, `npm run build` OK.
+**Cara verifikasi manual:** `cd apps/api && php artisan migrate --force`; `cd apps/web && npm run build`; buka `http://jagapadi.test/reports/new` sebagai petugas (Ctrl+F5), pilih jenis laporan Pupuk — form hanya menampilkan **Jenis pupuk \*** dan **Ketersediaan**. Kirim laporan baru dan pastikan tersimpan tanpa "0 kg/ha"/baris kosong. Buka laporan Pupuk lama: Takaran/Cara aplikasi tetap tampil bila datanya ada. Edit laporan Pupuk lama tanpa mengubah field takaran (yang kini tidak ada di form) lalu simpan — nilai takaran lama tetap utuh. Cek rekap/ekspor fenomena agar tidak ada "0 kg/ha"/spasi ganda.
+**Catatan/Keterbatasan:** Perubahan kontrak API dicatat di atas (field takaran/satuan/cara aplikasi kini opsional/nullable). `npm run sync-types` berhasil dijalankan sehingga `packages/shared` diperbarui; tidak ada pengeditan manual berkas hasil generate. Draf offline lama yang masih menyimpan takaran tetap diterima backend (tanpa migrasi IndexedDB). Perubahan OPT yang belum di-commit di worktree tidak disentuh. `FertilizerReportTest` tidak ditemukan di codebase; cakupan wajib dipenuhi di `RemainingDomainsTest`. Uji manual interaktif di browser `jagapadi.test` belum dapat dijalankan otomatis dari lingkungan ini — langkah verifikasi manual tercantum di atas.
 
 ---

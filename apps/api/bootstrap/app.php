@@ -5,6 +5,7 @@ declare(strict_types=1);
 use Illuminate\Foundation\Application;
 use Illuminate\Foundation\Configuration\Exceptions;
 use Illuminate\Foundation\Configuration\Middleware;
+use Illuminate\Http\Request;
 use Spatie\Permission\Middleware\PermissionMiddleware;
 use Spatie\Permission\Middleware\RoleMiddleware;
 use Spatie\Permission\Middleware\RoleOrPermissionMiddleware;
@@ -19,6 +20,18 @@ return Application::configure(basePath: dirname(__DIR__))
     )
     ->withMiddleware(function (Middleware $middleware) {
         $middleware->statefulApi();
+
+        // Cloudflare Tunnel: cloudflared berjalan di server ini dan meneruskan request dari 127.0.0.1
+        // dengan X-Forwarded-For/-Proto. Hanya proxy lokal yang dipercaya, sehingga klien LAN/internet
+        // tidak bisa memalsukan IP; $request->ip() = IP asli pengguna (rate-limit login & audit log)
+        // dan $request->isSecure() = true untuk akses https://jagapadi.my.id.
+        $middleware->trustProxies(
+            at: ['127.0.0.1', '::1'],
+            headers: Request::HEADER_X_FORWARDED_FOR
+                | Request::HEADER_X_FORWARDED_HOST
+                | Request::HEADER_X_FORWARDED_PORT
+                | Request::HEADER_X_FORWARDED_PROTO,
+        );
 
         // Aplikasi API-only: tidak ada named route "login"; tamu menerima 401 JSON,
         // bukan redirect (yang memicu RouteNotFoundException -> 500).

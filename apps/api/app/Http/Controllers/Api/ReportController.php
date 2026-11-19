@@ -340,9 +340,9 @@ final class ReportController extends Controller
             // §5.4 Pupuk
             'fertilizer_detail' => [Rule::requiredIf($fertilizerReq), 'array'],
             'fertilizer_detail.fertilizer_type' => [Rule::requiredIf($fertilizerReq), 'string', 'max:100', 'in:Urea,NPK Phonska,ZA,SP-36,Organik,Lainnya'],
-            'fertilizer_detail.dosage_amount' => [Rule::requiredIf($fertilizerReq), 'numeric', 'min:0'],
-            'fertilizer_detail.dosage_unit' => [Rule::requiredIf($fertilizerReq), 'string', 'max:50', 'in:kg/ha,liter/ha,kuintal/ha,kg'],
-            'fertilizer_detail.application_method' => ['nullable', 'string', 'max:100', 'in:Tebar,Kocor,Semprot,Benam'],
+            'fertilizer_detail.dosage_amount' => ['sometimes', 'nullable', 'numeric', 'min:0'],
+            'fertilizer_detail.dosage_unit' => ['sometimes', 'nullable', 'string', 'max:50', 'in:kg/ha,liter/ha,kuintal/ha,kg'],
+            'fertilizer_detail.application_method' => ['sometimes', 'nullable', 'string', 'max:100', 'in:Tebar,Kocor,Semprot,Benam'],
             'fertilizer_detail.availability_status' => ['nullable', 'string', 'max:50', 'in:Tersedia,Langka,Terlambat,Harga Tinggi'],
             'fertilizer_detail.related_opt_id' => ['nullable', 'exists:opts,id'],
 
@@ -481,8 +481,8 @@ final class ReportController extends Controller
             'fertilizer_detail' => ['sometimes', 'array'],
             'fertilizer_detail.fertilizer_type' => ['sometimes', 'nullable', 'string', 'max:100'],
             'fertilizer_detail.dosage_amount' => ['sometimes', 'nullable', 'numeric', 'min:0'],
-            'fertilizer_detail.dosage_unit' => ['sometimes', 'nullable', 'string', 'max:50'],
-            'fertilizer_detail.application_method' => ['nullable', 'string', 'max:100'],
+            'fertilizer_detail.dosage_unit' => ['sometimes', 'nullable', 'string', 'max:50', 'in:kg/ha,liter/ha,kuintal/ha,kg'],
+            'fertilizer_detail.application_method' => ['sometimes', 'nullable', 'string', 'max:100', 'in:Tebar,Kocor,Semprot,Benam'],
             'fertilizer_detail.availability_status' => ['nullable', 'string', 'max:50'],
             'fertilizer_detail.related_opt_id' => ['nullable', 'exists:opts,id'],
 

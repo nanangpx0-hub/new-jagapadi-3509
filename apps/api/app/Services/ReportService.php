@@ -304,8 +304,8 @@ class ReportService
             ReportFertilizerDetail::create([
                 'report_id' => $report->id,
                 'fertilizer_type' => $d['fertilizer_type'] ?? '',
-                'dosage_amount' => $d['dosage_amount'] ?? 0,
-                'dosage_unit' => $d['dosage_unit'] ?? 'kg/ha',
+                'dosage_amount' => $d['dosage_amount'] ?? null,
+                'dosage_unit' => $d['dosage_unit'] ?? null,
                 'application_method' => $d['application_method'] ?? null,
                 'availability_status' => $d['availability_status'] ?? 'Tersedia',
                 'related_opt_id' => $d['related_opt_id'] ?? null,
@@ -854,8 +854,36 @@ class ReportService
                 ]);
             }
 
-            $this->deleteDomainDetails($report);
-            $this->createDomainDetails($report, $data);
+            // Pertahankan takaran/satuan/cara aplikasi pupuk lama bila payload update
+            // tidak memuat key-nya (form baru tidak mengirim field ini). array_key_exists
+            // dipakai agar nilai null eksplisit tetap dapat mengosongkan field.
+            if ($report->report_type === 'fertilizer'
+                && array_key_exists('fertilizer_detail', $data)
+                && is_array($data['fertilizer_detail'])) {
+                $report->loadMissing('fertilizerDetail');
+                $oldFertilizer = $report->fertilizerDetail;
+                if ($oldFertilizer !== null) {
+                    foreach (['dosage_amount', 'dosage_unit', 'application_method'] as $field) {
+                        if (! array_key_exists($field, $data['fertilizer_detail'])) {
+                            $data['fertilizer_detail'][$field] = $oldFertilizer->{$field};
+                        }
+                    }
+                }
+            }
+
+            // Ganti detail domain tambahan hanya bila payload memuat detail tipe ini,
+            // agar edit parsial tanpa key detail tidak menghapus data lama.
+            $domainDetailKey = match ($report->report_type) {
+                'fertilizer' => 'fertilizer_detail',
+                'harvest' => 'harvest_detail',
+                'weather' => 'weather_detail',
+                'equipment' => 'equipment_detail',
+                default => null,
+            };
+            if ($domainDetailKey !== null && array_key_exists($domainDetailKey, $data)) {
+                $this->deleteDomainDetails($report);
+                $this->createDomainDetails($report, $data);
+            }
 
             return $report->fresh([
                 'pestDetail.opt',

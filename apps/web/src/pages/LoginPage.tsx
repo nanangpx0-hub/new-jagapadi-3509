@@ -5,7 +5,7 @@ import { login as apiLogin } from '../lib/api';
 import { useAuth } from '../lib/auth';
 
 const DEMO_ACCOUNTS = [
-  { email: 'petugas@jagapadi.test', label: 'Petugas lapangan', hint: 'mitra statistik / PPL / TPHP' },
+  { email: 'petugas@jagapadi.test', label: 'Petugas lapangan', hint: 'mitra statistik / PPL' },
   { email: 'operator@jagapadi.test', label: 'Operator data', hint: 'dinas kabupaten' },
   { email: 'statistisi@jagapadi.test', label: 'Statistisi', hint: 'verifikator laporan' },
   { email: 'admin@jagapadi.test', label: 'Admin', hint: 'kelola sistem & master' },
@@ -91,7 +91,7 @@ export function LoginPage() {
         </div>
 
         <p className="relative text-[11px] font-medium uppercase tracking-wider text-white/40">
-          Badan Pusat Statistik Kabupaten Jember · Dinas TPHP
+          Badan Pusat Statistik Kabupaten Jember
         </p>
       </section>
 
@@ -109,7 +109,7 @@ export function LoginPage() {
         >
           <h2 className="font-display text-2xl font-bold tracking-tight text-tinta">Masuk</h2>
           <p className="mt-1 text-sm text-tinta2">
-            Khusus mitra statistik BPS, PPL, dan petugas Dinas TPHP Kabupaten Jember.
+            Khusus mitra statistik BPS dan petugas lapangan Kabupaten Jember.
           </p>
 
           <div className="mt-6 space-y-4">

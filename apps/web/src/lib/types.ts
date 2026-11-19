@@ -65,6 +65,13 @@ export interface OptItem {
   attack_signs?: string | null;
   management?: string | null;
   photo_url?: string | null;
+  /** Ilustrasi skematis cadangan bila foto tidak ada / gagal dimuat. */
+  illustration_url?: string | null;
+  /** Atribusi foto berlisensi terbuka (wajib ditampilkan). */
+  photo_credit?: string | null;
+  photo_license?: string | null;
+  photo_license_url?: string | null;
+  photo_source_url?: string | null;
   is_active?: boolean;
 }
 
@@ -118,8 +125,8 @@ export interface IrrigationDetail {
 export interface FertilizerDetail {
   report_id?: number;
   fertilizer_type: string;
-  dosage_amount: number | string;
-  dosage_unit: string;
+  dosage_amount?: number | string | null;
+  dosage_unit?: string | null;
   application_method?: string | null;
   availability_status?: string | null;
   related_opt_id?: number | null;

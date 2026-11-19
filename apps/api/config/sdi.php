@@ -10,7 +10,7 @@ declare(strict_types=1);
 return [
     'kegiatan' => [
         'nama' => 'Pengumpulan Fenomena Lapangan Pertanian Kabupaten Jember',
-        'instansi' => 'Dinas Tanaman Pangan, Hortikultura dan Perkebunan Kabupaten Jember',
+        'instansi' => 'Pemerintah Kabupaten Jember',
         'pembina_data' => 'Badan Pusat Statistik Kabupaten Jember (3509)',
         'tujuan' => 'Mendukung konfirmasi fenomena lapangan untuk KSA, Ubinan, dan PDRB Lapangan Usaha A.',
         'cakupan_wilayah' => 'Kabupaten Jember (3509) — 31 kecamatan, 248 desa/kelurahan',

@@ -934,12 +934,30 @@ final class PhenomenonController extends Controller
         return match ($report->report_type) {
             'pest' => 'OPT: '.$this->optName($report).' ('.$this->pestDetail($report)?->intensity_level.')',
             'irrigation' => 'Saluran '.$this->irrigationDetail($report)?->channel_type,
-            'fertilizer' => $this->fertilizerDetail($report)?->fertilizer_type.' '.$this->fertilizerDetail($report)?->dosage_amount.' '.$this->fertilizerDetail($report)?->dosage_unit,
+            'fertilizer' => $this->fertilizerDetailSummary($this->fertilizerDetail($report)),
             'harvest' => $this->harvestDetail($report)?->commodity.' '.$this->harvestDetail($report)?->harvest_volume.' '.$this->harvestDetail($report)?->volume_unit,
             'weather' => $this->weatherDetail($report)?->weather_condition,
             'equipment' => $this->equipmentDetail($report)?->equipment_name,
             default => '',
         };
+    }
+
+    private function fertilizerDetailSummary(?ReportFertilizerDetail $detail): string
+    {
+        if ($detail === null) {
+            return '';
+        }
+
+        $type = trim((string) ($detail->fertilizer_type ?? ''));
+        $amount = $detail->dosage_amount;
+        $unit = trim((string) ($detail->dosage_unit ?? ''));
+
+        $parts = $type !== '' ? [$type] : [];
+        if ($amount !== null && $unit !== '') {
+            $parts[] = rtrim(rtrim(number_format((float) $amount, 2, '.', ''), '0'), '.').' '.$unit;
+        }
+
+        return trim(implode(' ', $parts));
     }
 
     private function optName(Report $report): string

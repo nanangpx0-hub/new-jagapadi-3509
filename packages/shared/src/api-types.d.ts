@@ -318,6 +318,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/opts/{opt}/photo": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Unggah / ganti foto OPT (WebP ≤1280 px). Atribusi wajib diisi agar sumber foto jelas */
+        post: operations["opts.photo"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/opt-proposals": {
         parameters: {
             query?: never;
@@ -1111,6 +1128,11 @@ export interface components {
             deleted_at: string | null;
             attack_signs: string | null;
             management: string | null;
+            illustration_url: string | null;
+            photo_credit: string | null;
+            photo_license: string | null;
+            photo_license_url: string | null;
+            photo_source_url: string | null;
         };
         /** OptProposal */
         OptProposal: {
@@ -1975,19 +1997,28 @@ export interface operations {
             content: {
                 "application/json": {
                     code: string;
-                    name: string;
+                    name?: string;
                     scientific_name?: string | null;
                     local_name?: string | null;
                     /** @enum {string} */
-                    category: "hama" | "penyakit" | "gulma";
+                    category?: "hama" | "penyakit" | "gulma";
                     /** @enum {string|null} */
                     danger_level?: "Rendah" | "Sedang" | "Tinggi" | null;
-                    target_crop?: string | null;
+                    /** @enum {string} */
+                    target_crop?: "padi" | "jagung" | "kedelai" | "ubi_kayu" | "ubi_jalar";
                     etl_reference?: number | null;
                     etl_unit?: string | null;
                     description?: string | null;
+                    attack_signs?: string | null;
+                    management?: string | null;
                     recommendations?: string | null;
-                    photo_url?: string | null;
+                    references?: string | null;
+                    photo_credit?: string | null;
+                    photo_license?: string | null;
+                    /** Format: uri */
+                    photo_license_url?: string | null;
+                    /** Format: uri */
+                    photo_source_url?: string | null;
                     is_active?: boolean;
                 };
             };
@@ -2051,6 +2082,7 @@ export interface operations {
         requestBody?: {
             content: {
                 "application/json": {
+                    code?: string;
                     name?: string;
                     scientific_name?: string | null;
                     local_name?: string | null;
@@ -2058,12 +2090,21 @@ export interface operations {
                     category?: "hama" | "penyakit" | "gulma";
                     /** @enum {string|null} */
                     danger_level?: "Rendah" | "Sedang" | "Tinggi" | null;
-                    target_crop?: string | null;
+                    /** @enum {string} */
+                    target_crop?: "padi" | "jagung" | "kedelai" | "ubi_kayu" | "ubi_jalar";
                     etl_reference?: number | null;
                     etl_unit?: string | null;
                     description?: string | null;
+                    attack_signs?: string | null;
+                    management?: string | null;
                     recommendations?: string | null;
-                    photo_url?: string | null;
+                    references?: string | null;
+                    photo_credit?: string | null;
+                    photo_license?: string | null;
+                    /** Format: uri */
+                    photo_license_url?: string | null;
+                    /** Format: uri */
+                    photo_source_url?: string | null;
                     is_active?: boolean;
                 };
             };
@@ -2079,7 +2120,7 @@ export interface operations {
                         status: "ok";
                         /** @constant */
                         message: "Master OPT berhasil diperbarui.";
-                        data: components["schemas"]["Opt"];
+                        data: components["schemas"]["Opt"] | null;
                     };
                 };
             };
@@ -2115,6 +2156,53 @@ export interface operations {
             };
             401: components["responses"]["AuthenticationException"];
             404: components["responses"]["ModelNotFoundException"];
+        };
+    };
+    "opts.photo": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description The opt ID */
+                opt: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "multipart/form-data": {
+                    /**
+                     * Format: binary
+                     * @description Maximum file size: 8192 kilobytes.
+                     */
+                    photo: string;
+                    photo_credit: string;
+                    photo_license?: string | null;
+                    /** Format: uri */
+                    photo_license_url?: string | null;
+                    /** Format: uri */
+                    photo_source_url?: string | null;
+                };
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @constant */
+                        status: "ok";
+                        /** @constant */
+                        message: "Foto OPT berhasil diunggah.";
+                        data: components["schemas"]["Opt"] | null;
+                    };
+                };
+            };
+            401: components["responses"]["AuthenticationException"];
+            404: components["responses"]["ModelNotFoundException"];
+            422: components["responses"]["ValidationException"];
         };
     };
     "opt-proposals.index": {
@@ -2156,7 +2244,8 @@ export interface operations {
                     local_name?: string | null;
                     /** @enum {string} */
                     category?: "hama" | "penyakit" | "gulma";
-                    target_crop?: string;
+                    /** @enum {string} */
+                    target_crop?: "padi" | "jagung" | "kedelai" | "ubi_kayu" | "ubi_jalar";
                     attack_signs?: string | null;
                     description?: string | null;
                 };
@@ -2191,7 +2280,36 @@ export interface operations {
             };
             cookie?: never;
         };
-        requestBody?: never;
+        requestBody?: {
+            content: {
+                "application/json": {
+                    code?: string;
+                    name?: string;
+                    scientific_name?: string | null;
+                    local_name?: string | null;
+                    /** @enum {string} */
+                    category?: "hama" | "penyakit" | "gulma";
+                    /** @enum {string|null} */
+                    danger_level?: "Rendah" | "Sedang" | "Tinggi" | null;
+                    /** @enum {string} */
+                    target_crop?: "padi" | "jagung" | "kedelai" | "ubi_kayu" | "ubi_jalar";
+                    etl_reference?: number | null;
+                    etl_unit?: string | null;
+                    description?: string | null;
+                    attack_signs?: string | null;
+                    management?: string | null;
+                    recommendations?: string | null;
+                    references?: string | null;
+                    photo_credit?: string | null;
+                    photo_license?: string | null;
+                    /** Format: uri */
+                    photo_license_url?: string | null;
+                    /** Format: uri */
+                    photo_source_url?: string | null;
+                    is_active?: boolean;
+                };
+            };
+        };
         responses: {
             200: {
                 headers: {
@@ -2209,17 +2327,7 @@ export interface operations {
             };
             401: components["responses"]["AuthenticationException"];
             404: components["responses"]["ModelNotFoundException"];
-            422: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": {
-                        /** @constant */
-                        message: "Usulan ini sudah disetujui.";
-                    };
-                };
-            };
+            422: components["responses"]["ValidationException"];
         };
     };
     "opt-proposals.reject": {
@@ -2947,9 +3055,9 @@ export interface operations {
                     fertilizer_detail?: {
                         /** @enum {string} */
                         fertilizer_type?: "Urea" | "NPK Phonska" | "ZA" | "SP-36" | "Organik" | "Lainnya";
-                        dosage_amount?: number;
-                        /** @enum {string} */
-                        dosage_unit?: "kg/ha" | "liter/ha" | "kuintal/ha" | "kg";
+                        dosage_amount?: number | null;
+                        /** @enum {string|null} */
+                        dosage_unit?: "kg/ha" | "liter/ha" | "kuintal/ha" | "kg" | null;
                         /** @enum {string|null} */
                         application_method?: "Tebar" | "Kocor" | "Semprot" | "Benam" | null;
                         /** @enum {string|null} */
@@ -3169,8 +3277,10 @@ export interface operations {
                     fertilizer_detail?: {
                         fertilizer_type?: string | null;
                         dosage_amount?: number | null;
-                        dosage_unit?: string | null;
-                        application_method?: string | null;
+                        /** @enum {string|null} */
+                        dosage_unit?: "kg/ha" | "liter/ha" | "kuintal/ha" | "kg" | null;
+                        /** @enum {string|null} */
+                        application_method?: "Tebar" | "Kocor" | "Semprot" | "Benam" | null;
                         availability_status?: string | null;
                         related_opt_id?: number | null;
                     };

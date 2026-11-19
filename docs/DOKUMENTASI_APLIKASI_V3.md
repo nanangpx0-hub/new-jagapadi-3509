@@ -43,7 +43,7 @@ JAGAPADI v3 merupakan penulisan ulang modern dari sistem lama dan aplikasi lapan
 Sistem ditujukan bagi:
 
 - Mitra statistik BPS Kabupaten Jember;
-- PPL atau petugas pertanian Dinas TPHP;
+- PPL atau petugas lapangan pertanian;
 - operator data kecamatan;
 - statistisi dan verifikator BPS;
 - administrator Dinas/BPS;

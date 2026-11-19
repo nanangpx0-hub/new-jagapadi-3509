@@ -425,9 +425,18 @@ export function ReportDetailPage() {
             ) : report.report_type === 'fertilizer' && report.fertilizerDetail ? (
               <dl className="grid grid-cols-2 gap-x-6 gap-y-3 sm:grid-cols-3">
                 <Detail label="Jenis pupuk" value={report.fertilizerDetail.fertilizer_type} />
-                <Detail label="Takaran" value={`${report.fertilizerDetail.dosage_amount} ${report.fertilizerDetail.dosage_unit}`} />
-                <Detail label="Cara aplikasi" value={report.fertilizerDetail.application_method ?? '—'} />
-                <Detail label="Ketersediaan" value={report.fertilizerDetail.availability_status ?? '—'} />
+                {report.fertilizerDetail.dosage_amount != null &&
+                  report.fertilizerDetail.dosage_amount !== '' &&
+                  report.fertilizerDetail.dosage_unit ? (
+                  <Detail
+                    label="Takaran"
+                    value={`${report.fertilizerDetail.dosage_amount} ${report.fertilizerDetail.dosage_unit}`}
+                  />
+                ) : null}
+                {report.fertilizerDetail.application_method ? (
+                  <Detail label="Cara aplikasi" value={report.fertilizerDetail.application_method} />
+                ) : null}
+                <Detail label="Ketersediaan" value={report.fertilizerDetail.availability_status ?? '-'} />
               </dl>
             ) : report.report_type === 'harvest' && report.harvestDetail ? (
               <dl className="grid grid-cols-2 gap-x-6 gap-y-3 sm:grid-cols-3">

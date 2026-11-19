@@ -179,18 +179,24 @@ export async function listOpts(params?: { category?: string; search?: string }):
 
 /* ---------- Master OPT & Usulan ---------- */
 
-export async function createOpt(payload: {
-  code: string;
+/** Isian form OPT lengkap (tambah, edit, dan koreksi saat menyetujui usulan). */
+export interface OptFormPayload {
+  code?: string;
   name: string;
   scientific_name?: string | null;
   local_name?: string | null;
   category: string;
-  target_crop?: string | null;
+  target_crop: string;
   danger_level?: string | null;
+  etl_reference?: number | null;
+  etl_unit?: string | null;
   description?: string | null;
   attack_signs?: string | null;
+  management?: string | null;
   is_active?: boolean;
-}): Promise<OptItem> {
+}
+
+export async function createOpt(payload: OptFormPayload & { code: string }): Promise<OptItem> {
   const res = await apiFetch<{ status: string; data: OptItem }>('/api/opts', {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
@@ -201,13 +207,32 @@ export async function createOpt(payload: {
 
 export async function updateOpt(
   id: number,
-  payload: Partial<OptItem>,
+  payload: Partial<OptFormPayload>,
 ): Promise<OptItem> {
   const res = await apiFetch<{ status: string; data: OptItem }>(`/api/opts/${id}`, {
     method: 'PUT',
     headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify(payload),
   });
+  return res.data;
+}
+
+export async function deleteOpt(id: number): Promise<void> {
+  await apiFetch(`/api/opts/${id}`, { method: 'DELETE' });
+}
+
+/** Unggah / ganti foto OPT. Kredit pembuat wajib; lisensi & tautan opsional. */
+export async function uploadOptPhoto(
+  id: number,
+  photo: File,
+  attribution: { photo_credit: string; photo_license?: string; photo_license_url?: string; photo_source_url?: string },
+): Promise<OptItem> {
+  const form = new FormData();
+  form.append('photo', photo, photo.name);
+  for (const [key, value] of Object.entries(attribution)) {
+    if (value) form.append(key, value);
+  }
+  const res = await apiFetch<{ status: string; data: OptItem }>(`/api/opts/${id}/photo`, { method: 'POST', body: form });
   return res.data;
 }
 
@@ -254,9 +279,12 @@ export async function createOptProposal(payload: {
   return res.data;
 }
 
-export async function approveOptProposal(id: number): Promise<OptProposal> {
+/** Setujui usulan; `overrides` = koreksi peninjau (kode, bahaya, ambang kendali, PHT, ...). */
+export async function approveOptProposal(id: number, overrides: Partial<OptFormPayload> = {}): Promise<OptProposal> {
   const res = await apiFetch<{ status: string; data: OptProposal }>(`/api/opt-proposals/${id}/approve`, {
     method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify(overrides),
   });
   return res.data;
 }

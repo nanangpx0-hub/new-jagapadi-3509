@@ -6,7 +6,7 @@
     },
     "servers": [
         {
-            "url": "https://jagapadi.test/api"
+            "url": "https://jagapadi.my.id/api"
         }
     ],
     "paths": {
@@ -1620,17 +1620,21 @@
                                         ]
                                     },
                                     "target_crop": {
-                                        "type": [
-                                            "string",
-                                            "null"
-                                        ],
-                                        "maxLength": 100
+                                        "type": "string",
+                                        "enum": [
+                                            "padi",
+                                            "jagung",
+                                            "kedelai",
+                                            "ubi_kayu",
+                                            "ubi_jalar"
+                                        ]
                                     },
                                     "etl_reference": {
                                         "type": [
                                             "number",
                                             "null"
-                                        ]
+                                        ],
+                                        "minimum": 0
                                     },
                                     "etl_unit": {
                                         "type": [
@@ -1645,17 +1649,58 @@
                                             "null"
                                         ]
                                     },
+                                    "attack_signs": {
+                                        "type": [
+                                            "string",
+                                            "null"
+                                        ]
+                                    },
+                                    "management": {
+                                        "type": [
+                                            "string",
+                                            "null"
+                                        ]
+                                    },
                                     "recommendations": {
                                         "type": [
                                             "string",
                                             "null"
                                         ]
                                     },
-                                    "photo_url": {
+                                    "references": {
+                                        "type": [
+                                            "string",
+                                            "null"
+                                        ]
+                                    },
+                                    "photo_credit": {
                                         "type": [
                                             "string",
                                             "null"
                                         ],
+                                        "maxLength": 200
+                                    },
+                                    "photo_license": {
+                                        "type": [
+                                            "string",
+                                            "null"
+                                        ],
+                                        "maxLength": 60
+                                    },
+                                    "photo_license_url": {
+                                        "type": [
+                                            "string",
+                                            "null"
+                                        ],
+                                        "format": "uri",
+                                        "maxLength": 300
+                                    },
+                                    "photo_source_url": {
+                                        "type": [
+                                            "string",
+                                            "null"
+                                        ],
+                                        "format": "uri",
                                         "maxLength": 300
                                     },
                                     "is_active": {
@@ -1663,9 +1708,7 @@
                                     }
                                 },
                                 "required": [
-                                    "code",
-                                    "name",
-                                    "category"
+                                    "code"
                                 ]
                             }
                         }
@@ -1779,6 +1822,10 @@
                             "schema": {
                                 "type": "object",
                                 "properties": {
+                                    "code": {
+                                        "type": "string",
+                                        "maxLength": 50
+                                    },
                                     "name": {
                                         "type": "string",
                                         "maxLength": 150
@@ -1818,17 +1865,21 @@
                                         ]
                                     },
                                     "target_crop": {
-                                        "type": [
-                                            "string",
-                                            "null"
-                                        ],
-                                        "maxLength": 100
+                                        "type": "string",
+                                        "enum": [
+                                            "padi",
+                                            "jagung",
+                                            "kedelai",
+                                            "ubi_kayu",
+                                            "ubi_jalar"
+                                        ]
                                     },
                                     "etl_reference": {
                                         "type": [
                                             "number",
                                             "null"
-                                        ]
+                                        ],
+                                        "minimum": 0
                                     },
                                     "etl_unit": {
                                         "type": [
@@ -1843,17 +1894,58 @@
                                             "null"
                                         ]
                                     },
+                                    "attack_signs": {
+                                        "type": [
+                                            "string",
+                                            "null"
+                                        ]
+                                    },
+                                    "management": {
+                                        "type": [
+                                            "string",
+                                            "null"
+                                        ]
+                                    },
                                     "recommendations": {
                                         "type": [
                                             "string",
                                             "null"
                                         ]
                                     },
-                                    "photo_url": {
+                                    "references": {
+                                        "type": [
+                                            "string",
+                                            "null"
+                                        ]
+                                    },
+                                    "photo_credit": {
                                         "type": [
                                             "string",
                                             "null"
                                         ],
+                                        "maxLength": 200
+                                    },
+                                    "photo_license": {
+                                        "type": [
+                                            "string",
+                                            "null"
+                                        ],
+                                        "maxLength": 60
+                                    },
+                                    "photo_license_url": {
+                                        "type": [
+                                            "string",
+                                            "null"
+                                        ],
+                                        "format": "uri",
+                                        "maxLength": 300
+                                    },
+                                    "photo_source_url": {
+                                        "type": [
+                                            "string",
+                                            "null"
+                                        ],
+                                        "format": "uri",
                                         "maxLength": 300
                                     },
                                     "is_active": {
@@ -1881,7 +1973,14 @@
                                             "const": "Master OPT berhasil diperbarui."
                                         },
                                         "data": {
-                                            "$ref": "#/components/schemas/Opt"
+                                            "anyOf": [
+                                                {
+                                                    "$ref": "#/components/schemas/Opt"
+                                                },
+                                                {
+                                                    "type": "null"
+                                                }
+                                            ]
                                         }
                                     },
                                     "required": [
@@ -1945,6 +2044,121 @@
                                 }
                             }
                         }
+                    },
+                    "404": {
+                        "$ref": "#/components/responses/ModelNotFoundException"
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/AuthenticationException"
+                    }
+                }
+            }
+        },
+        "/opts/{opt}/photo": {
+            "post": {
+                "operationId": "opts.photo",
+                "summary": "Unggah / ganti foto OPT (WebP \u22641280 px). Atribusi wajib diisi agar sumber foto jelas",
+                "tags": [
+                    "Opt"
+                ],
+                "parameters": [
+                    {
+                        "name": "opt",
+                        "in": "path",
+                        "required": true,
+                        "description": "The opt ID",
+                        "schema": {
+                            "type": "integer"
+                        }
+                    }
+                ],
+                "requestBody": {
+                    "required": true,
+                    "content": {
+                        "multipart/form-data": {
+                            "schema": {
+                                "type": "object",
+                                "properties": {
+                                    "photo": {
+                                        "type": "string",
+                                        "format": "binary",
+                                        "contentMediaType": "application/octet-stream",
+                                        "description": "Maximum file size: 8192 kilobytes."
+                                    },
+                                    "photo_credit": {
+                                        "type": "string",
+                                        "maxLength": 200
+                                    },
+                                    "photo_license": {
+                                        "type": [
+                                            "string",
+                                            "null"
+                                        ],
+                                        "maxLength": 60
+                                    },
+                                    "photo_license_url": {
+                                        "type": [
+                                            "string",
+                                            "null"
+                                        ],
+                                        "format": "uri",
+                                        "maxLength": 300
+                                    },
+                                    "photo_source_url": {
+                                        "type": [
+                                            "string",
+                                            "null"
+                                        ],
+                                        "format": "uri",
+                                        "maxLength": 300
+                                    }
+                                },
+                                "required": [
+                                    "photo",
+                                    "photo_credit"
+                                ]
+                            }
+                        }
+                    }
+                },
+                "responses": {
+                    "200": {
+                        "description": "",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "status": {
+                                            "type": "string",
+                                            "const": "ok"
+                                        },
+                                        "message": {
+                                            "type": "string",
+                                            "const": "Foto OPT berhasil diunggah."
+                                        },
+                                        "data": {
+                                            "anyOf": [
+                                                {
+                                                    "$ref": "#/components/schemas/Opt"
+                                                },
+                                                {
+                                                    "type": "null"
+                                                }
+                                            ]
+                                        }
+                                    },
+                                    "required": [
+                                        "status",
+                                        "message",
+                                        "data"
+                                    ]
+                                }
+                            }
+                        }
+                    },
+                    "422": {
+                        "$ref": "#/components/responses/ValidationException"
                     },
                     "404": {
                         "$ref": "#/components/responses/ModelNotFoundException"
@@ -2036,7 +2250,13 @@
                                     },
                                     "target_crop": {
                                         "type": "string",
-                                        "maxLength": 100
+                                        "enum": [
+                                            "padi",
+                                            "jagung",
+                                            "kedelai",
+                                            "ubi_kayu",
+                                            "ubi_jalar"
+                                        ]
                                     },
                                     "attack_signs": {
                                         "type": [
@@ -2114,6 +2334,146 @@
                         }
                     }
                 ],
+                "requestBody": {
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "type": "object",
+                                "properties": {
+                                    "code": {
+                                        "type": "string",
+                                        "maxLength": 50
+                                    },
+                                    "name": {
+                                        "type": "string",
+                                        "maxLength": 150
+                                    },
+                                    "scientific_name": {
+                                        "type": [
+                                            "string",
+                                            "null"
+                                        ],
+                                        "maxLength": 200
+                                    },
+                                    "local_name": {
+                                        "type": [
+                                            "string",
+                                            "null"
+                                        ],
+                                        "maxLength": 200
+                                    },
+                                    "category": {
+                                        "type": "string",
+                                        "enum": [
+                                            "hama",
+                                            "penyakit",
+                                            "gulma"
+                                        ]
+                                    },
+                                    "danger_level": {
+                                        "type": [
+                                            "string",
+                                            "null"
+                                        ],
+                                        "enum": [
+                                            "Rendah",
+                                            "Sedang",
+                                            "Tinggi",
+                                            null
+                                        ]
+                                    },
+                                    "target_crop": {
+                                        "type": "string",
+                                        "enum": [
+                                            "padi",
+                                            "jagung",
+                                            "kedelai",
+                                            "ubi_kayu",
+                                            "ubi_jalar"
+                                        ]
+                                    },
+                                    "etl_reference": {
+                                        "type": [
+                                            "number",
+                                            "null"
+                                        ],
+                                        "minimum": 0
+                                    },
+                                    "etl_unit": {
+                                        "type": [
+                                            "string",
+                                            "null"
+                                        ],
+                                        "maxLength": 30
+                                    },
+                                    "description": {
+                                        "type": [
+                                            "string",
+                                            "null"
+                                        ]
+                                    },
+                                    "attack_signs": {
+                                        "type": [
+                                            "string",
+                                            "null"
+                                        ]
+                                    },
+                                    "management": {
+                                        "type": [
+                                            "string",
+                                            "null"
+                                        ]
+                                    },
+                                    "recommendations": {
+                                        "type": [
+                                            "string",
+                                            "null"
+                                        ]
+                                    },
+                                    "references": {
+                                        "type": [
+                                            "string",
+                                            "null"
+                                        ]
+                                    },
+                                    "photo_credit": {
+                                        "type": [
+                                            "string",
+                                            "null"
+                                        ],
+                                        "maxLength": 200
+                                    },
+                                    "photo_license": {
+                                        "type": [
+                                            "string",
+                                            "null"
+                                        ],
+                                        "maxLength": 60
+                                    },
+                                    "photo_license_url": {
+                                        "type": [
+                                            "string",
+                                            "null"
+                                        ],
+                                        "format": "uri",
+                                        "maxLength": 300
+                                    },
+                                    "photo_source_url": {
+                                        "type": [
+                                            "string",
+                                            "null"
+                                        ],
+                                        "format": "uri",
+                                        "maxLength": 300
+                                    },
+                                    "is_active": {
+                                        "type": "boolean"
+                                    }
+                                }
+                            }
+                        }
+                    }
+                },
                 "responses": {
                     "200": {
                         "description": "",
@@ -2144,23 +2504,7 @@
                         }
                     },
                     "422": {
-                        "description": "",
-                        "content": {
-                            "application/json": {
-                                "schema": {
-                                    "type": "object",
-                                    "properties": {
-                                        "message": {
-                                            "type": "string",
-                                            "const": "Usulan ini sudah disetujui."
-                                        }
-                                    },
-                                    "required": [
-                                        "message"
-                                    ]
-                                }
-                            }
-                        }
+                        "$ref": "#/components/responses/ValidationException"
                     },
                     "404": {
                         "$ref": "#/components/responses/ModelNotFoundException"
@@ -3922,16 +4266,23 @@
                                                 "maxLength": 100
                                             },
                                             "dosage_amount": {
-                                                "type": "number",
+                                                "type": [
+                                                    "number",
+                                                    "null"
+                                                ],
                                                 "minimum": 0
                                             },
                                             "dosage_unit": {
-                                                "type": "string",
+                                                "type": [
+                                                    "string",
+                                                    "null"
+                                                ],
                                                 "enum": [
                                                     "kg/ha",
                                                     "liter/ha",
                                                     "kuintal/ha",
-                                                    "kg"
+                                                    "kg",
+                                                    null
                                                 ],
                                                 "maxLength": 50
                                             },
@@ -4724,12 +5075,26 @@
                                                     "string",
                                                     "null"
                                                 ],
+                                                "enum": [
+                                                    "kg/ha",
+                                                    "liter/ha",
+                                                    "kuintal/ha",
+                                                    "kg",
+                                                    null
+                                                ],
                                                 "maxLength": 50
                                             },
                                             "application_method": {
                                                 "type": [
                                                     "string",
                                                     "null"
+                                                ],
+                                                "enum": [
+                                                    "Tebar",
+                                                    "Kocor",
+                                                    "Semprot",
+                                                    "Benam",
+                                                    null
                                                 ],
                                                 "maxLength": 100
                                             },
@@ -7356,6 +7721,36 @@
                             "string",
                             "null"
                         ]
+                    },
+                    "illustration_url": {
+                        "type": [
+                            "string",
+                            "null"
+                        ]
+                    },
+                    "photo_credit": {
+                        "type": [
+                            "string",
+                            "null"
+                        ]
+                    },
+                    "photo_license": {
+                        "type": [
+                            "string",
+                            "null"
+                        ]
+                    },
+                    "photo_license_url": {
+                        "type": [
+                            "string",
+                            "null"
+                        ]
+                    },
+                    "photo_source_url": {
+                        "type": [
+                            "string",
+                            "null"
+                        ]
                     }
                 },
                 "required": [
@@ -7378,7 +7773,12 @@
                     "updated_at",
                     "deleted_at",
                     "attack_signs",
-                    "management"
+                    "management",
+                    "illustration_url",
+                    "photo_credit",
+                    "photo_license",
+                    "photo_license_url",
+                    "photo_source_url"
                 ],
                 "title": "Opt"
             },

@@ -11,8 +11,7 @@ class CropPhaseSeeder extends Seeder
 {
     /**
      * Daftar fase pertumbuhan tanaman untuk pengamatan OPT.
-     * DEFAULT SEMENTARA — perlu dikonfirmasi ke POPT / Dinas Tanaman Pangan,
-     * Hortikultura dan Perkebunan Kabupaten Jember.
+     * DEFAULT SEMENTARA — perlu dikonfirmasi ke POPT / BPS Kabupaten Jember.
      *
      * @var array<string, list<array{code: string, label: string}>>
      */

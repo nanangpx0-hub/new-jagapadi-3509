@@ -79,6 +79,7 @@ Route::middleware('auth:sanctum')->group(function () {
     Route::middleware('permission:opts.manage')->prefix('opts')->group(function () {
         Route::post('/', [OptController::class, 'store'])->name('opts.store');
         Route::put('/{opt}', [OptController::class, 'update'])->name('opts.update');
+        Route::post('/{opt}/photo', [OptController::class, 'uploadPhoto'])->name('opts.photo');
         Route::delete('/{opt}', [OptController::class, 'destroy'])->name('opts.destroy');
     });
 

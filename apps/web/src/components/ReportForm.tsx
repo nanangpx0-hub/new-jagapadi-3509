@@ -140,11 +140,6 @@ export function ReportForm({
 
   // Domain tambahan: Pupuk, Panen, Cuaca, Alsintan
   const [fertType, setFertType] = useState(report?.fertilizerDetail?.fertilizer_type ?? '');
-  const [fertDosage, setFertDosage] = useState(
-    report?.fertilizerDetail?.dosage_amount != null ? String(report.fertilizerDetail.dosage_amount) : '',
-  );
-  const [fertUnit, setFertUnit] = useState(report?.fertilizerDetail?.dosage_unit ?? 'kg/ha');
-  const [fertMethod, setFertMethod] = useState(report?.fertilizerDetail?.application_method ?? '');
   const [fertAvailability, setFertAvailability] = useState(report?.fertilizerDetail?.availability_status ?? 'Tersedia');
   const [harvestCommodity, setHarvestCommodity] = useState(
     (report?.harvestDetail?.commodity ?? 'padi').toLowerCase(),
@@ -310,9 +305,6 @@ export function ReportForm({
         return {
           fertilizer_detail: {
             ...(fertType ? { fertilizer_type: fertType } : {}),
-            ...(fertDosage ? { dosage_amount: Number(fertDosage) } : {}),
-            ...(fertUnit ? { dosage_unit: fertUnit } : {}),
-            ...(fertMethod ? { application_method: fertMethod } : {}),
             ...(fertAvailability ? { availability_status: fertAvailability } : {}),
           },
         };
@@ -534,8 +526,6 @@ export function ReportForm({
       if (!discharge) return 'Pilih status debit air.';
     } else if (reportType === 'fertilizer') {
       if (!fertType) return 'Pilih jenis pupuk.';
-      if (!fertDosage) return 'Isi takaran pupuk.';
-      if (!fertUnit) return 'Pilih satuan takaran.';
     } else if (reportType === 'harvest') {
       if (!harvestCommodity) return 'Isi komoditas panen.';
       if (!harvestArea) return 'Isi luas panen.';
@@ -665,27 +655,6 @@ export function ReportForm({
             <label className={labelClass} htmlFor="fert_availability">Ketersediaan</label>
             <select id="fert_availability" className={inputClass} value={fertAvailability} onChange={(e) => setFertAvailability(e.target.value)}>
               {['Tersedia', 'Langka', 'Terlambat', 'Harga Tinggi'].map((item) => (
-                <option key={item} value={item}>{item}</option>
-              ))}
-            </select>
-          </div>
-          <div>
-            <label className={labelClass} htmlFor="fert_dosage">Takaran *</label>
-            <input id="fert_dosage" type="number" min={0} step="0.01" className={inputClass} value={fertDosage} onChange={(e) => setFertDosage(e.target.value)} placeholder="250" />
-          </div>
-          <div>
-            <label className={labelClass} htmlFor="fert_unit">Satuan takaran *</label>
-            <select id="fert_unit" className={inputClass} value={fertUnit} onChange={(e) => setFertUnit(e.target.value)}>
-              {['kg/ha', 'liter/ha', 'kuintal/ha', 'kg'].map((item) => (
-                <option key={item} value={item}>{item}</option>
-              ))}
-            </select>
-          </div>
-          <div className="sm:col-span-2">
-            <label className={labelClass} htmlFor="fert_method">Cara aplikasi</label>
-            <select id="fert_method" className={inputClass} value={fertMethod} onChange={(e) => setFertMethod(e.target.value)}>
-              <option value="">-- Pilih --</option>
-              {['Tebar', 'Kocor', 'Semprot', 'Benam'].map((item) => (
                 <option key={item} value={item}>{item}</option>
               ))}
             </select>

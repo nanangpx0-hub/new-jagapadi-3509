@@ -9,7 +9,7 @@ adalah `apps/api/config/sdi.php`, yang disajikan read-only melalui
 `GET /api/v1/reference/metadata`.
 
 > [!IMPORTANT]
-> Karena Dinas TPHP Kabupaten Jember mengumpulkan data sebagai **statistik
+> Karena pengumpulan data dilakukan sebagai **statistik
 > sektoral**, kegiatan ini perlu **rekomendasi kegiatan statistik melalui
 > aplikasi Romantik BPS**. BPS 3509 berperan sebagai **Pembina Data** dan
 > pendamping penyusunan metadata/kode klasifikasi.
@@ -21,7 +21,7 @@ adalah `apps/api/config/sdi.php`, yang disajikan read-only melalui
 | Elemen | Isi |
 |---|---|
 | Nama kegiatan | Pengumpulan Fenomena Lapangan Pertanian Kabupaten Jember |
-| Instansi penyelenggara | Dinas Tanaman Pangan, Hortikultura dan Perkebunan Kabupaten Jember |
+| Instansi penyelenggara | Pemerintah Kabupaten Jember |
 | Pembina data | Badan Pusat Statistik Kabupaten Jember (3509) |
 | Tujuan | Mendukung konfirmasi fenomena lapangan untuk KSA, Ubinan, dan PDRB Lapangan Usaha A |
 | Cakupan wilayah | Kabupaten Jember (3509) — 31 kecamatan, 248 desa/kelurahan, 16.543 SLS |
