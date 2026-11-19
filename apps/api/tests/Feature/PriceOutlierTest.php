@@ -67,6 +67,15 @@ final class PriceOutlierTest extends TestCase
         $this->assertNotContains(true, $this->flags());
     }
 
+    public function test_kembali_belum_dekat_harga_awal_tidak_ditandai(): void
+    {
+        // Pola wortel Apr 2019: 7.166 -> 11.833 -> 10.500 (masih +46%): kenaikan nyata.
+        $this->series([7166, 7166, 11833, 10500, 10400]);
+        app(PriceOutlierDetector::class)->recompute('siskaperbapo', self::KAB);
+
+        $this->assertNotContains(true, $this->flags());
+    }
+
     public function test_rata_rata_bulanan_mengabaikan_pencilan_kecuali_diminta(): void
     {
         $this->series([10000, 10000, 40000, 10000], 4, '2021-06-01');

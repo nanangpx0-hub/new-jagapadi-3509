@@ -41,6 +41,8 @@ return [
         'threshold' => 0.6,
         'max_run' => 3,
         'max_gap_days' => 7,
+        // Dianggap "kembali" bila harga sesudahnya <= 30% dari harga acuan.
+        'return_tolerance' => 0.3,
     ],
 
     /*

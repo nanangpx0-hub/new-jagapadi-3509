@@ -14,7 +14,7 @@ use Illuminate\Support\Facades\DB;
  * Satu deret = (source, level, kabkota, market, source_item_id). Sekelompok
  * pengamatan berurutan (maks. `max_run`) ditandai pencilan bila:
  *   - semuanya menyimpang > `threshold` dari harga acuan sebelumnya, ke arah yang sama, dan
- *   - pengamatan sesudahnya kembali ke dekat harga acuan (selisih <= `threshold`),
+ *   - pengamatan sesudahnya kembali ke dekat harga acuan (selisih <= `return_tolerance`),
  *   - dengan jarak antarpengamatan tidak lebih dari `max_gap_days`.
  * Lonjakan yang bertahan (tidak kembali) TIDAK ditandai — bisa jadi perubahan harga nyata.
  */
@@ -31,6 +31,7 @@ final class PriceOutlierDetector
         $threshold = (float) ($cfg['threshold'] ?? 0.6);
         $maxRun = max(1, (int) ($cfg['max_run'] ?? 3));
         $maxGap = max(1, (int) ($cfg['max_gap_days'] ?? 7));
+        $tolerance = (float) ($cfg['return_tolerance'] ?? 0.3);
         $pad = $maxGap * ($maxRun + 2);
 
         $query = ExtPriceObservation::query()
@@ -44,11 +45,11 @@ final class PriceOutlierDetector
         $groups = $query->get(['id', 'level', 'market', 'source_item_id', 'date', 'price'])
             ->groupBy(fn ($r) => $r->level.'|'.$r->market.'|'.$r->source_item_id);
 
-        DB::transaction(function () use ($groups, $threshold, $maxRun, $maxGap, &$series, &$flagged): void {
+        DB::transaction(function () use ($groups, $threshold, $maxRun, $maxGap, $tolerance, &$series, &$flagged): void {
             foreach ($groups as $rows) {
                 $series++;
                 $rows = $rows->values();
-                $marks = $this->detect($rows->all(), $threshold, $maxRun, $maxGap);
+                $marks = $this->detect($rows->all(), $threshold, $maxRun, $maxGap, $tolerance);
                 $ids = $rows->pluck('id')->all();
 
                 ExtPriceObservation::whereIn('id', $ids)->update(['is_outlier' => false, 'outlier_reason' => null]);
@@ -66,7 +67,7 @@ final class PriceOutlierDetector
      * @param  list<object{date: mixed, price: float|string}>  $rows  terurut menurut tanggal
      * @return array<int, string> indeks => alasan
      */
-    public function detect(array $rows, float $threshold, int $maxRun, int $maxGap): array
+    public function detect(array $rows, float $threshold, int $maxRun, int $maxGap, float $tolerance = 0.3): array
     {
         $marks = [];
         $n = count($rows);
@@ -98,7 +99,7 @@ final class PriceOutlierDetector
                 if (! $gapOk($j, $next)) {
                     break;
                 }
-                if (abs(($price($next) - $base) / $base) <= $threshold) {
+                if (abs(($price($next) - $base) / $base) <= $tolerance) {
                     $reason = sprintf(
                         'Lonjakan %s %s%% dari Rp%s lalu kembali ke Rp%s',
                         $up ? 'naik' : 'turun',
