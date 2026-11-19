@@ -53,6 +53,7 @@ final class ExtPriceController extends Controller
             'to' => ['nullable', 'date', 'after_or_equal:from'],
             'interval' => ['nullable', 'in:harian,bulanan'],
             'kabkota' => ['nullable', 'string', 'max:40'],
+            'termasuk_pencilan' => ['nullable', 'boolean'],
         ]);
         if (empty($validated['kode']) && empty($validated['item_id'])) {
             return response()->json(['message' => 'Isi parameter kode atau item_id.', 'errors' => ['kode' => ['Isi parameter kode atau item_id.']]], 422);
@@ -77,8 +78,15 @@ final class ExtPriceController extends Controller
             ->when(isset($validated['from']), fn ($q) => $q->where('date', '>=', $validated['from']))
             ->when(isset($validated['to']), fn ($q) => $q->where('date', '<=', $validated['to']));
 
+        // Pencilan (lonjakan singkat yang kembali) dikeluarkan secara bawaan.
+        $withOutliers = (bool) ($validated['termasuk_pencilan'] ?? false);
+        $excluded = $withOutliers ? 0 : (clone $query)->where('is_outlier', true)->count();
+        if (! $withOutliers) {
+            $query->where('is_outlier', false);
+        }
+
         if ($interval === 'harian') {
-            $rows = $query->orderBy('date')->get(['date', 'source_item_id', 'kode', 'item_name', 'unit', 'price'])
+            $rows = $query->orderBy('date')->get(['date', 'source_item_id', 'kode', 'item_name', 'unit', 'price', 'is_outlier', 'outlier_reason'])
                 ->map(fn ($r) => [
                     'periode' => $r->date->toDateString(),
                     'item_id' => $r->source_item_id,
@@ -86,6 +94,8 @@ final class ExtPriceController extends Controller
                     'nama' => $r->item_name,
                     'satuan' => $r->unit,
                     'harga' => $r->price,
+                    'pencilan' => (bool) $r->is_outlier,
+                    'alasan_pencilan' => $r->outlier_reason,
                 ]);
         } else {
             $rows = $query
@@ -115,7 +125,11 @@ final class ExtPriceController extends Controller
         return response()->json([
             'status' => 'ok',
             'data' => $rows->values(),
-            'meta' => $this->meta($kabkota) + ['interval' => $interval],
+            'meta' => $this->meta($kabkota) + [
+                'interval' => $interval,
+                'pencilan_dikeluarkan' => $excluded,
+                'catatan_pencilan' => 'Lonjakan singkat yang langsung kembali (kemungkinan salah input di sumber) dikeluarkan; tambahkan termasuk_pencilan=1 untuk menyertakan.',
+            ],
         ]);
     }
 

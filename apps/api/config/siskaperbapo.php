@@ -34,6 +34,15 @@ return [
 
     'attribution' => 'Sumber: SISKAPERBAPO, Dinas Perindustrian dan Perdagangan Provinsi Jawa Timur',
 
+    // Pencilan "lonjakan yang kembali" (kemungkinan salah input di sumber):
+    // menyimpang > threshold dari harga sebelumnya selama <= max_run pengamatan,
+    // lalu kembali ke dekat harga acuan. Lonjakan yang bertahan tidak ditandai.
+    'outlier' => [
+        'threshold' => 0.6,
+        'max_run' => 3,
+        'max_gap_days' => 7,
+    ],
+
     /*
      | Pemetaan ID komoditas SISKAPERBAPO (data-commodity-id, stabil sejak 2018)
      | ke kode analisis JAGAPADI. `komoditas` = kode tabel `commodities` bila relevan.

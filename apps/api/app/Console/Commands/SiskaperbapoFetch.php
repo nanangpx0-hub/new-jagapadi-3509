@@ -7,6 +7,7 @@ namespace App\Console\Commands;
 use App\Models\ExtFetchRun;
 use App\Models\ExtPriceObservation;
 use App\Models\ExtPriceSnapshot;
+use App\Services\Siskaperbapo\PriceOutlierDetector;
 use App\Services\Siskaperbapo\SiskaperbapoClient;
 use App\Services\Siskaperbapo\SiskaperbapoParser;
 use Illuminate\Console\Command;
@@ -40,7 +41,7 @@ class SiskaperbapoFetch extends Command
 
     private const LEVEL = 'konsumen';
 
-    public function handle(SiskaperbapoClient $client, SiskaperbapoParser $parser): int
+    public function handle(SiskaperbapoClient $client, SiskaperbapoParser $parser, PriceOutlierDetector $outliers): int
     {
         if (! config('siskaperbapo.enabled')) {
             $this->warn('Integrasi SISKAPERBAPO dinonaktifkan.');
@@ -139,6 +140,12 @@ class SiskaperbapoFetch extends Command
             if ($requested % 50 === 0) {
                 $this->line("… {$tanggal}: {$ok} ok, {$empty} kosong, {$failed} gagal, {$skipped} dilewati");
             }
+        }
+
+        if ($ok > 0) {
+            // Tandai ulang pencilan di sekitar tanggal yang baru ditarik.
+            $marked = $outliers->recompute(self::SOURCE, $kabkota, $from->toDateString(), $to->toDateString());
+            $this->line("… pencilan ditandai ulang: {$marked['flagged']}");
         }
 
         $status = $aborted || ($ok === 0 && $requested > 0) ? 'gagal' : (($failed + $empty) > 0 ? 'sebagian' : 'selesai');
