@@ -144,5 +144,25 @@ return [
         // KONFIRMASI BPS 3509: alamat dasar WebAPI BPS (bukan scraping HTML). Kunci disimpan di .env.
         'base_url' => (string) env('BPS_WEBAPI_BASE_URL', 'https://webapi.bps.go.id/v1/api'),
         'key' => (string) env('BPS_WEBAPI_KEY', ''),
+        'timeout' => (int) env('BPS_WEBAPI_TIMEOUT', 30),
+        'request_delay_ms' => (int) env('BPS_WEBAPI_REQUEST_DELAY_MS', 1500),
+        // Bila DNS server mengarahkan *.bps.go.id ke alamat internal yang tak terjangkau,
+        // paksa alamat publik tanpa mengubah DNS sistem. Format cURL --resolve, dipisah koma:
+        //   BPS_WEBAPI_RESOLVE=webapi.bps.go.id:443:203.123.60.70
+        'resolve' => array_values(array_filter(array_map('trim', explode(',', (string) env('BPS_WEBAPI_RESOLVE', ''))))),
+    ],
+
+    /*
+     | Inflasi & IHK Kabupaten Jember (kota IHK) dari tabel dinamis WebAPI BPS.
+     | `var_ids` diisi setelah `php artisan bps:webapi-cek` menemukan ID variabel
+     | inflasi/IHK di domain 3509. Tahun dasar IHK: 2012 (s.d. 2019), 2018 (2020–2023),
+     | 2022 (sejak 2024) — angka IHK tidak boleh disambung antartahun dasar.
+     */
+    'inflasi' => [
+        'domain' => (string) env('BPS_INFLASI_DOMAIN', '3509'),
+        'var_ids' => array_values(array_filter(array_map('intval', explode(',', (string) env('BPS_INFLASI_VAR_IDS', ''))))),
+        'keywords' => ['inflasi', 'indeks harga konsumen'],
+        'from_year' => 2018,
+        'base_years' => [2012 => [2014, 2019], 2018 => [2020, 2023], 2022 => [2024, 2099]],
     ],
 ];

@@ -6,6 +6,7 @@ use App\Http\Controllers\Api\AnalyticsController;
 use App\Http\Controllers\Api\AuditLogController;
 use App\Http\Controllers\Api\AuthController;
 use App\Http\Controllers\Api\BmkgController;
+use App\Http\Controllers\Api\BpsIndicatorController;
 use App\Http\Controllers\Api\ClimateController;
 use App\Http\Controllers\Api\DistrictController;
 use App\Http\Controllers\Api\ExtPriceController;
@@ -109,6 +110,9 @@ Route::middleware('auth:sanctum')->group(function () {
         // Cuaca harian/bulanan historis (estimasi ERA5 via Open-Meteo) per kecamatan/kabupaten.
         Route::get('/climate/series', [ClimateController::class, 'series'])
             ->middleware('permission:reference-data.view')->name('reference.climate.series');
+        // Inflasi & IHK Kabupaten Jember (tabel dinamis WebAPI BPS).
+        Route::get('/inflation/series', [BpsIndicatorController::class, 'inflation'])
+            ->middleware('permission:reference-data.view')->name('reference.inflation.series');
         Route::get('/metadata', [ReferenceController::class, 'metadata'])
             ->middleware('permission:reference-data.view')->name('reference.metadata');
         Route::get('/imports', [ReferenceController::class, 'imports'])

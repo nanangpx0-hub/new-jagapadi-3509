@@ -54,6 +54,16 @@ Schedule::command('bmkg:fetch-alerts')
     ->runInBackground()
     ->name('bmkg-peringatan');
 
+// Inflasi & IHK Jember (WebAPI BPS): rilis awal bulan -> tarik tahun lalu & tahun ini tiap tgl 3 dan 10.
+foreach ([3, 10] as $day) {
+    Schedule::command('bps:inflasi')
+        ->monthlyOn($day, '09:00')
+        ->timezone('Asia/Jakarta')
+        ->withoutOverlapping(60)
+        ->runInBackground()
+        ->name('bps-inflasi-'.$day);
+}
+
 // Pekerja antrean (QUEUE_CONNECTION=database) tanpa proses permanen: setiap menit
 // memproses job yang menunggu lalu berhenti. Penjadwal dipicu Task Scheduler
 // Windows "JAGAPADI Laravel Scheduler" (scripts/windows/pasang-penjadwal-laravel.ps1).
