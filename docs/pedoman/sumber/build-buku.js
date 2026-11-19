@@ -106,7 +106,7 @@ body.push(
   new Paragraph({ alignment: AlignmentType.CENTER, border: { top: { style: BorderStyle.SINGLE, size: 12, color: GREEN, space: 12 }, bottom: { style: BorderStyle.SINGLE, size: 12, color: GREEN, space: 12 } }, children: [new TextRun({ text: 'Konsep, Definisi, Kamus Variabel, dan Petunjuk Penggunaan', bold: true, size: 30 })], spacing: { after: 1600 } }),
   new Paragraph({ alignment: AlignmentType.CENTER, children: [new TextRun({ text: 'Sistem Pelaporan Lapangan, Verifikasi, dan Analitik Pertanian', size: 24 })], spacing: { after: 80 } }),
   new Paragraph({ alignment: AlignmentType.CENTER, children: [new TextRun({ text: 'Kabupaten Jember (3509)', bold: true, size: 24 })], spacing: { after: 1400 } }),
-  new Paragraph({ alignment: AlignmentType.CENTER, children: [new TextRun({ text: `Versi 1.0 — November 2026`, size: 22 })], spacing: { after: 80 } }),
+  new Paragraph({ alignment: AlignmentType.CENTER, children: [new TextRun({ text: `Versi 1.1 — November 2026`, size: 22 })], spacing: { after: 80 } }),
   new Paragraph({ alignment: AlignmentType.CENTER, children: [new TextRun({ text: 'Status: draf untuk telaah BPS Kabupaten Jember dan Dinas Pertanian', size: 20, color: '7A1F1F', italics: true })] }),
 );
 
@@ -147,7 +147,7 @@ body.push(
   ], [1, 3]),
   gap(),
   H2('1.5 Sistematika Buku'),
-  P('Bab II menjelaskan konsep umum. Bab III mengatur siklus laporan dan hak akses. Bab IV adalah kamus variabel per domain. Bab V menjelaskan indikator dan aturan mutu data. Bab VI mengatur kerahasiaan. Bab VII berisi petunjuk penggunaan menurut peran, dan Bab VIII memuat pemecahan masalah. Lampiran memuat kode baku, parameter metodologi, hal yang menunggu konfirmasi, dan riwayat revisi.'),
+  P('Bab II menjelaskan konsep umum. Bab III mengatur siklus laporan dan hak akses. Bab IV adalah kamus variabel per domain. Bab V menjelaskan indikator dan aturan mutu data. Bab VI mengatur kerahasiaan. Bab VII berisi petunjuk penggunaan menurut peran. Bab VIII menjelaskan data eksternal (cuaca BMKG, curah hujan historis, harga bahan pokok, dan inflasi), dan Bab IX memuat pemecahan masalah. Lampiran memuat kode baku, parameter metodologi, hal yang menunggu konfirmasi, dan riwayat revisi.'),
 );
 
 // ---------- BAB II ----------
@@ -431,6 +431,8 @@ body.push(
     ['`produktivitas_di_luar_kewajaran`', 'Produktivitas di luar rentang wajar komoditas.', 'Padi 1–12; jagung 1–11; kedelai 0,4–3,5; tebu 30–150; tembakau 0,5–4 (ton/ha)'],
     ['`harga_di_luar_hpp`', 'Harga petani menyimpang dari Harga Pembelian Pemerintah.', '±25% dari HPP (GKP Rp4.600/kg; GKG Rp5.300/kg)'],
     ['`luas_melebihi_sls`', 'Luas yang dilaporkan melebihi luas SLS.', '100% luas SLS'],
+    ['`cuaca_berbeda_estimasi`', 'Laporan cuaca bertentangan dengan SEMUA sumber cuaca eksternal yang tersedia (prakiraan BMKG, CHIRPS, ERA5) pada kecamatan dan tanggal kejadian.', 'Hujan Lebat/Banjir: hujan < 1 mm hari itu & kemarin; Cerah: hujan ≥ 20 mm; Kekeringan: hujan ≥ 150 mm/30 hari'],
+    ['`late_for_closed_period`', 'Laporan masuk untuk periode yang sudah ditutup; snapshot tidak berubah.', '—'],
   ], [2.2, 2.4, 2.4]),
   gap(),
   H2('5.5 Validasi Silang dengan KSA'),
@@ -495,6 +497,7 @@ body.push(
     ['Buat Laporan Baru', 'Formulir laporan enam domain.', 'Petugas, operator, admin'],
     ['Verifikasi Laporan', 'Antrean laporan berstatus Dikirim.', 'Operator, statistisi, admin'],
     ['Rekap Fenomena BPS', 'Matriks per kecamatan, peta sebaran, KSA, akurasi, PDRB, cetak, ekspor.', 'Admin, operator, statistisi, viewer'],
+    ['Analisis Harga & Iklim', 'Harga konsumen bahan pokok, curah hujan historis per kecamatan, ringkasan tahunan, ekspor CSV.', 'Semua peran'],
     ['Data Referensi BPS', 'Impor dan riwayat data KSA dan rilis BPS.', 'Pemegang izin kelola referensi'],
     ['Master Wilayah & SLS', 'Data kecamatan, desa, dan SLS.', 'Semua peran (kelola: admin)'],
     ['Katalog OPT Pangan', 'Katalog OPT berfoto dan usulan OPT baru.', 'Semua peran (kelola: admin, operator)'],
@@ -571,11 +574,65 @@ body.push(
   ].map((t) => B(t)),
   H2('7.7 Viewer'),
   P('Viewer dapat membuka dashboard, peta, rekap fenomena, dan daftar laporan resmi. Identitas dan detail lokasi disembunyikan, koordinat dibulatkan, dan sel dengan kurang dari 3 laporan ditampilkan sebagai "<3".'),
+  H2('7.8 Prakiraan, Peringatan Dini, dan Analisis Harga & Iklim'),
+  ...numbered([
+    'Panel **Prakiraan Cuaca 3 Hari** di Beranda dan Peta menampilkan ringkasan BMKG per hari (hujan rata-rata dan tertinggi, suhu, kondisi dominan). Petugas langsung melihat kecamatan tugasnya; pilih kecamatan lain dari daftar di kanan atas.',
+    'Bila ada **Peringatan Dini BMKG** untuk kecamatan di Jember, banner merah tampil di panel tersebut dan petugas di kecamatan terdampak menerima notifikasi di ikon lonceng. Pantau lapangan dan laporkan dampaknya melalui laporan domain Cuaca.',
+    'Pada detail laporan cuaca, panel **Pembanding Cuaca Eksternal** memperlihatkan hujan menurut BMKG/CHIRPS/ERA5 pada tanggal kejadian. Verifikator menggunakannya sebagai bahan pertimbangan, bukan dasar penolakan otomatis.',
+    'Buka menu **Analisis Harga & Iklim** untuk melihat harga konsumen bulanan (opsi indeks = 100), curah hujan bulanan beserta normal bulanan, dan ringkasan tahunan. Pilih tahun, wilayah cuaca, dan hingga 6 komoditas; tekan **Ekspor CSV** untuk mengunduh tabel gabungan.',
+  ]),
+);
+
+// ---------- BAB VIII (data eksternal) ----------
+body.push(
+  H1('BAB VIII  Data Eksternal dan Referensi'),
+  P('Selain laporan petugas, JAGAPADI memakai data eksternal sebagai pembanding dan bahan analisis. Data eksternal **bukan** isian petugas dan **bukan** angka resmi BPS; setiap tampilan wajib menyebut sumbernya.'),
+  H2('8.1 Ringkasan Sumber'),
+  table(['Data', 'Sumber', 'Cakupan', 'Pembaruan', 'Sifat'], [
+    ['Prakiraan cuaca 3 hari', 'BMKG — API data terbuka (adm4 = kode Kemendagri desa)', '248 desa, slot 3 jam', '07.30 & 19.30 WIB', 'Prakiraan'],
+    ['Peringatan dini cuaca', 'BMKG — nowcasting CAP 1.2', 'Kecamatan Jember terdampak (irisan poligon)', 'Tiap 15 menit', 'Peringatan'],
+    ['Curah hujan harian historis', 'CHIRPS v2 (UCSB CHC) via ClimateSERV (NASA/USAID SERVIR)', '31 kecamatan (rata-rata poligon), 2018–sekarang', 'Bulanan (tertunda ±7 minggu)', 'Estimasi satelit + pos hujan'],
+    ['Cuaca harian historis', 'Open-Meteo Historical Weather API (reanalisis ECMWF ERA5)', '31 kecamatan (titik pusat), 2018–sekarang', 'Mingguan', 'Estimasi reanalisis'],
+    ['Harga konsumen bahan pokok', 'SISKAPERBAPO — Disperindag Provinsi Jawa Timur', 'Rata-rata pasar Kabupaten Jember, harian, 2018–sekarang', 'Harian 19.00 WIB', 'Pemantauan harga'],
+    ['Inflasi & IHK', 'BPS — tabel dinamis WebAPI (domain 3509)', 'Kabupaten Jember, bulanan, 2018–sekarang', 'Tanggal 3 & 10', 'Statistik resmi BPS'],
+  ], [1.4, 2.1, 1.7, 1.1, 1.1]),
+  gap(),
+  H2('8.2 Variabel Data Eksternal'),
+  varTable([
+    ['`tp_mm`', 'Curah hujan prakiraan', 'Prakiraan curah hujan pada slot 3 jam (BMKG).', 'mm', 'Otomatis'],
+    ['`weather_desc`', 'Kondisi prakiraan', 'Deskripsi cuaca BMKG (mis. Cerah Berawan, Hujan Petir), disimpan apa adanya.', 'Teks', 'Otomatis'],
+    ['`rain_mm`', 'Curah hujan harian', 'Total hujan harian kecamatan menurut sumber `chirps` atau `era5`.', 'mm', 'Otomatis'],
+    ['`t_max_c`, `t_min_c`, `rh_mean_pct`', 'Suhu & kelembapan harian', 'Suhu maksimum/minimum dan kelembapan rata-rata harian (ERA5).', '°C, %', 'Otomatis'],
+    ['`et0_mm`', 'Evapotranspirasi acuan', 'Evapotranspirasi FAO-56 harian (ERA5), berguna untuk neraca air.', 'mm', 'Otomatis'],
+    ['`price`', 'Harga konsumen', 'Rata-rata harga harian bahan pokok di pasar yang dipantau di Jember.', 'Rp per satuan item', 'Otomatis'],
+    ['`markets`', 'Pasar tercakup', 'Daftar pasar yang membentuk rata-rata pada tanggal itu (berubah antartahun).', 'Daftar', 'Otomatis'],
+    ['`value`, `base_year`', 'Nilai inflasi/IHK', 'Nilai tabel dinamis BPS dan tahun dasar IHK yang berlaku.', '% atau indeks', 'Otomatis'],
+  ]),
+  gap(),
+  H2('8.3 Indikator Turunan'),
+  table(['Indikator', 'Rumus / definisi', 'Satuan'], [
+    ['Hujan bulanan', 'Jumlah hujan harian dalam satu bulan; tingkat kabupaten = rata-rata kecamatan.', 'mm'],
+    ['Normal bulanan', 'Rata-rata hujan bulan kalender yang sama dari seluruh tahun lengkap yang tersedia (2018–sekarang).', 'mm'],
+    ['Anomali hujan', '(hujan bulan ini − normal bulanan) ÷ normal bulanan × 100.', '%'],
+    ['Hari hujan', 'Jumlah hari dengan hujan ≥ 1 mm.', 'hari'],
+    ['Harga bulanan', 'Rata-rata harga harian dalam satu bulan; juga minimum dan maksimum.', 'Rp'],
+    ['Indeks harga (tampilan)', 'Harga bulan ÷ harga bulan pertama dalam rentang × 100.', 'indeks'],
+  ], [1.4, 4, 0.8]),
+  gap(),
+  H2('8.4 Keterbatasan dan Aturan Pemakaian'),
+  ...[
+    '**Prakiraan dan estimasi bukan pengamatan.** Jangan menjumlahkan data eksternal dengan luas terdampak dari laporan, dan jangan menyajikannya sebagai angka resmi.',
+    '**Antarsumber bisa berbeda jauh.** Contoh: total hujan 2025 di Kaliwates menurut CHIRPS ±3.580 mm, menurut ERA5 ±2.000 mm. Gunakan untuk melihat tren, musim, dan anomali.',
+    '**Susunan pasar SISKAPERBAPO berubah** (3 pasar pada 2018, 5 pasar pada 2026); rata-rata kabupaten tidak sepenuhnya sebanding antartahun. Tanggal tanpa data (mis. libur Idulfitri 24–29 Mei 2020) dibiarkan kosong.',
+    '**Harga gabah petani tidak tersedia** di SISKAPERBAPO; gunakan isian harga petani pada laporan panen sebagai pembanding.',
+    '**Tahun dasar IHK berganti** (2012=100 s.d. 2019; 2018=100 untuk 2020–2023; 2022=100 sejak 2024). Angka IHK tidak boleh disambung antartahun dasar; gunakan laju inflasi (mtm, ytd, yoy).',
+    '**Lisensi:** BMKG wajib atribusi "Sumber: BMKG"; Open-Meteo CC BY 4.0 untuk penggunaan non-komersial; CHIRPS domain publik; SISKAPERBAPO milik Disperindag Jatim (disarankan permohonan data resmi).',
+  ].map((t) => B(t)),
 );
 
 // ---------- BAB VIII ----------
 body.push(
-  H1('BAB VIII  Pemecahan Masalah dan Tanya Jawab'),
+  H1('BAB IX  Pemecahan Masalah dan Tanya Jawab'),
   table(['Masalah / pertanyaan', 'Penyebab dan solusi'], [
     ['Tombol GPS tidak mendapatkan lokasi', 'Izinkan akses lokasi untuk peramban, nyalakan GPS, dan coba di tempat terbuka. Alternatif: pilih titik di peta atau gunakan koordinat dari foto.'],
     ['Muncul tanda "koordinat di luar wilayah"', 'Titik berada di luar kecamatan/desa yang dipilih. Periksa kembali pilihan wilayah atau titik peta. Laporan tetap bisa dikirim namun akan diperiksa verifikator.'],
@@ -586,6 +643,9 @@ body.push(
     ['Angka dashboard saya berbeda dengan rekan', 'Cakupan berbeda menurut peran: petugas hanya melihat laporannya sendiri, viewer melihat laporan resmi. Periksa juga filter periode dan status.'],
     ['Angka kecamatan tampil "<3"', 'Sel disupresi demi kerahasiaan karena jumlah laporan kurang dari 3.'],
     ['Lupa kata sandi', 'Hubungi admin untuk mengatur ulang kata sandi.'],
+    ['Laporan cuaca saya ditandai "cuaca_berbeda_estimasi"', 'Semua sumber eksternal mencatat cuaca yang bertentangan dengan laporan. Tanda ini hanya untuk diperiksa verifikator; pastikan tanggal kejadian dan foto bukti sudah tepat, dan jelaskan kondisi lokal di catatan bila perlu.'],
+    ['Angka hujan CHIRPS dan ERA5 berbeda', 'Keduanya estimasi dengan metode berbeda (satelit+pos hujan vs reanalisis model). Lihat polanya, bukan angka tunggal.'],
+    ['Prakiraan BMKG menampilkan "belum diperbarui >18 jam"', 'Penarikan otomatis gagal atau server tidak terhubung internet. Laporkan ke admin; data terakhir tetap ditampilkan.'],
   ], [2.2, 4]),
 );
 
@@ -627,6 +687,11 @@ body.push(
     ['HPP gabah', 'GKP Rp4.600/kg; GKG Rp5.300/kg; toleransi ±25%', 'Flag harga'],
     ['Pembulatan koordinat publik', '3 desimal', 'Kerahasiaan'],
     ['Ambang sel minimum', '3 laporan', 'Supresi'],
+    ['Pembanding cuaca — kondisi basah', 'Hujan Lebat/Banjir vs hujan < 1 mm hari itu & kemarin di semua sumber', 'Flag `cuaca_berbeda_estimasi`'],
+    ['Pembanding cuaca — hari cerah', 'Cerah vs hujan ≥ 20 mm di semua sumber', 'Flag `cuaca_berbeda_estimasi`'],
+    ['Pembanding cuaca — kekeringan', 'Kekeringan vs hujan ≥ 150 mm/30 hari di semua sumber', 'Flag `cuaca_berbeda_estimasi`'],
+    ['Retensi slot prakiraan BMKG', '30 hari', 'Penyimpanan'],
+    ['Jeda permintaan data eksternal', 'BMKG 1,1 detik; SISKAPERBAPO 2 detik; ERA5 20 detik; WebAPI BPS 1,5 detik', 'Etika penarikan data'],
   ], [2.2, 2.2, 2.2]),
 );
 
@@ -646,6 +711,10 @@ body.push(
     'Kriteria baku kelas intensitas serangan OPT dan kondisi fisik saluran irigasi.',
     'Status laporan yang dipakai untuk rekap resmi dan tanggal acuan setiap indikator.',
     'Kalimat penanda angka KSA tingkat kecamatan sebagai angka indikatif.',
+    'Ambang pembanding laporan cuaca terhadap data eksternal (Lampiran B).',
+    'Izin/permohonan data riwayat harga SISKAPERBAPO kepada Disperindag Jawa Timur.',
+    'Kesesuaian penggunaan Open-Meteo (non-komersial) untuk layanan instansi pemerintah.',
+    'ID variabel inflasi & IHK Kabupaten Jember pada WebAPI BPS (domain 3509).',
   ]),
 );
 
@@ -654,6 +723,7 @@ body.push(
   H1('Lampiran D  Riwayat Revisi'),
   table(['Versi', 'Tanggal', 'Perubahan'], [
     ['1.0', 'November 2026', 'Penyusunan awal: konsep, kamus variabel, indikator, kerahasiaan, petunjuk penggunaan, dan kode baku dari kamus aplikasi versi ' + kamus.versi + '.'],
+    ['1.1', 'November 2026', 'Tambahan Bab VIII Data Eksternal (prakiraan & peringatan dini BMKG, CHIRPS, ERA5, SISKAPERBAPO, inflasi BPS); flag cuaca_berbeda_estimasi; menu Analisis Harga & Iklim; parameter dan hal yang menunggu konfirmasi; FAQ menjadi Bab IX.'],
   ], [0.8, 1.4, 4]),
 );
 
