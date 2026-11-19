@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { lazy, Suspense, useState } from 'react';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { BrowserRouter, Navigate, Route, Routes } from 'react-router-dom';
 import { AppShell } from './components/AppShell';
@@ -20,6 +20,8 @@ import { StatusPage } from './pages/StatusPage';
 import { UsersPage } from './pages/UsersPage';
 import { WilayahPage } from './pages/WilayahPage';
 import { Sprout } from 'lucide-react';
+
+const ExternalDataPage = lazy(() => import('./pages/ExternalDataPage'));
 
 function NotFound() {
   return (
@@ -62,6 +64,14 @@ export default function App() {
                 <Route path="/users" element={<UsersPage />} />
                 <Route path="/peta" element={<MapPage />} />
                 <Route path="/fenomena" element={<PhenomenaPage />} />
+                <Route
+                  path="/harga-iklim"
+                  element={
+                    <Suspense fallback={null}>
+                      <ExternalDataPage />
+                    </Suspense>
+                  }
+                />
                 <Route path="/referensi/import" element={<ReferenceImportPage />} />
                 <Route path="/audit-logs" element={<AuditLogsPage />} />
                 <Route path="/status" element={<StatusPage />} />

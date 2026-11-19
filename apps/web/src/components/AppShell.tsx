@@ -4,6 +4,7 @@ import {
   Bug,
   ChevronDown,
   CircleUserRound,
+  ChartLine,
   ClipboardList,
   FileText,
   House,
@@ -127,6 +128,12 @@ const SECTIONS: Array<{
         label: 'Rekap Fenomena BPS',
         Icon: ClipboardList,
         roles: ['superadmin', 'admin', 'operator', 'statistisi', 'viewer'],
+      },
+      {
+        to: '/harga-iklim',
+        label: 'Analisis Harga & Iklim',
+        Icon: ChartLine,
+        permission: 'reference-data.view',
       },
       {
         to: '/referensi/import',
