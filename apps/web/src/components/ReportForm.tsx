@@ -42,6 +42,7 @@ import type {
   VillageItem,
 } from '../lib/types';
 import { REPORT_TYPE_LABEL } from '../lib/types';
+import { kamusOpsi } from '../lib/kamus';
 
 interface PhotoDraft {
   id: string;
@@ -646,17 +647,13 @@ export function ReportForm({
             <label className={labelClass} htmlFor="fert_type">Jenis pupuk *</label>
             <select id="fert_type" className={inputClass} value={fertType} onChange={(e) => setFertType(e.target.value)}>
               <option value="">-- Pilih --</option>
-              {['Urea', 'NPK Phonska', 'ZA', 'SP-36', 'Organik', 'Lainnya'].map((item) => (
-                <option key={item} value={item}>{item}</option>
-              ))}
+              {kamusOpsi('fertilizer_detail.fertilizer_type').map((o) => <option key={o.kode} value={o.kode}>{o.label}</option>)}
             </select>
           </div>
           <div>
             <label className={labelClass} htmlFor="fert_availability">Ketersediaan</label>
             <select id="fert_availability" className={inputClass} value={fertAvailability} onChange={(e) => setFertAvailability(e.target.value)}>
-              {['Tersedia', 'Langka', 'Terlambat', 'Harga Tinggi'].map((item) => (
-                <option key={item} value={item}>{item}</option>
-              ))}
+              {kamusOpsi('fertilizer_detail.availability_status').map((o) => <option key={o.kode} value={o.kode}>{o.label}</option>)}
             </select>
           </div>
         </div>
@@ -689,7 +686,7 @@ export function ReportForm({
           <div>
             <label className={labelClass} htmlFor="volume_unit">Satuan volume *</label>
             <select id="volume_unit" className={inputClass} value={volumeUnit} onChange={(e) => setVolumeUnit(e.target.value)}>
-              {['ton', 'kuintal', 'kg'].map((item) => <option key={item} value={item}>{item}</option>)}
+              {kamusOpsi('harvest_detail.volume_unit').map((o) => <option key={o.kode} value={o.kode}>{o.label}</option>)}
             </select>
           </div>
           <div>
@@ -700,16 +697,14 @@ export function ReportForm({
             <label className={labelClass} htmlFor="yield_type">Jenis hasil (padi wajib)</label>
             <select id="yield_type" className={inputClass} value={yieldType} onChange={(e) => setYieldType(e.target.value)}>
               <option value="">— pilih —</option>
-              {['GKP', 'GKG', 'pipilan_kering', 'tongkol_basah', 'segar', 'lainnya'].map((item) => <option key={item} value={item}>{item}</option>)}
+              {kamusOpsi('harvest_detail.yield_type').map((o) => <option key={o.kode} value={o.kode}>{o.label}</option>)}
             </select>
           </div>
           <div>
             <label className={labelClass} htmlFor="measurement_method">Metode ukur (padi wajib)</label>
             <select id="measurement_method" className={inputClass} value={measurementMethod} onChange={(e) => setMeasurementMethod(e.target.value)}>
               <option value="">— pilih —</option>
-              <option value="ubinan_2_5x2_5">Ubinan 2,5 × 2,5 m</option>
-              <option value="timbang">Timbang</option>
-              <option value="taksiran_petani">Taksiran petani</option>
+              {kamusOpsi('harvest_detail.measurement_method').map((o) => <option key={o.kode} value={o.kode}>{o.label}</option>)}
             </select>
           </div>
           <div>
@@ -733,9 +728,7 @@ export function ReportForm({
             <label className={labelClass} htmlFor="weather_condition">Kondisi cuaca *</label>
             <select id="weather_condition" className={inputClass} value={weatherCondition} onChange={(e) => setWeatherCondition(e.target.value)}>
               <option value="">-- Pilih --</option>
-              {['Cerah', 'Berawan', 'Hujan Ringan', 'Hujan Lebat', 'Angin Kencang', 'Banjir', 'Kekeringan'].map((item) => (
-                <option key={item} value={item}>{item}</option>
-              ))}
+              {kamusOpsi('weather_detail.weather_condition').map((o) => <option key={o.kode} value={o.kode}>{o.label}</option>)}
             </select>
           </div>
           <div>
@@ -772,9 +765,7 @@ export function ReportForm({
             <label className={labelClass} htmlFor="equipment_category">Kategori alsintan *</label>
             <select id="equipment_category" className={inputClass} value={equipmentCategory} onChange={(e) => setEquipmentCategory(e.target.value)}>
               <option value="">-- Pilih --</option>
-              {['Traktor Roda 2', 'Traktor Roda 4', 'Pompa Air', 'Combine Harvester', 'Transplanter', 'Sprayer', 'Lainnya'].map((item) => (
-                <option key={item} value={item}>{item}</option>
-              ))}
+              {kamusOpsi('equipment_detail.equipment_category').map((o) => <option key={o.kode} value={o.kode}>{o.label}</option>)}
             </select>
           </div>
           <div>
@@ -788,9 +779,7 @@ export function ReportForm({
           <div>
             <label className={labelClass} htmlFor="condition_status">Kondisi *</label>
             <select id="condition_status" className={inputClass} value={conditionStatus} onChange={(e) => setConditionStatus(e.target.value)}>
-              {['Baik', 'Rusak Ringan', 'Rusak Berat', 'Hilang/Tidak Aktif'].map((item) => (
-                <option key={item} value={item}>{item}</option>
-              ))}
+              {kamusOpsi('equipment_detail.condition_status').map((o) => <option key={o.kode} value={o.kode}>{o.label}</option>)}
             </select>
           </div>
           <div className="sm:col-span-2">
@@ -1184,10 +1173,7 @@ export function ReportForm({
                 <label className={labelClass} htmlFor="intensity">Intensitas serangan *</label>
                 <select id="intensity" className={inputClass} value={intensity} onChange={(e) => setIntensity(e.target.value)}>
                   <option value="">-- Pilih intensitas --</option>
-                  <option value="Ringan">Ringan</option>
-                  <option value="Sedang">Sedang</option>
-                  <option value="Berat">Berat</option>
-                  <option value="Puso">Puso</option>
+                  {kamusOpsi('pest_detail.intensity_level').map((o) => <option key={o.kode} value={o.kode}>{o.label}</option>)}
                 </select>
               </div>
               <div>
@@ -1212,28 +1198,21 @@ export function ReportForm({
                 <label className={labelClass} htmlFor="channel_type">Jenis saluran *</label>
                 <select id="channel_type" className={inputClass} value={channelType} onChange={(e) => setChannelType(e.target.value)}>
                   <option value="">-- Pilih --</option>
-                  <option value="Primer">Primer</option>
-                  <option value="Sekunder">Sekunder</option>
-                  <option value="Tersier">Tersier</option>
+                  {kamusOpsi('irrigation_detail.channel_type').map((o) => <option key={o.kode} value={o.kode}>{o.label}</option>)}
                 </select>
               </div>
               <div>
                 <label className={labelClass} htmlFor="physical">Kondisi fisik *</label>
                 <select id="physical" className={inputClass} value={physical} onChange={(e) => setPhysical(e.target.value)}>
                   <option value="">-- Pilih --</option>
-                  <option value="Bagus">Bagus</option>
-                  <option value="Sedang">Sedang</option>
-                  <option value="Tidak Bagus">Tidak Bagus</option>
-                  <option value="Rusak">Rusak</option>
+                  {kamusOpsi('irrigation_detail.physical_condition').map((o) => <option key={o.kode} value={o.kode}>{o.label}</option>)}
                 </select>
               </div>
               <div>
                 <label className={labelClass} htmlFor="discharge">Status debit air *</label>
                 <select id="discharge" className={inputClass} value={discharge} onChange={(e) => setDischarge(e.target.value)}>
                   <option value="">-- Pilih --</option>
-                  <option value="Cukup">Cukup</option>
-                  <option value="Kurang">Kurang</option>
-                  <option value="Kering">Kering</option>
+                  {kamusOpsi('irrigation_detail.water_discharge_status').map((o) => <option key={o.kode} value={o.kode}>{o.label}</option>)}
                 </select>
               </div>
               <div>
@@ -1243,10 +1222,7 @@ export function ReportForm({
               <div>
                 <label className={labelClass} htmlFor="repair_status">Status penanganan</label>
                 <select id="repair_status" className={inputClass} value={repairStatus} onChange={(e) => setRepairStatus(e.target.value)}>
-                  <option value="Normal">Normal</option>
-                  <option value="Belum Ditangani">Belum Ditangani</option>
-                  <option value="Dalam Perbaikan">Dalam Perbaikan</option>
-                  <option value="Selesai Diperbaiki">Selesai Diperbaiki</option>
+                  {kamusOpsi('irrigation_detail.repair_status').map((o) => <option key={o.kode} value={o.kode}>{o.label}</option>)}
                 </select>
               </div>
               <div className="sm:col-span-2">

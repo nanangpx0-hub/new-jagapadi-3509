@@ -6,6 +6,7 @@ import { MapLegend, MapView } from '../components/MapView';
 import { Panel } from '../components/Panel';
 import { districtSlsGeo, listDistricts, listPestClusters, listReports } from '../lib/api';
 import { REPORT_TYPE_LABEL, type ReportType } from '../lib/types';
+import { kamusOpsi } from '../lib/kamus';
 
 const COMMODITY_OPTIONS = [
   'padi', 'jagung', 'kedelai', 'tembakau', 'tebu', 'edamame', 'cabai', 'hortikultura', 'lainnya',
@@ -172,10 +173,7 @@ export function MapPage() {
               className="min-h-11 w-full rounded-md border border-garis bg-panel2 px-3 text-sm text-tinta focus:outline-none focus:ring-2 focus:ring-cta"
             >
               <option value="all">Semua tingkat</option>
-              <option value="Ringan">Ringan</option>
-              <option value="Sedang">Sedang</option>
-              <option value="Berat">Berat</option>
-              <option value="Puso">Puso</option>
+              {kamusOpsi('pest_detail.intensity_level').map((o) => <option key={o.kode} value={o.kode}>{o.label}</option>)}
             </select>
           </label>
           <label className="block">

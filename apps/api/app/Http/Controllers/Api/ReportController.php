@@ -15,6 +15,7 @@ use App\Models\User;
 use App\Services\ImageProcessor;
 use App\Services\PrivacyService;
 use App\Services\ReportService;
+use App\Support\Kamus;
 use Closure;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\JsonResponse;
@@ -290,7 +291,7 @@ final class ReportController extends Controller
         $validated = $request->validate([
             'client_uuid' => ['nullable', 'uuid'],
             'payload' => ['nullable', 'string'],
-            'report_type' => ['required', 'string', 'in:pest,irrigation,fertilizer,harvest,weather,equipment'],
+            'report_type' => ['required', 'string', Kamus::in('report_type')],
             'action' => ['nullable', 'string', 'in:draft,submit'],
             'report_date' => ['nullable', 'date'],
             'event_date' => $this->eventDateRules(false, $request),
@@ -308,7 +309,7 @@ final class ReportController extends Controller
             'ksa_segment_code' => ['nullable', 'string', 'max:20', 'regex:'.(string) config('bps.ksa.segment_regex')],
             'ksa_phase' => $this->ksaPhaseRules($request, false),
             'statistical_impacts' => ['nullable', 'array', 'max:5'],
-            'statistical_impacts.*' => ['string', 'max:50', 'in:luas_panen,produktivitas,jadwal_tanam,harga_petani,alih_fungsi_lahan'],
+            'statistical_impacts.*' => ['string', 'max:50', Kamus::in('statistical_impacts')],
 
             // Foto lampiran (opsional untuk draf; wajib minimal 1 saat submit)
             'photos' => [Rule::requiredIf(fn (): bool => $request->input('action') === 'submit'), 'array', 'max:'.self::MAX_PHOTOS_PER_REPORT],
@@ -320,7 +321,7 @@ final class ReportController extends Controller
             'pest_detail.crop_type' => ['sometimes', 'nullable', 'string', 'max:100'],
             'pest_detail.crop_age_days' => ['sometimes', 'nullable', 'integer', 'min:1'],
             'pest_detail.crop_phase' => $this->cropPhaseRules($request),
-            'pest_detail.intensity_level' => [Rule::requiredIf($pestReq), 'string', 'in:Ringan,Sedang,Berat,Puso'],
+            'pest_detail.intensity_level' => [Rule::requiredIf($pestReq), 'string', Kamus::in('pest_detail.intensity_level')],
             'pest_detail.affected_area_ha' => [Rule::requiredIf($pestReq), 'numeric', 'min:0'],
             'pest_detail.threatened_area_ha' => ['sometimes', 'nullable', 'numeric', 'min:0'],
             'pest_detail.population_intensity' => ['sometimes', 'nullable', 'numeric', 'min:0', 'max:999999.99'],
@@ -330,20 +331,20 @@ final class ReportController extends Controller
             // Detail Irrigation — wajib hanya saat submit
             'irrigation_detail' => [Rule::requiredIf($irrigationReq), 'array'],
             'irrigation_detail.irrigation_area_name' => ['sometimes', 'nullable', 'string', 'max:200'],
-            'irrigation_detail.channel_type' => [Rule::requiredIf($irrigationReq), 'string', 'in:Primer,Sekunder,Tersier'],
-            'irrigation_detail.physical_condition' => [Rule::requiredIf($irrigationReq), 'string', 'in:Bagus,Sedang,Tidak Bagus,Rusak'],
-            'irrigation_detail.water_discharge_status' => [Rule::requiredIf($irrigationReq), 'string', 'in:Cukup,Kurang,Kering'],
+            'irrigation_detail.channel_type' => [Rule::requiredIf($irrigationReq), 'string', Kamus::in('irrigation_detail.channel_type')],
+            'irrigation_detail.physical_condition' => [Rule::requiredIf($irrigationReq), 'string', Kamus::in('irrigation_detail.physical_condition')],
+            'irrigation_detail.water_discharge_status' => [Rule::requiredIf($irrigationReq), 'string', Kamus::in('irrigation_detail.water_discharge_status')],
             'irrigation_detail.service_area_ha' => ['sometimes', 'nullable', 'numeric', 'min:0'],
-            'irrigation_detail.repair_status' => ['sometimes', 'nullable', 'string', 'in:Normal,Belum Ditangani,Dalam Perbaikan,Selesai Diperbaiki'],
+            'irrigation_detail.repair_status' => ['sometimes', 'nullable', 'string', Kamus::in('irrigation_detail.repair_status')],
             'irrigation_detail.action_taken' => ['sometimes', 'nullable', 'string'],
 
             // §5.4 Pupuk
             'fertilizer_detail' => [Rule::requiredIf($fertilizerReq), 'array'],
-            'fertilizer_detail.fertilizer_type' => [Rule::requiredIf($fertilizerReq), 'string', 'max:100', 'in:Urea,NPK Phonska,ZA,SP-36,Organik,Lainnya'],
+            'fertilizer_detail.fertilizer_type' => [Rule::requiredIf($fertilizerReq), 'string', 'max:100', Kamus::in('fertilizer_detail.fertilizer_type')],
             'fertilizer_detail.dosage_amount' => ['sometimes', 'nullable', 'numeric', 'min:0'],
-            'fertilizer_detail.dosage_unit' => ['sometimes', 'nullable', 'string', 'max:50', 'in:kg/ha,liter/ha,kuintal/ha,kg'],
-            'fertilizer_detail.application_method' => ['sometimes', 'nullable', 'string', 'max:100', 'in:Tebar,Kocor,Semprot,Benam'],
-            'fertilizer_detail.availability_status' => ['nullable', 'string', 'max:50', 'in:Tersedia,Langka,Terlambat,Harga Tinggi'],
+            'fertilizer_detail.dosage_unit' => ['sometimes', 'nullable', 'string', 'max:50', Kamus::in('fertilizer_detail.dosage_unit')],
+            'fertilizer_detail.application_method' => ['sometimes', 'nullable', 'string', 'max:100', Kamus::in('fertilizer_detail.application_method')],
+            'fertilizer_detail.availability_status' => ['nullable', 'string', 'max:50', Kamus::in('fertilizer_detail.availability_status')],
             'fertilizer_detail.related_opt_id' => ['nullable', 'exists:opts,id'],
 
             // §5.5 Panen
@@ -356,21 +357,21 @@ final class ReportController extends Controller
             'harvest_detail.variety' => ['nullable', 'string', 'max:100'],
             'harvest_detail.harvest_area_ha' => [Rule::requiredIf($harvestReq), 'numeric', 'min:0', 'max:9999.99'],
             'harvest_detail.harvest_volume' => [Rule::requiredIf($harvestReq), 'numeric', 'min:0'],
-            'harvest_detail.volume_unit' => [Rule::requiredIf($harvestReq), 'string', 'max:20', 'in:ton,kuintal,kg'],
+            'harvest_detail.volume_unit' => [Rule::requiredIf($harvestReq), 'string', 'max:20', Kamus::in('harvest_detail.volume_unit')],
             'harvest_detail.farmer_price_per_kg' => ['nullable', 'numeric', 'min:0'],
 
             // Panen versi Ubinan (P1-1); padi wajib mencantumkan jenis hasil & metode.
             'harvest_detail.yield_type' => [
                 Rule::requiredIf(fn (): bool => $harvestReq() && $this->isPadiHarvest($request)),
                 'nullable', 'string', 'max:30',
-                'in:GKP,GKG,pipilan_kering,tongkol_basah,segar,lainnya',
+                Kamus::in('harvest_detail.yield_type'),
             ],
-            'harvest_detail.price_quality' => ['nullable', 'string', 'max:30', 'in:GKP,GKG,lainnya'],
-            'harvest_detail.buyer_type' => ['nullable', 'string', 'max:30', 'in:tengkulak,penggilingan,Bulog,lainnya'],
+            'harvest_detail.price_quality' => ['nullable', 'string', 'max:30', Kamus::in('harvest_detail.price_quality')],
+            'harvest_detail.buyer_type' => ['nullable', 'string', 'max:30', Kamus::in('harvest_detail.buyer_type')],
             'harvest_detail.measurement_method' => [
                 Rule::requiredIf(fn (): bool => $harvestReq() && $this->isPadiHarvest($request)),
                 'nullable', 'string', 'max:30',
-                'in:ubinan_2_5x2_5,timbang,taksiran_petani',
+                Kamus::in('harvest_detail.measurement_method'),
             ],
             'harvest_detail.plot_weight_kg' => [
                 Rule::requiredIf(fn (): bool => $request->input('harvest_detail.measurement_method') === 'ubinan_2_5x2_5'),
@@ -380,7 +381,7 @@ final class ReportController extends Controller
 
             // §5.6 Cuaca
             'weather_detail' => [Rule::requiredIf($weatherReq), 'array'],
-            'weather_detail.weather_condition' => [Rule::requiredIf($weatherReq), 'string', 'max:100', 'in:Cerah,Berawan,Hujan Ringan,Hujan Lebat,Angin Kencang,Banjir,Kekeringan'],
+            'weather_detail.weather_condition' => [Rule::requiredIf($weatherReq), 'string', 'max:100', Kamus::in('weather_detail.weather_condition')],
             'weather_detail.temperature_c' => ['nullable', 'numeric', 'between:10,45'],
             'weather_detail.humidity_pct' => ['nullable', 'numeric', 'min:0', 'max:100'],
             'weather_detail.rainfall_mm' => ['nullable', 'numeric', 'min:0'],
@@ -390,10 +391,10 @@ final class ReportController extends Controller
 
             // §5.7 Alsintan
             'equipment_detail' => [Rule::requiredIf($equipmentReq), 'array'],
-            'equipment_detail.equipment_category' => [Rule::requiredIf($equipmentReq), 'string', 'max:100', 'in:Traktor Roda 2,Traktor Roda 4,Pompa Air,Combine Harvester,Transplanter,Sprayer,Lainnya'],
+            'equipment_detail.equipment_category' => [Rule::requiredIf($equipmentReq), 'string', 'max:100', Kamus::in('equipment_detail.equipment_category')],
             'equipment_detail.equipment_name' => [Rule::requiredIf($equipmentReq), 'string', 'max:200'],
             'equipment_detail.unit_count' => [Rule::requiredIf($equipmentReq), 'integer', 'min:1'],
-            'equipment_detail.condition_status' => [Rule::requiredIf($equipmentReq), 'string', 'max:50', 'in:Baik,Rusak Ringan,Rusak Berat,Hilang/Tidak Aktif'],
+            'equipment_detail.condition_status' => [Rule::requiredIf($equipmentReq), 'string', 'max:50', Kamus::in('equipment_detail.condition_status')],
             'equipment_detail.ownership_group' => ['nullable', 'string', 'max:150'],
         ]);
 
@@ -439,7 +440,7 @@ final class ReportController extends Controller
         }
 
         $validated = $request->validate([
-            'report_type' => ['sometimes', 'string', 'in:pest,irrigation,fertilizer,harvest,weather,equipment'],
+            'report_type' => ['sometimes', 'string', Kamus::in('report_type')],
             'report_date' => ['sometimes', 'date'],
             'event_date' => $this->eventDateRules(true, $request),
             'district_id' => ['sometimes', 'exists:districts,id'],
@@ -455,14 +456,14 @@ final class ReportController extends Controller
             'ksa_segment_code' => ['sometimes', 'nullable', 'string', 'max:20', 'regex:'.(string) config('bps.ksa.segment_regex')],
             'ksa_phase' => $this->ksaPhaseRules($request, true),
             'statistical_impacts' => ['sometimes', 'nullable', 'array', 'max:5'],
-            'statistical_impacts.*' => ['string', 'max:50', 'in:luas_panen,produktivitas,jadwal_tanam,harga_petani,alih_fungsi_lahan'],
+            'statistical_impacts.*' => ['string', 'max:50', Kamus::in('statistical_impacts')],
 
             'pest_detail' => ['sometimes', 'array'],
             'pest_detail.opt_id' => ['required_with:pest_detail', 'exists:opts,id'],
             'pest_detail.crop_type' => ['sometimes', 'nullable', 'string', 'max:100'],
             'pest_detail.crop_age_days' => ['sometimes', 'nullable', 'integer', 'min:1'],
             'pest_detail.crop_phase' => $this->cropPhaseRules($request, $report),
-            'pest_detail.intensity_level' => ['required_with:pest_detail', 'string', 'in:Ringan,Sedang,Berat,Puso'],
+            'pest_detail.intensity_level' => ['required_with:pest_detail', 'string', Kamus::in('pest_detail.intensity_level')],
             'pest_detail.affected_area_ha' => ['required_with:pest_detail', 'numeric', 'min:0'],
             'pest_detail.threatened_area_ha' => ['sometimes', 'nullable', 'numeric', 'min:0'],
             'pest_detail.population_intensity' => ['sometimes', 'nullable', 'numeric', 'min:0', 'max:999999.99'],
@@ -471,19 +472,19 @@ final class ReportController extends Controller
 
             'irrigation_detail' => ['sometimes', 'array'],
             'irrigation_detail.irrigation_area_name' => ['sometimes', 'nullable', 'string', 'max:200'],
-            'irrigation_detail.channel_type' => ['required_with:irrigation_detail', 'string', 'in:Primer,Sekunder,Tersier'],
-            'irrigation_detail.physical_condition' => ['required_with:irrigation_detail', 'string', 'in:Bagus,Sedang,Tidak Bagus,Rusak'],
-            'irrigation_detail.water_discharge_status' => ['required_with:irrigation_detail', 'string', 'in:Cukup,Kurang,Kering'],
+            'irrigation_detail.channel_type' => ['required_with:irrigation_detail', 'string', Kamus::in('irrigation_detail.channel_type')],
+            'irrigation_detail.physical_condition' => ['required_with:irrigation_detail', 'string', Kamus::in('irrigation_detail.physical_condition')],
+            'irrigation_detail.water_discharge_status' => ['required_with:irrigation_detail', 'string', Kamus::in('irrigation_detail.water_discharge_status')],
             'irrigation_detail.service_area_ha' => ['sometimes', 'nullable', 'numeric', 'min:0'],
-            'irrigation_detail.repair_status' => ['sometimes', 'nullable', 'string', 'in:Normal,Belum Ditangani,Dalam Perbaikan,Selesai Diperbaiki'],
+            'irrigation_detail.repair_status' => ['sometimes', 'nullable', 'string', Kamus::in('irrigation_detail.repair_status')],
             'irrigation_detail.action_taken' => ['sometimes', 'nullable', 'string'],
 
             'fertilizer_detail' => ['sometimes', 'array'],
-            'fertilizer_detail.fertilizer_type' => ['sometimes', 'nullable', 'string', 'max:100'],
+            'fertilizer_detail.fertilizer_type' => ['sometimes', 'nullable', 'string', 'max:100', Kamus::in('fertilizer_detail.fertilizer_type')],
             'fertilizer_detail.dosage_amount' => ['sometimes', 'nullable', 'numeric', 'min:0'],
-            'fertilizer_detail.dosage_unit' => ['sometimes', 'nullable', 'string', 'max:50', 'in:kg/ha,liter/ha,kuintal/ha,kg'],
-            'fertilizer_detail.application_method' => ['sometimes', 'nullable', 'string', 'max:100', 'in:Tebar,Kocor,Semprot,Benam'],
-            'fertilizer_detail.availability_status' => ['nullable', 'string', 'max:50'],
+            'fertilizer_detail.dosage_unit' => ['sometimes', 'nullable', 'string', 'max:50', Kamus::in('fertilizer_detail.dosage_unit')],
+            'fertilizer_detail.application_method' => ['sometimes', 'nullable', 'string', 'max:100', Kamus::in('fertilizer_detail.application_method')],
+            'fertilizer_detail.availability_status' => ['nullable', 'string', 'max:50', Kamus::in('fertilizer_detail.availability_status')],
             'fertilizer_detail.related_opt_id' => ['nullable', 'exists:opts,id'],
 
             'harvest_detail' => ['sometimes', 'array'],
@@ -495,17 +496,17 @@ final class ReportController extends Controller
             'harvest_detail.variety' => ['nullable', 'string', 'max:100'],
             'harvest_detail.harvest_area_ha' => ['sometimes', 'nullable', 'numeric', 'min:0'],
             'harvest_detail.harvest_volume' => ['sometimes', 'nullable', 'numeric', 'min:0'],
-            'harvest_detail.volume_unit' => ['sometimes', 'nullable', 'string', 'max:20'],
+            'harvest_detail.volume_unit' => ['sometimes', 'nullable', 'string', 'max:20', Kamus::in('harvest_detail.volume_unit')],
             'harvest_detail.farmer_price_per_kg' => ['nullable', 'numeric', 'min:0'],
-            'harvest_detail.yield_type' => ['sometimes', 'nullable', 'string', 'max:30', 'in:GKP,GKG,pipilan_kering,tongkol_basah,segar,lainnya'],
-            'harvest_detail.price_quality' => ['sometimes', 'nullable', 'string', 'max:30', 'in:GKP,GKG,lainnya'],
-            'harvest_detail.buyer_type' => ['sometimes', 'nullable', 'string', 'max:30', 'in:tengkulak,penggilingan,Bulog,lainnya'],
-            'harvest_detail.measurement_method' => ['sometimes', 'nullable', 'string', 'max:30', 'in:ubinan_2_5x2_5,timbang,taksiran_petani'],
+            'harvest_detail.yield_type' => ['sometimes', 'nullable', 'string', 'max:30', Kamus::in('harvest_detail.yield_type')],
+            'harvest_detail.price_quality' => ['sometimes', 'nullable', 'string', 'max:30', Kamus::in('harvest_detail.price_quality')],
+            'harvest_detail.buyer_type' => ['sometimes', 'nullable', 'string', 'max:30', Kamus::in('harvest_detail.buyer_type')],
+            'harvest_detail.measurement_method' => ['sometimes', 'nullable', 'string', 'max:30', Kamus::in('harvest_detail.measurement_method')],
             'harvest_detail.plot_weight_kg' => ['sometimes', 'nullable', 'numeric', 'min:0', 'max:999999.99'],
             'harvest_detail.plot_size_m2' => ['sometimes', 'nullable', 'numeric', 'min:0.01', 'max:100000'],
 
             'weather_detail' => ['sometimes', 'array'],
-            'weather_detail.weather_condition' => ['sometimes', 'nullable', 'string', 'max:100'],
+            'weather_detail.weather_condition' => ['sometimes', 'nullable', 'string', 'max:100', Kamus::in('weather_detail.weather_condition')],
             'weather_detail.temperature_c' => ['nullable', 'numeric', 'between:10,45'],
             'weather_detail.humidity_pct' => ['nullable', 'numeric', 'min:0', 'max:100'],
             'weather_detail.rainfall_mm' => ['nullable', 'numeric', 'min:0'],
@@ -514,10 +515,10 @@ final class ReportController extends Controller
             'weather_detail.impacted_area_ha' => ['nullable', 'numeric', 'min:0'],
 
             'equipment_detail' => ['sometimes', 'array'],
-            'equipment_detail.equipment_category' => ['sometimes', 'nullable', 'string', 'max:100'],
+            'equipment_detail.equipment_category' => ['sometimes', 'nullable', 'string', 'max:100', Kamus::in('equipment_detail.equipment_category')],
             'equipment_detail.equipment_name' => ['sometimes', 'nullable', 'string', 'max:200'],
             'equipment_detail.unit_count' => ['sometimes', 'nullable', 'integer', 'min:1'],
-            'equipment_detail.condition_status' => ['sometimes', 'nullable', 'string', 'max:50'],
+            'equipment_detail.condition_status' => ['sometimes', 'nullable', 'string', 'max:50', Kamus::in('equipment_detail.condition_status')],
             'equipment_detail.ownership_group' => ['nullable', 'string', 'max:150'],
         ]);
 
@@ -668,10 +669,10 @@ final class ReportController extends Controller
 
         $validated = $request->validate([
             'action_date' => ['required', 'date'],
-            'control_method' => ['required', 'string', 'in:Mekanis,Hayati,Kimiawi'],
+            'control_method' => ['required', 'string', Kamus::in('followup.control_method')],
             'controlled_area_ha' => ['sometimes', 'nullable', 'numeric', 'min:0', 'max:9999.99'],
             'chemicals_or_agents_used' => ['sometimes', 'nullable', 'string', 'max:255'],
-            'outcome_status' => ['required', 'string', 'in:Terkendali,Menurun,Tetap,Meluas'],
+            'outcome_status' => ['required', 'string', Kamus::in('followup.outcome_status')],
             'notes' => ['sometimes', 'nullable', 'string', 'max:5000'],
         ]);
 

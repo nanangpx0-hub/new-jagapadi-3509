@@ -37,6 +37,7 @@ import {
   REPORT_TYPE_LABEL,
 } from '../lib/types';
 import { formatCropPhaseLabel } from '../lib/cropPhases';
+import { kamusLabel, kamusOpsi } from '../lib/kamus';
 
 function formatDateTimeId(value: string): string {
   return new Intl.DateTimeFormat('id-ID', {
@@ -331,7 +332,7 @@ export function ReportDetailPage() {
                 <Detail label="Fase KSA" value={report.ksa_phase ?? '—'} />
                 <Detail
                   label="Dampak Indikator"
-                  value={report.statistical_impacts?.length ? report.statistical_impacts.join(', ') : '—'}
+                  value={report.statistical_impacts?.length ? report.statistical_impacts.map((k) => kamusLabel('statistical_impacts', k)).join(', ') : '—'}
                 />
                 <Detail label="Subround" value={report.subround ? `SR ${report.subround}` : '—'} />
                 <Detail label="Triwulan" value={report.quarter ? `Tw ${report.quarter}` : '—'} />
@@ -503,9 +504,7 @@ export function ReportDetailPage() {
                     <label className="block">
                       <span className="mb-1 block text-[11px] font-semibold uppercase tracking-wider text-tinta3">Metode pengendalian</span>
                       <select value={fogMethod} onChange={(e) => setFogMethod(e.target.value)} className="min-h-11 w-full rounded-md border border-garis bg-panel px-3 text-sm text-tinta">
-                        <option>Mekanis</option>
-                        <option>Hayati</option>
-                        <option>Kimiawi</option>
+                        {kamusOpsi('followup.control_method').map((o) => <option key={o.kode} value={o.kode}>{o.label}</option>)}
                       </select>
                     </label>
                     <label className="block">
@@ -515,10 +514,7 @@ export function ReportDetailPage() {
                     <label className="block">
                       <span className="mb-1 block text-[11px] font-semibold uppercase tracking-wider text-tinta3">Status hasil</span>
                       <select value={fogOutcome} onChange={(e) => setFogOutcome(e.target.value)} className="min-h-11 w-full rounded-md border border-garis bg-panel px-3 text-sm text-tinta">
-                        <option>Terkendali</option>
-                        <option>Menurun</option>
-                        <option>Tetap</option>
-                        <option>Meluas</option>
+                        {kamusOpsi('followup.outcome_status').map((o) => <option key={o.kode} value={o.kode}>{o.label}</option>)}
                       </select>
                     </label>
                     <label className="block sm:col-span-2">
