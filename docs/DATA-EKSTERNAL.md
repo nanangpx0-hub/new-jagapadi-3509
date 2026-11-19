@@ -67,7 +67,11 @@ API (Laravel, izin reference-data.view)  ──►  Web (React)
                                                                    Detail laporan cuaca: WeatherComparisonPanel
 ```
 
-Jadwal berjalan karena Task Scheduler Windows dipasang oleh `scripts/windows/pasang-penjadwal-laravel.ps1` (log: `apps/api/storage/logs/scheduler.log`). Perintah berdurasi lama memakai `runInBackground()` + `withoutOverlapping()` agar tidak menahan jadwal lain.
+Jadwal berjalan karena Task Scheduler Windows dipasang oleh `scripts/windows/pasang-penjadwal-laravel.ps1` (log: `apps/api/storage/logs/scheduler.log`).
+
+- Task Scheduler dipasang dengan **instans paralel**, sehingga penarikan yang lama (mis. BMKG ±5 menit) tidak menahan jadwal menit berikutnya.
+- Setiap perintah memakai `withoutOverlapping()` agar tidak berjalan ganda.
+- **Jangan memakai `runInBackground()`.** Di Windows, proses latar belakang ikut dihentikan saat tugas Task Scheduler selesai, sehingga perintah tercatat "Running … in background" di log tetapi tidak pernah benar-benar berjalan. Masalah ini sempat terjadi pada 19-11-2026 dan diperbaiki pada 20-11-2026.
 
 ---
 
@@ -311,6 +315,7 @@ Setelah mengubah `.env`, jalankan `php artisan config:clear`.
 |---|---|---|
 | Semua API situs live membalas 502 | Apache Laragon berhenti; cloudflared tetap jalan | Buka Laragon, klik **Start All** (aktifkan Start All otomatis di Preferences) |
 | Jadwal tidak berjalan | Task Scheduler "JAGAPADI Laravel Scheduler" tidak ada atau nonaktif | `powershell -ExecutionPolicy Bypass -File scripts\windows\pasang-penjadwal-laravel.ps1`; cek `apps/api/storage/logs/scheduler.log` |
+| `scheduler.log` mencatat "Running … in background" tetapi tidak ada catatan penarikan di `ext_fetch_runs`/`bmkg_fetch_runs` | Perintah memakai `runInBackground()`; proses anak dihentikan Task Scheduler | Hapus `runInBackground()` di `routes/console.php`; pastikan Task memakai `MultipleInstances Parallel` (pasang ulang skrip) |
 | Panel BMKG menampilkan "belum diperbarui >18 jam" | Penarikan prakiraan gagal atau tidak jalan | Lihat `bmkg_fetch_runs` terakhir; jalankan `bmkg:fetch-forecasts` manual |
 | Desa "tidak ditemukan di BMKG" | Kode Kemendagri salah | Perbaiki `kemendagri-codes-3509.csv`, jalankan `KemendagriCodeSeeder` |
 | ERA5 `HTTP 429` | Batas per jam Open-Meteo (5.000 panggilan berbobot) | Tunggu 1 jam lalu jalankan ulang `ext:climate-era5`; hanya kecamatan yang tertinggal yang ditarik |

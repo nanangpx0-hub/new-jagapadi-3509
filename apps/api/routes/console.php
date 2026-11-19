@@ -13,13 +13,14 @@ Artisan::command('inspire', function () {
 Schedule::job(new FetchBpsReleases((int) now()->year))->monthlyOn(1, '02:00')->timezone('Asia/Jakarta');
 
 // Prakiraan cuaca BMKG per desa (API data terbuka, bukan scraping), 2x sehari.
-// Berjalan ±5 menit; runInBackground agar tidak menahan jadwal lain.
+// Berjalan ±5 menit. TANPA runInBackground: di Windows proses latar belakang ikut
+// dihentikan saat tugas Task Scheduler selesai. Task dipasang dengan instans paralel
+// agar jadwal menit berikutnya tetap jalan; withoutOverlapping mencegah duplikasi.
 foreach ((array) config('bmkg.schedule_times', ['07:30', '19:30']) as $time) {
     Schedule::command('bmkg:fetch-forecasts')
         ->dailyAt((string) $time)
         ->timezone('Asia/Jakarta')
         ->withoutOverlapping(30)
-        ->runInBackground()
         ->name('bmkg-forecasts-'.$time);
 }
 
@@ -28,7 +29,6 @@ Schedule::command('ext:siskaperbapo')
     ->dailyAt('19:00')
     ->timezone('Asia/Jakarta')
     ->withoutOverlapping(60)
-    ->runInBackground()
     ->name('siskaperbapo-harian');
 
 // Cuaca harian historis ERA5 (Open-Meteo) per kecamatan: lanjut dari data terakhir, mingguan.
@@ -36,7 +36,6 @@ Schedule::command('ext:climate-era5')
     ->weeklyOn(1, '03:00')
     ->timezone('Asia/Jakarta')
     ->withoutOverlapping(60)
-    ->runInBackground()
     ->name('climate-era5-mingguan');
 
 // Curah hujan CHIRPS per poligon kecamatan (ClimateSERV); data final tertunda ±7 minggu -> bulanan.
@@ -44,14 +43,12 @@ Schedule::command('ext:climate-chirps')
     ->monthlyOn(5, '04:00')
     ->timezone('Asia/Jakarta')
     ->withoutOverlapping(120)
-    ->runInBackground()
     ->name('climate-chirps-bulanan');
 
 // Peringatan dini cuaca BMKG (CAP nowcasting) untuk Jember, tiap 15 menit.
 Schedule::command('bmkg:fetch-alerts')
     ->everyFifteenMinutes()
     ->withoutOverlapping(10)
-    ->runInBackground()
     ->name('bmkg-peringatan');
 
 // Inflasi & IHK Jember (WebAPI BPS): rilis awal bulan -> tarik tahun lalu & tahun ini tiap tgl 3 dan 10.
@@ -60,7 +57,6 @@ foreach ([3, 10] as $day) {
         ->monthlyOn($day, '09:00')
         ->timezone('Asia/Jakarta')
         ->withoutOverlapping(60)
-        ->runInBackground()
         ->name('bps-inflasi-'.$day);
 }
 

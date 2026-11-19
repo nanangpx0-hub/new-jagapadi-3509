@@ -1,6 +1,9 @@
 # Pasang Task Scheduler "JAGAPADI Laravel Scheduler": menjalankan `php artisan schedule:run`
 # setiap menit (tanpa hak Administrator, atas nama pengguna saat ini, tanpa jendela konsol).
-# schedule:run lalu menjalankan job terjadwal (FetchBpsReleases, pekerja antrean, BMKG nanti).
+# schedule:run lalu menjalankan job terjadwal (BMKG, harga, iklim, inflasi, pekerja antrean).
+# Instans paralel: penarikan yang lama (mis. BMKG ±5 menit) tidak menahan jadwal menit
+# berikutnya; withoutOverlapping di routes/console.php mencegah perintah yang sama ganda.
+# Jangan pakai runInBackground(): proses anak dihentikan saat tugas Task Scheduler selesai.
 #
 # Pemakaian:  powershell -ExecutionPolicy Bypass -File scripts\windows\pasang-penjadwal-laravel.ps1
 # Hapus:      Unregister-ScheduledTask -TaskName 'JAGAPADI Laravel Scheduler' -Confirm:$false
@@ -28,7 +31,7 @@ $logon = New-ScheduledTaskTrigger -AtLogOn -User $env:USERNAME
 $logon.Repetition = $trigger.Repetition
 
 $settings = New-ScheduledTaskSettingsSet -AllowStartIfOnBatteries -DontStopIfGoingOnBatteries `
-    -StartWhenAvailable -MultipleInstances IgnoreNew -ExecutionTimeLimit (New-TimeSpan -Minutes 10)
+    -StartWhenAvailable -MultipleInstances Parallel -ExecutionTimeLimit (New-TimeSpan -Hours 3)
 $principal = New-ScheduledTaskPrincipal -UserId $env:USERNAME -LogonType Interactive -RunLevel Limited
 
 Register-ScheduledTask -TaskName $taskName -Action $action -Trigger @($trigger, $logon) `
