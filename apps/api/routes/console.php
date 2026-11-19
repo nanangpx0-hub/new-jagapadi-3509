@@ -31,6 +31,14 @@ Schedule::command('ext:siskaperbapo')
     ->runInBackground()
     ->name('siskaperbapo-harian');
 
+// Cuaca harian historis ERA5 (Open-Meteo) per kecamatan: lanjut dari data terakhir, mingguan.
+Schedule::command('ext:climate-era5')
+    ->weeklyOn(1, '03:00')
+    ->timezone('Asia/Jakarta')
+    ->withoutOverlapping(60)
+    ->runInBackground()
+    ->name('climate-era5-mingguan');
+
 // Pekerja antrean (QUEUE_CONNECTION=database) tanpa proses permanen: setiap menit
 // memproses job yang menunggu lalu berhenti. Penjadwal dipicu Task Scheduler
 // Windows "JAGAPADI Laravel Scheduler" (scripts/windows/pasang-penjadwal-laravel.ps1).

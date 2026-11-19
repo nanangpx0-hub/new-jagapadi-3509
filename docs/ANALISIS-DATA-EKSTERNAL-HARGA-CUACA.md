@@ -146,6 +146,22 @@ Semua tampilan wajib memuat atribusi sumber (SISKAPERBAPO Disperindag Jatim, CHI
 - **Test:** `SiskaperbapoTest` (7 test, fixture HTML 2018 dan 2026).
 - **Backfill:** 01-01-2018 s.d. hari ini sedang berjalan (±3 jam, ±3,2 detik per tanggal).
 
+**Tahap B, cuaca historis ERA5 (19-11-2026):**
+
+- **Sumber:** Open-Meteo Historical Weather API, titik pusat 31 kecamatan. Variabel: hujan, suhu maks/min/rata, kelembapan, angin maks, ET0.
+  - Satu permintaan per kecamatan untuk 2018 sampai kemarin. Jeda 20 detik karena rentang panjang dihitung sekitar 160 "panggilan" oleh Open-Meteo (batas 600/menit, 5.000/jam).
+- **Tabel:** `climate_daily` (unik kecamatan + tanggal + sumber; siap untuk sumber `chirps`/`bmkg_station`).
+- **Perintah:** `php artisan ext:climate-era5 [--from --to --district]`. Tanpa `--from`, penarikan lanjut dari data terakhir dikurangi 14 hari (jendela revisi). Jadwal mingguan Senin 03.00 WIB.
+- **Endpoint:** `GET /api/v1/reference/climate/series?district_id=&interval=bulanan|harian&from&to`. Isi per bulan:
+  - total hujan dan **normal bulanan**: rata-rata bulan kalender yang sama, bulan lengkap saja;
+  - **anomali %**;
+  - hari hujan (≥1 mm) dan hujan harian maksimum;
+  - suhu, kelembapan, ET0.
+
+  Tanpa `district_id`, hasilnya rata-rata 31 kecamatan (kabupaten).
+- **Data:** 3.244 hari × 30 kecamatan (2018-01-01 s.d. 2026-11-18), tanpa nilai hujan kosong. 23 titik grid berbeda. Contoh rata-rata kabupaten Mei 2025: 324 mm, anomali +135% terhadap normal Mei.
+- **Test:** `ClimateEra5Test` (3 test).
+
 ## 7. Keputusan yang perlu diambil
 
 1. Lingkup harga: rata-rata kabupaten saja, atau juga **per pasar** (±5× lebih banyak permintaan)? Apakah harga produsen se-Jatim ikut diambil?
