@@ -10,6 +10,7 @@ import {
 } from 'lucide-react';
 import { Link, useNavigate } from 'react-router-dom';
 import { useQuery } from '@tanstack/react-query';
+import { BmkgForecastPanel } from '../components/BmkgForecastPanel';
 import { KpiCard } from '../components/KpiCard';
 import { MapLegend, MapView } from '../components/MapView';
 import { Panel } from '../components/Panel';
@@ -144,6 +145,9 @@ export function HomePage() {
           </>
         )}
       </div>
+
+      {/* Prakiraan cuaca BMKG */}
+      <BmkgForecastPanel defaultDistrictId={user?.assigned_district?.id ?? null} />
 
       <div className="grid gap-5 xl:grid-cols-5">
         {/* Peta */}

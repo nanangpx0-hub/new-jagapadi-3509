@@ -7,6 +7,7 @@ import { Panel } from '../components/Panel';
 import { districtSlsGeo, listDistricts, listPestClusters, listReports } from '../lib/api';
 import { REPORT_TYPE_LABEL, type ReportType } from '../lib/types';
 import { kamusOpsi } from '../lib/kamus';
+import { BmkgForecastPanel } from '../components/BmkgForecastPanel';
 
 const COMMODITY_OPTIONS = [
   'padi', 'jagung', 'kedelai', 'tembakau', 'tebu', 'edamame', 'cabai', 'hortikultura', 'lainnya',
@@ -268,6 +269,9 @@ export function MapPage() {
           </div>
         </>
       )}
+
+      {/* Prakiraan BMKG mengikuti filter kecamatan (remount saat filter berubah). */}
+      <BmkgForecastPanel key={String(districtId)} defaultDistrictId={districtId === 'all' ? null : districtId} />
     </div>
   );
 }

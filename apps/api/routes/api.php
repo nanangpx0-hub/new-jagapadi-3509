@@ -5,6 +5,7 @@ declare(strict_types=1);
 use App\Http\Controllers\Api\AnalyticsController;
 use App\Http\Controllers\Api\AuditLogController;
 use App\Http\Controllers\Api\AuthController;
+use App\Http\Controllers\Api\BmkgController;
 use App\Http\Controllers\Api\DistrictController;
 use App\Http\Controllers\Api\HealthController;
 use App\Http\Controllers\Api\NotificationController;
@@ -93,6 +94,9 @@ Route::middleware('auth:sanctum')->group(function () {
             ->middleware('permission:reference-data.view')->name('reference.crop-phases');
         Route::get('/commodities', [ReferenceController::class, 'commodities'])
             ->middleware('permission:reference-data.view')->name('reference.commodities');
+        // Prakiraan cuaca BMKG (data terbuka; atribusi wajib) — ringkasan per kecamatan.
+        Route::get('/bmkg/forecast', [BmkgController::class, 'forecast'])
+            ->middleware('permission:reference-data.view')->name('reference.bmkg.forecast');
         Route::get('/metadata', [ReferenceController::class, 'metadata'])
             ->middleware('permission:reference-data.view')->name('reference.metadata');
         Route::get('/imports', [ReferenceController::class, 'imports'])

@@ -12,6 +12,17 @@ Artisan::command('inspire', function () {
 // P3-5: integrasi WebAPI BPS (bukan scraping) — penarikan rilis ARAM/ATAP bulanan.
 Schedule::job(new FetchBpsReleases((int) now()->year))->monthlyOn(1, '02:00')->timezone('Asia/Jakarta');
 
+// Prakiraan cuaca BMKG per desa (API data terbuka, bukan scraping), 2x sehari.
+// Berjalan ±5 menit; runInBackground agar tidak menahan jadwal lain.
+foreach ((array) config('bmkg.schedule_times', ['07:30', '19:30']) as $time) {
+    Schedule::command('bmkg:fetch-forecasts')
+        ->dailyAt((string) $time)
+        ->timezone('Asia/Jakarta')
+        ->withoutOverlapping(30)
+        ->runInBackground()
+        ->name('bmkg-forecasts-'.$time);
+}
+
 // Pekerja antrean (QUEUE_CONNECTION=database) tanpa proses permanen: setiap menit
 // memproses job yang menunggu lalu berhenti. Penjadwal dipicu Task Scheduler
 // Windows "JAGAPADI Laravel Scheduler" (scripts/windows/pasang-penjadwal-laravel.ps1).

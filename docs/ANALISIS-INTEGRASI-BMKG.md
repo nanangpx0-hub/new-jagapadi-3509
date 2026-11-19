@@ -150,6 +150,22 @@ Setiap tahap disertai test fitur dengan respons BMKG tiruan (`Http::fake`), tanp
 - **Penjadwal.** Task Scheduler Windows **"JAGAPADI Laravel Scheduler"** menjalankan `php artisan schedule:run` setiap menit tanpa jendela (`scripts/windows/pasang-penjadwal-laravel.ps1`, log di `storage/logs/scheduler.log`). `routes/console.php` menambah pekerja antrean `queue:work --stop-when-empty` setiap menit.
 - **Tugas lama.** "JAGAPADI Curah Hujan Scraper" dan "JAGAPADI Curah Hujan Monitor" **dinonaktifkan**, tidak dihapus.
 
+**Tahap 1 selesai (19-11-2026), prakiraan cuaca:**
+
+- **Pengaturan:** `config/bmkg.php` memuat URL, jeda 1,1 detik antar-permintaan, coba ulang 3× untuk 429/5xx, User-Agent generik, retensi 30 hari, jadwal 07.30 & 19.30 WIB, dan teks atribusi.
+- **Tabel:** `bmkg_forecasts` (slot 3 jam per desa, unik per desa+waktu; prakiraan baru menimpa yang lama) dan `bmkg_fetch_runs` (riwayat dan status penarikan).
+- **Penarik data:** `App\Services\BmkgClient` dan perintah `php artisan bmkg:fetch-forecasts [--district=] [--limit=]`, dijadwalkan 2× sehari dengan `runInBackground` + `withoutOverlapping`.
+  - Penarikan perdana: **248/248 desa ok, 4.468 slot**, sekitar 5 menit.
+- **Endpoint:** `GET /api/v1/reference/bmkg/forecast?district_id=&days=` (izin `reference-data.view`). Isinya ringkasan per kecamatan dan kabupaten per hari WIB:
+  - hujan rata-rata dan tertinggi beserta desanya,
+  - suhu minimum dan maksimum, kelembapan,
+  - kondisi dominan,
+  - jumlah desa berpotensi hujan lebat/petir.
+
+  `meta` berisi atribusi, waktu tarik, waktu analisis BMKG, dan penanda kedaluwarsa (>18 jam).
+- **Widget:** `BmkgForecastPanel` di Beranda (default kecamatan tugas petugas) dan Peta (mengikuti filter kecamatan), dengan label "Sumber: BMKG · prakiraan, bukan hasil pengamatan lapangan".
+- **Test:** `BmkgForecastTest` (6 test, `Http::fake`) dan `bmkg-forecast.test.tsx` (3 test).
+
 ## 5. Keputusan yang perlu diambil
 
 1. Pemanfaatan mana yang jadi prioritas: pembanding mutu data, peringatan dini ke petugas, atau widget informasi?
