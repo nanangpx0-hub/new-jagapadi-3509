@@ -23,6 +23,14 @@ foreach ((array) config('bmkg.schedule_times', ['07:30', '19:30']) as $time) {
         ->name('bmkg-forecasts-'.$time);
 }
 
+// Harga konsumen bahan pokok SISKAPERBAPO (Disperindag Jatim): kemarin & hari ini.
+Schedule::command('ext:siskaperbapo')
+    ->dailyAt('19:00')
+    ->timezone('Asia/Jakarta')
+    ->withoutOverlapping(60)
+    ->runInBackground()
+    ->name('siskaperbapo-harian');
+
 // Pekerja antrean (QUEUE_CONNECTION=database) tanpa proses permanen: setiap menit
 // memproses job yang menunggu lalu berhenti. Penjadwal dipicu Task Scheduler
 // Windows "JAGAPADI Laravel Scheduler" (scripts/windows/pasang-penjadwal-laravel.ps1).

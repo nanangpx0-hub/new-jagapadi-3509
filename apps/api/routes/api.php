@@ -7,6 +7,7 @@ use App\Http\Controllers\Api\AuditLogController;
 use App\Http\Controllers\Api\AuthController;
 use App\Http\Controllers\Api\BmkgController;
 use App\Http\Controllers\Api\DistrictController;
+use App\Http\Controllers\Api\ExtPriceController;
 use App\Http\Controllers\Api\HealthController;
 use App\Http\Controllers\Api\NotificationController;
 use App\Http\Controllers\Api\OptController;
@@ -97,6 +98,11 @@ Route::middleware('auth:sanctum')->group(function () {
         // Prakiraan cuaca BMKG (data terbuka; atribusi wajib) — ringkasan per kecamatan.
         Route::get('/bmkg/forecast', [BmkgController::class, 'forecast'])
             ->middleware('permission:reference-data.view')->name('reference.bmkg.forecast');
+        // Harga bahan pokok SISKAPERBAPO (Disperindag Jatim) — rata-rata kab/kota tingkat konsumen.
+        Route::get('/prices/items', [ExtPriceController::class, 'items'])
+            ->middleware('permission:reference-data.view')->name('reference.prices.items');
+        Route::get('/prices/series', [ExtPriceController::class, 'series'])
+            ->middleware('permission:reference-data.view')->name('reference.prices.series');
         Route::get('/metadata', [ReferenceController::class, 'metadata'])
             ->middleware('permission:reference-data.view')->name('reference.metadata');
         Route::get('/imports', [ReferenceController::class, 'imports'])
