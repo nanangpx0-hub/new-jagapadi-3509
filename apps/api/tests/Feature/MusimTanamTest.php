@@ -53,7 +53,9 @@ final class MusimTanamTest extends TestCase
     public function test_impor_ksa_menerima_kode_kemendagri(): void
     {
         $admin = User::where('email', 'admin@jagapadi.test')->firstOrFail();
-        $district = District::firstOrFail();
+        // Kode Kemendagri unik dan kini terisi dari seeder: pakai kecamatan
+        // pemilik kode 35.09.01 bila ada, agar tidak bentrok.
+        $district = District::where('kemendagri_code', '35.09.01')->first() ?? District::firstOrFail();
         $district->update(['kemendagri_code' => '35.09.01']);
 
         $header = 'kode_kecamatan,tahun,bulan,komoditas,luas_panen_ha,luas_puso_ha,luas_bera_ha,luas_tanam_ha,produksi_ton,status_rilis,tanggal_rilis,versi';
