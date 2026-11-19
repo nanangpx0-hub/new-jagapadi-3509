@@ -166,6 +166,19 @@ Setiap tahap disertai test fitur dengan respons BMKG tiruan (`Http::fake`), tanp
 - **Widget:** `BmkgForecastPanel` di Beranda (default kecamatan tugas petugas) dan Peta (mengikuti filter kecamatan), dengan label "Sumber: BMKG · prakiraan, bukan hasil pengamatan lapangan".
 - **Test:** `BmkgForecastTest` (6 test, `Http::fake`) dan `bmkg-forecast.test.tsx` (3 test).
 
+**Tahap 2 selesai (19-11-2026), pembanding mutu data:**
+
+- `WeatherComparisonService` membandingkan laporan cuaca dengan prakiraan BMKG, CHIRPS, dan ERA5.
+- Flag `cuaca_berbeda_estimasi` dibuat saat submit, hanya bila semua sumber sepakat bertentangan.
+- Panel "Pembanding Cuaca Eksternal" tampil di detail laporan cuaca, dengan endpoint `GET /api/reports/{id}/weather-comparison`.
+
+**Tahap 3 selesai (19-11-2026), peringatan dini:**
+
+- `bmkg:fetch-alerts` berjalan tiap 15 menit: RSS nowcast, lalu detail CAP Jawa Timur.
+- Kecamatan terdampak ditentukan dari irisan poligon CAP dengan poligon SLS Jember.
+- Notifikasi in-app `bmkg_peringatan` dikirim ke petugas di kecamatan terdampak.
+- Endpoint `GET /api/v1/reference/bmkg/alerts`, dan banner peringatan aktif di panel prakiraan.
+
 ## 5. Keputusan yang perlu diambil
 
 1. Pemanfaatan mana yang jadi prioritas: pembanding mutu data, peringatan dini ke petugas, atau widget informasi?
