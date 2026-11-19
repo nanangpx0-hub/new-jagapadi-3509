@@ -7,6 +7,7 @@ namespace App\Console\Commands;
 use App\Models\AppNotification;
 use App\Models\BmkgAlert;
 use App\Models\District;
+use App\Models\ExtFetchRun;
 use App\Models\User;
 use App\Services\BmkgAlertClient;
 use Illuminate\Console\Command;
@@ -35,10 +36,14 @@ class BmkgFetchAlerts extends Command
             return self::SUCCESS;
         }
 
+        // Catat setiap penarikan agar pemantauan tidak bergantung pada level log.
+        $run = ExtFetchRun::create(['source' => 'bmkg_alerts', 'started_at' => now(), 'status' => 'berjalan']);
+
         try {
             $items = $client->feed();
         } catch (Throwable $e) {
             Log::warning('BMKG peringatan: '.$e->getMessage());
+            $run->update(['finished_at' => now(), 'status' => 'gagal', 'failed' => 1, 'message' => mb_substr($e->getMessage(), 0, 1000)]);
             $this->error($e->getMessage());
 
             return self::FAILURE;
@@ -111,6 +116,16 @@ class BmkgFetchAlerts extends Command
 
         $summary = "BMKG peringatan: {$stored} baru untuk Jember, {$outside} di luar Jember, {$skipped} sudah ada, {$failed} gagal (".count($items).' item provinsi).';
         Log::info($summary);
+        $run->update([
+            'finished_at' => now(),
+            'total' => count($items),
+            'ok' => $stored,
+            'empty' => $outside,
+            'skipped' => $skipped,
+            'failed' => $failed,
+            'status' => $failed > 0 ? 'sebagian' : 'selesai',
+            'message' => $summary,
+        ]);
         $this->info($summary);
 
         return self::SUCCESS;

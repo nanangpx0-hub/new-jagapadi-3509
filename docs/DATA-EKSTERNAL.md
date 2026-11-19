@@ -153,7 +153,7 @@ Jadwal berjalan karena Task Scheduler Windows dipasang oleh `scripts/windows/pas
 | `climate_daily` | `district_id`, `date`, `source` | `rain_mm`, `t_max_c`, `t_min_c`, `t_mean_c`, `rh_mean_pct`, `wind_max_kmh`, `et0_mm`, `grid_lat`, `grid_lon` |
 | `ext_price_snapshots` | `source`, `level`, `date`, `kabkota`, `market` | `markets` (JSON daftar pasar), `item_count`, `status` (`ok`/`kosong`/`gagal`), `raw_path`, `message` |
 | `ext_price_observations` | `source`, `level`, `date`, `kabkota`, `market`, `source_item_id` | `item_name`, `item_group`, `unit`, `kode`, `commodity`, `price`, `is_outlier`, `outlier_reason` |
-| `ext_fetch_runs` | — | `source` (`siskaperbapo`, `era5`, `chirps`, `bps_inflasi`), `range_from/to`, `ok/empty/skipped/failed`, `rows_saved`, `status`, `message` |
+| `ext_fetch_runs` | — | `source` (`siskaperbapo`, `era5`, `chirps`, `bps_inflasi`, `bmkg_alerts`), `range_from/to`, `ok/empty/skipped/failed`, `rows_saved`, `status`, `message` |
 | `bps_indicator_values` | `domain`, `var_id`, `vervar`, `turvar`, `year`, `period` | `var_label`, `unit`, `vervar_label`, `turvar_label`, `period_label`, `value`, `base_year` |
 
 Migrasi: `2026_11_19_180000` (BMKG prakiraan), `…_200000` (harga), `…_210000` (iklim), `…_220000` (peringatan), `…_230000` (indikator BPS), `2026_11_20_000001` (pencilan harga).
@@ -306,6 +306,8 @@ Semua kunci opsional, kecuali `BPS_WEBAPI_KEY` yang dibutuhkan untuk inflasi.
 | `BPS_INFLASI_VAR_IDS` | kosong | ID variabel hasil `bps:webapi-cek`, dipisah koma |
 
 Setelah mengubah `.env`, jalankan `php artisan config:clear`.
+
+**Catatan log:** `LOG_LEVEL=warning`, sehingga ringkasan `info` dari penarik tidak tertulis di `laravel.log`. Pantau penarikan lewat tabel `ext_fetch_runs` / `bmkg_fetch_runs` dan `storage/logs/scheduler.log`.
 
 ---
 
