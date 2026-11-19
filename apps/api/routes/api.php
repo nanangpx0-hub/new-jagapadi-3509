@@ -156,7 +156,7 @@ Route::middleware('auth:sanctum')->group(function () {
         Route::post('/', [ReportController::class, 'store'])->name('reports.store')->middleware('permission:reports.create');
         Route::put('/{report}', [ReportController::class, 'update'])->name('reports.update')->middleware('permission:reports.update');
         Route::delete('/{report}', [ReportController::class, 'destroy'])->name('reports.destroy')->middleware('permission:reports.delete');
-        Route::post('/{report}/submit', [ReportController::class, 'submit'])->name('reports.submit');
+        Route::post('/{report}/submit', [ReportController::class, 'submit'])->name('reports.submit')->middleware('permission:reports.submit');
         Route::post('/{report}/photos', [ReportController::class, 'uploadPhoto'])->name('reports.photos');
         Route::get('/{report}/followups', [ReportController::class, 'indexFollowups'])->name('reports.followups.index');
         Route::post('/{report}/followups', [ReportController::class, 'storeFollowup'])->name('reports.followups.store');

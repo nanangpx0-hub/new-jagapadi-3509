@@ -186,7 +186,7 @@ export function ReportDetailPage() {
     (isOwner && report.status === 'Draf');
   const canEdit = isEditable && (isOwner || isAdmin);
   const canSubmit = isEditable && (isOwner || isAdmin);
-  const canAddPhoto = isOwner || isAdmin;
+  const canAddPhoto = isEditable && (isOwner || isAdmin);
 
   return (
     <div className="space-y-4">

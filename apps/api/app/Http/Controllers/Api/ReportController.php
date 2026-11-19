@@ -213,6 +213,12 @@ final class ReportController extends Controller
             return response()->json(['message' => 'Anda tidak memiliki akses ke laporan ini.'], 403);
         }
 
+        // Viewer (pimpinan) hanya boleh melihat laporan resmi — selaras dengan scoping index().
+        if ($user->hasRole('viewer')
+            && ! in_array($report->status, [Report::STATUS_SUBMITTED, Report::STATUS_VERIFIED], true)) {
+            return response()->json(['message' => 'Anda tidak memiliki akses ke laporan ini.'], 403);
+        }
+
         $report->load([
             'pestDetail.opt',
             'irrigationDetail',
@@ -565,7 +571,9 @@ final class ReportController extends Controller
         /** @var User $user */
         $user = $request->user();
 
-        if ($user->hasRole('petugas') && $report->user_id !== $user->id) {
+        // Hanya pemilik laporan atau Admin yang boleh mengajukan (permission reports.submit
+        // ditegakkan di middleware rute).
+        if (! $this->isOwnerOrAdmin($user, $report)) {
             return response()->json(['message' => 'Anda tidak memiliki hak akses mengirim laporan ini.'], 403);
         }
 
@@ -685,8 +693,16 @@ final class ReportController extends Controller
         /** @var User $user */
         $user = $request->user();
 
-        if ($user->hasRole('petugas') && $report->user_id !== $user->id) {
+        // Hanya pemilik laporan atau Admin, dan hanya selama laporan masih dapat diedit
+        // (Draf/Ditolak) — bukti lapangan tidak boleh berubah setelah diajukan/diverifikasi.
+        if (! $this->isOwnerOrAdmin($user, $report)) {
             return response()->json(['message' => 'Anda tidak memiliki hak mengunggah foto ke laporan ini.'], 403);
+        }
+
+        if (! in_array($report->status, [Report::STATUS_DRAFT, Report::STATUS_REJECTED], true)) {
+            throw ValidationException::withMessages([
+                'photos' => ["Foto hanya dapat ditambahkan pada laporan berstatus 'Draf' atau 'Ditolak'."],
+            ]);
         }
 
         $validated = $request->validate([
@@ -874,6 +890,15 @@ final class ReportController extends Controller
                 }
             },
         ];
+    }
+
+    /**
+     * Pemilik laporan atau Admin/Superadmin — pihak yang boleh mengubah isi/bukti laporan
+     * dan mengajukannya ke verifikasi.
+     */
+    private function isOwnerOrAdmin(User $user, Report $report): bool
+    {
+        return $user->hasAnyRole(['superadmin', 'admin']) || $report->user_id === $user->id;
     }
 
     /**

@@ -1,0 +1,115 @@
+<?php
+
+declare(strict_types=1);
+
+namespace Tests\Feature;
+
+use App\Models\District;
+use App\Models\Opt;
+use App\Models\Report;
+use App\Models\User;
+use Illuminate\Foundation\Testing\DatabaseTransactions;
+use Illuminate\Http\UploadedFile;
+use Illuminate\Support\Facades\Storage;
+use Illuminate\Testing\TestResponse;
+use Tests\TestCase;
+
+/**
+ * Otorisasi aksi laporan yang tidak dijaga middleware peran secara penuh:
+ * unggah foto, submit, dan akses detail oleh viewer.
+ */
+final class ReportAuthorizationTest extends TestCase
+{
+    use DatabaseTransactions;
+
+    protected function setUp(): void
+    {
+        parent::setUp();
+        Storage::fake('public');
+    }
+
+    private function user(string $role): User
+    {
+        return User::where('email', "{$role}@jagapadi.test")->firstOrFail();
+    }
+
+    private function createDraft(User $owner): int
+    {
+        $response = $this->actingAs($owner)->postJson('/api/reports', [
+            'report_type' => 'pest',
+            'action' => 'draft',
+            'district_id' => District::firstOrFail()->id,
+            'pest_detail' => [
+                'opt_id' => Opt::firstOrFail()->id,
+                'intensity_level' => 'Sedang',
+                'affected_area_ha' => 1.0,
+            ],
+        ]);
+        $response->assertStatus(201);
+
+        return (int) $response->json('data.id');
+    }
+
+    private function uploadPhoto(User $actor, int $reportId): TestResponse
+    {
+        return $this->actingAs($actor)->post("/api/reports/{$reportId}/photos", [
+            'photo' => UploadedFile::fake()->image('bukti.jpg', 640, 480),
+        ], ['Accept' => 'application/json']);
+    }
+
+    public function test_non_owner_roles_cannot_upload_photo_to_others_report(): void
+    {
+        $reportId = $this->createDraft($this->user('petugas'));
+
+        foreach (['viewer', 'statistisi', 'operator'] as $role) {
+            $this->uploadPhoto($this->user($role), $reportId)->assertStatus(403);
+        }
+
+        $this->uploadPhoto($this->user('petugas'), $reportId)->assertStatus(201);
+        $this->uploadPhoto($this->user('admin'), $reportId)->assertStatus(201);
+    }
+
+    public function test_photo_cannot_be_added_after_submit(): void
+    {
+        $petugas = $this->user('petugas');
+        $reportId = $this->createDraft($petugas);
+        $this->uploadPhoto($petugas, $reportId)->assertStatus(201);
+        $this->actingAs($petugas)->postJson("/api/reports/{$reportId}/submit")->assertStatus(200);
+
+        $this->uploadPhoto($petugas, $reportId)->assertStatus(422);
+        $this->uploadPhoto($this->user('admin'), $reportId)->assertStatus(422);
+        $this->assertSame(1, Report::findOrFail($reportId)->photos()->count());
+    }
+
+    public function test_only_owner_or_admin_can_submit_report(): void
+    {
+        $petugas = $this->user('petugas');
+        $reportId = $this->createDraft($petugas);
+        $this->uploadPhoto($petugas, $reportId)->assertStatus(201);
+
+        foreach (['viewer', 'statistisi', 'operator'] as $role) {
+            $this->actingAs($this->user($role))
+                ->postJson("/api/reports/{$reportId}/submit")
+                ->assertStatus(403);
+        }
+        $this->assertSame(Report::STATUS_DRAFT, Report::findOrFail($reportId)->status);
+
+        $this->actingAs($this->user('admin'))
+            ->postJson("/api/reports/{$reportId}/submit")
+            ->assertStatus(200);
+    }
+
+    public function test_viewer_cannot_view_draft_detail_but_can_view_submitted(): void
+    {
+        $petugas = $this->user('petugas');
+        $viewer = $this->user('viewer');
+        $reportId = $this->createDraft($petugas);
+
+        $this->actingAs($viewer)->getJson("/api/reports/{$reportId}")->assertStatus(403);
+
+        $this->uploadPhoto($petugas, $reportId)->assertStatus(201);
+        $this->actingAs($petugas)->postJson("/api/reports/{$reportId}/submit")->assertStatus(200);
+
+        $this->actingAs($viewer)->getJson("/api/reports/{$reportId}")->assertStatus(200);
+    }
+}
