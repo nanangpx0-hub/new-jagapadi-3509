@@ -36,4 +36,19 @@ return [
     'schedule_times' => ['07:30', '19:30'],
 
     'attribution' => 'Sumber: BMKG (Badan Meteorologi, Klimatologi, dan Geofisika)',
+
+    /*
+     | Peringatan dini cuaca (nowcasting, CAP 1.2). RSS memuat seluruh Indonesia;
+     | hanya kode provinsi pada `province_codes` (CJT = Jawa Timur) yang diunduh
+     | detailnya. Kecamatan Jember terdampak ditentukan spasial (poligon CAP
+     | beririsan dengan poligon SLS). https://data.bmkg.go.id/peringatan-dini-cuaca/
+     */
+    'alerts' => [
+        'enabled' => (bool) env('BMKG_ALERTS_ENABLED', true),
+        'rss_url' => (string) env('BMKG_ALERTS_RSS_URL', 'https://www.bmkg.go.id/alerts/nowcast/id'),
+        'province_codes' => ['CJT'],
+        'request_delay_ms' => 1100,
+        // Peran yang diberi notifikasi in-app bila kecamatan tugasnya terdampak.
+        'notify_roles' => ['petugas'],
+    ],
 ];

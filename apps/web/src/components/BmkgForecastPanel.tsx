@@ -4,6 +4,7 @@ import { Cloud, CloudFog, CloudLightning, CloudRain, CloudSun, Loader2, Sun, Tri
 import { Panel } from './Panel';
 import {
   formatTanggalPendek,
+  getBmkgAlerts,
   getBmkgForecast,
   kondisiIkon,
   type BmkgDaySummary,
@@ -76,6 +77,13 @@ export function BmkgForecastPanel({ defaultDistrictId, className = '' }: { defau
     staleTime: 1000 * 60 * 30,
   });
 
+  const alertsQuery = useQuery({
+    queryKey: ['bmkg-alerts'],
+    queryFn: getBmkgAlerts,
+    staleTime: 1000 * 60 * 5,
+    refetchInterval: 1000 * 60 * 10,
+  });
+
   const data = query.data;
   const selected = useMemo(
     () => (districtId === '' ? null : data?.data.find((d) => d.district_id === districtId) ?? null),
@@ -122,6 +130,38 @@ export function BmkgForecastPanel({ defaultDistrictId, className = '' }: { defau
         ) : undefined
       }
     >
+      {(() => {
+        const active = (alertsQuery.data?.data ?? []).filter(
+          (a) => a.aktif && (districtId === '' || a.kecamatan.some((k) => k.id === districtId)),
+        );
+        if (active.length === 0) return null;
+        const jam = (iso: string | null) =>
+          iso ? new Intl.DateTimeFormat('id-ID', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' }).format(new Date(iso)) : '—';
+        return (
+          <div className="mb-4 space-y-2" role="alert">
+            {active.map((a) => (
+              <div
+                key={a.id}
+                className="rounded-md border border-chip-ditolak-bg px-3 py-2 text-sm"
+                style={{ background: 'color-mix(in srgb, var(--chip-ditolak-bg) 30%, var(--panel))' }}
+              >
+                <p className="flex items-center gap-1.5 font-bold text-chip-ditolak-fg">
+                  <TriangleAlert size={15} aria-hidden="true" /> Peringatan Dini BMKG: {a.kejadian}
+                </p>
+                <p className="mt-0.5 text-xs text-tinta">
+                  Kecamatan: <strong>{a.kecamatan.map((k) => k.nama).join(', ')}</strong> · berlaku {jam(a.mulai)} – {jam(a.berakhir)} WIB
+                </p>
+                {a.infografis && (
+                  <a href={a.infografis} target="_blank" rel="noopener noreferrer" className="mt-0.5 inline-block text-xs font-semibold text-cta underline underline-offset-2">
+                    Lihat infografis BMKG
+                  </a>
+                )}
+              </div>
+            ))}
+          </div>
+        );
+      })()}
+
       {query.isLoading ? (
         <div className="flex h-32 items-center justify-center">
           <Loader2 size={22} className="animate-spin text-tinta3" aria-hidden="true" />

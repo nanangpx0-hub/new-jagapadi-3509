@@ -99,6 +99,8 @@ Route::middleware('auth:sanctum')->group(function () {
         // Prakiraan cuaca BMKG (data terbuka; atribusi wajib) — ringkasan per kecamatan.
         Route::get('/bmkg/forecast', [BmkgController::class, 'forecast'])
             ->middleware('permission:reference-data.view')->name('reference.bmkg.forecast');
+        Route::get('/bmkg/alerts', [BmkgController::class, 'alerts'])
+            ->middleware('permission:reference-data.view')->name('reference.bmkg.alerts');
         // Harga bahan pokok SISKAPERBAPO (Disperindag Jatim) — rata-rata kab/kota tingkat konsumen.
         Route::get('/prices/items', [ExtPriceController::class, 'items'])
             ->middleware('permission:reference-data.view')->name('reference.prices.items');

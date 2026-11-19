@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Http\Controllers\Api;
 
 use App\Http\Controllers\Controller;
+use App\Models\BmkgAlert;
 use App\Models\BmkgFetchRun;
 use App\Models\BmkgForecast;
 use App\Models\District;
@@ -100,6 +101,51 @@ final class BmkgController extends Controller
                 'analisis_bmkg' => $lastOk?->analysis_at?->toIso8601String(),
                 'status_penarikan' => $lastOk?->status,
                 'kedaluwarsa' => $lastOk === null || $lastOk->finished_at === null || $lastOk->finished_at->lt(now()->subHours(18)),
+            ],
+        ]);
+    }
+
+    /**
+     * Peringatan dini cuaca BMKG yang mengenai kecamatan di Jember.
+     * Default hanya yang masih berlaku; `riwayat=1` untuk 30 hari terakhir.
+     */
+    public function alerts(Request $request): JsonResponse
+    {
+        $validated = $request->validate([
+            'riwayat' => ['nullable', 'boolean'],
+            'district_id' => ['nullable', 'integer', 'exists:districts,id'],
+        ]);
+
+        $alerts = BmkgAlert::query()
+            ->with('districts:id,code,name')
+            ->when(! ($validated['riwayat'] ?? false), fn ($q) => $q->active())
+            ->when($validated['riwayat'] ?? false, fn ($q) => $q->where('effective_at', '>=', now()->subDays(30)))
+            ->when(isset($validated['district_id']), fn ($q) => $q->whereHas('districts', fn ($d) => $d->where('districts.id', (int) $validated['district_id'])))
+            ->orderByDesc('effective_at')
+            ->limit(100)
+            ->get();
+
+        return response()->json([
+            'status' => 'ok',
+            'data' => $alerts->map(fn (BmkgAlert $a) => [
+                'id' => $a->id,
+                'kode' => $a->cap_code,
+                'kejadian' => $a->event,
+                'judul' => $a->headline,
+                'deskripsi' => $a->description,
+                'tingkat' => $a->severity,
+                'urgensi' => $a->urgency,
+                'kepastian' => $a->certainty,
+                'mulai' => $a->effective_at?->toIso8601String(),
+                'berakhir' => $a->expires_at?->toIso8601String(),
+                'aktif' => $a->expires_at === null || $a->expires_at->isFuture(),
+                'infografis' => $a->web,
+                'kecamatan' => $a->districts->map(fn ($d) => ['id' => $d->id, 'nama' => $d->name])->values(),
+            ])->values(),
+            'meta' => [
+                'sumber' => 'BMKG',
+                'atribusi' => (string) config('bmkg.attribution'),
+                'catatan' => 'Peringatan dini cuaca (nowcasting) BMKG; kecamatan terdampak ditentukan dari irisan poligon peringatan dengan wilayah Jember.',
             ],
         ]);
     }

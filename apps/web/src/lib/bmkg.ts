@@ -67,3 +67,24 @@ export function formatTanggalPendek(tanggal: string): string {
   const [y, m, d] = tanggal.split('-').map(Number);
   return new Intl.DateTimeFormat('id-ID', { weekday: 'short', day: 'numeric', month: 'short' }).format(new Date(y, m - 1, d));
 }
+
+export interface BmkgAlertItem {
+  id: number;
+  kode: string;
+  kejadian: string;
+  judul: string | null;
+  deskripsi: string | null;
+  tingkat: string | null;
+  urgensi: string | null;
+  kepastian: string | null;
+  mulai: string | null;
+  berakhir: string | null;
+  aktif: boolean;
+  infografis: string | null;
+  kecamatan: { id: number; nama: string }[];
+}
+
+/** Peringatan dini cuaca BMKG yang mengenai kecamatan di Jember (default: yang masih berlaku). */
+export async function getBmkgAlerts(): Promise<{ data: BmkgAlertItem[]; meta: { atribusi: string; catatan: string } }> {
+  return apiFetch('/api/v1/reference/bmkg/alerts');
+}

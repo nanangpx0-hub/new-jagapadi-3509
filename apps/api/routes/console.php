@@ -47,6 +47,13 @@ Schedule::command('ext:climate-chirps')
     ->runInBackground()
     ->name('climate-chirps-bulanan');
 
+// Peringatan dini cuaca BMKG (CAP nowcasting) untuk Jember, tiap 15 menit.
+Schedule::command('bmkg:fetch-alerts')
+    ->everyFifteenMinutes()
+    ->withoutOverlapping(10)
+    ->runInBackground()
+    ->name('bmkg-peringatan');
+
 // Pekerja antrean (QUEUE_CONNECTION=database) tanpa proses permanen: setiap menit
 // memproses job yang menunggu lalu berhenti. Penjadwal dipicu Task Scheduler
 // Windows "JAGAPADI Laravel Scheduler" (scripts/windows/pasang-penjadwal-laravel.ps1).
