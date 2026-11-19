@@ -16,6 +16,8 @@ use App\Models\Sls;
  */
 final class PlausibilityCheckService
 {
+    public function __construct(private readonly WeatherComparisonService $weatherComparison) {}
+
     /**
      * @return list<array{kode: string, pesan: string, nilai: float, batas: string}>
      */
@@ -35,6 +37,10 @@ final class PlausibilityCheckService
         if ($harvestDetail instanceof ReportHarvestDetail) {
             $flags = array_merge($flags, $this->checkProductivity($commodity, $harvestDetail));
             $flags = array_merge($flags, $this->checkPrice($commodity, $harvestDetail));
+        }
+
+        if ($report->report_type === 'weather' && $report->getRelationValue('weatherDetail') instanceof ReportWeatherDetail) {
+            $flags = array_merge($flags, $this->weatherComparison->flags($report));
         }
 
         $area = $this->reportArea($report);

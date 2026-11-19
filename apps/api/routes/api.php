@@ -174,6 +174,7 @@ Route::middleware('auth:sanctum')->group(function () {
         Route::post('/{report}/submit', [ReportController::class, 'submit'])->name('reports.submit')->middleware('permission:reports.submit');
         Route::post('/{report}/photos', [ReportController::class, 'uploadPhoto'])->name('reports.photos');
         Route::get('/{report}/followups', [ReportController::class, 'indexFollowups'])->name('reports.followups.index');
+        Route::get('/{report}/weather-comparison', [ReportController::class, 'weatherComparison'])->name('reports.weather-comparison');
         Route::post('/{report}/followups', [ReportController::class, 'storeFollowup'])->name('reports.followups.store');
 
         // Verifikasi & Penolakan Laporan (Admin, Operator, Statistisi)

@@ -90,7 +90,7 @@ final class ClimateChirpsTest extends TestCase
             }
             $geo = json_decode((string) $r['geometry'], true);
 
-            return in_array($geo['type'] ?? null, ['Polygon', 'MultiPolygon'], true);
+            return ($geo['type'] ?? null) === 'Polygon';
         });
         $rows = ClimateDaily::where('district_id', $this->district->id)->where('source', 'chirps')->orderBy('date')->get();
         $this->assertCount(2, $rows);

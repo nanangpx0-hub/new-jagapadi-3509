@@ -38,6 +38,7 @@ import {
 } from '../lib/types';
 import { formatCropPhaseLabel } from '../lib/cropPhases';
 import { kamusLabel, kamusOpsi } from '../lib/kamus';
+import { WeatherComparisonPanel } from '../components/WeatherComparisonPanel';
 
 function formatDateTimeId(value: string): string {
   return new Intl.DateTimeFormat('id-ID', {
@@ -449,6 +450,7 @@ export function ReportDetailPage() {
                 <Detail label="Harga petani" value={report.harvestDetail.farmer_price_per_kg != null ? `Rp ${Number(report.harvestDetail.farmer_price_per_kg).toLocaleString('id-ID')}/kg` : '—'} />
               </dl>
             ) : report.report_type === 'weather' && report.weatherDetail ? (
+              <>
               <dl className="grid grid-cols-2 gap-x-6 gap-y-3 sm:grid-cols-3">
                 <Detail label="Kondisi" value={report.weatherDetail.weather_condition} />
                 <Detail label="Suhu" value={report.weatherDetail.temperature_c != null ? `${report.weatherDetail.temperature_c} °C` : '—'} />
@@ -458,6 +460,8 @@ export function ReportDetailPage() {
                 <Detail label="Arah angin" value={report.weatherDetail.wind_direction ?? '—'} />
                 <Detail label="Luas terdampak" value={report.weatherDetail.impacted_area_ha != null ? `${report.weatherDetail.impacted_area_ha} ha` : '—'} />
               </dl>
+              <WeatherComparisonPanel reportId={report.id} />
+              </>
             ) : report.report_type === 'equipment' && report.equipmentDetail ? (
               <dl className="grid grid-cols-2 gap-x-6 gap-y-3 sm:grid-cols-3">
                 <Detail label="Kategori" value={report.equipmentDetail.equipment_category} />

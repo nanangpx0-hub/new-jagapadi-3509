@@ -15,6 +15,7 @@ use App\Models\User;
 use App\Services\ImageProcessor;
 use App\Services\PrivacyService;
 use App\Services\ReportService;
+use App\Services\WeatherComparisonService;
 use App\Support\Kamus;
 use Closure;
 use Illuminate\Database\Eloquent\Builder;
@@ -199,6 +200,36 @@ final class ReportController extends Controller
                 $query->where('statistical_impacts', 'like', $needle);
             }
         }
+    }
+
+    /**
+     * Pembanding laporan cuaca dengan data cuaca eksternal (prakiraan BMKG, estimasi
+     * CHIRPS & ERA5) pada wilayah dan tanggal kejadian. Akses sama dengan detail laporan.
+     */
+    public function weatherComparison(Request $request, Report $report, WeatherComparisonService $comparison): JsonResponse
+    {
+        /** @var User $user */
+        $user = $request->user();
+        if ($user->hasRole('petugas') && $report->user_id !== $user->id) {
+            return response()->json(['message' => 'Anda tidak memiliki akses ke laporan ini.'], 403);
+        }
+        if ($user->hasRole('viewer')
+            && ! in_array($report->status, [Report::STATUS_SUBMITTED, Report::STATUS_VERIFIED], true)) {
+            return response()->json(['message' => 'Anda tidak memiliki akses ke laporan ini.'], 403);
+        }
+        if ($report->report_type !== 'weather') {
+            return response()->json(['message' => 'Pembanding cuaca hanya untuk laporan cuaca.'], 422);
+        }
+
+        $report->loadMissing('weatherDetail');
+
+        return response()->json([
+            'status' => 'ok',
+            'data' => $comparison->compare($report),
+            'meta' => [
+                'catatan' => 'Data eksternal adalah prakiraan/estimasi tingkat desa atau kecamatan, bukan pengamatan di lokasi laporan. Hanya sebagai bahan verifikasi.',
+            ],
+        ]);
     }
 
     /**

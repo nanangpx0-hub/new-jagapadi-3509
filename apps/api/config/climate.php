@@ -55,6 +55,20 @@ return [
         'attribution' => 'Sumber: CHIRPS v2 (UCSB Climate Hazards Center) via ClimateSERV (NASA/USAID SERVIR) — estimasi satelit, bukan pengamatan BMKG',
     ],
 
+    /*
+     | Pembanding laporan cuaca vs data eksternal (WeatherComparisonService).
+     | Flag `cuaca_berbeda_estimasi` dibuat hanya bila SEMUA sumber yang tersedia
+     | sepakat bertentangan. Ambang awal — perlu persetujuan BPS/Dinas.
+     */
+    'comparison' => [
+        'wet_conditions' => ['Hujan Lebat', 'Banjir'],
+        'wet_min_rain_mm' => 1.0,           // hari itu & sehari sebelumnya
+        'dry_day_conditions' => ['Cerah'],
+        'dry_max_rain_mm' => 20.0,          // hujan lebat (≥20 mm) di hari "Cerah"
+        'drought_conditions' => ['Kekeringan'],
+        'drought_max_rain_30d_mm' => 150.0, // 30 hari terakhir
+    ],
+
     'backfill_from' => '2018-01-01',
 
     'user_agent' => (string) env('CLIMATE_USER_AGENT', 'JAGAPADI-v3/1.0 (+https://jagapadi.my.id)'),

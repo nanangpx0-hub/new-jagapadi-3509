@@ -116,21 +116,31 @@ class ClimateFetchChirps extends Command
     }
 
     /**
-     * Poligon kecamatan: geom kecamatan bila ada, selain itu gabungan poligon SLS.
+     * Poligon kecamatan (Polygon tunggal tanpa lubang): geom kecamatan bila ada,
+     * selain itu gabungan poligon SLS.
      *
      * @return array<int, array{name: string, geojson: string}>
      */
     private function districtGeometries(?int $only): array
     {
         $tolerance = (float) config('climate.chirps.simplify_degrees', 0.003);
+        // Gabungan poligon SLS sering menyisakan celah/lubang kecil (MultiPolygon) yang
+        // ditolak ClimateSERV (HTTP 400). Rapatkan celah ±100 m (buffer +/-), ambil bagian
+        // terbesar, isi lubang, lalu sederhanakan.
         $rows = DB::select(
             'select d.id, d.name,
-                    ST_AsGeoJSON(ST_SimplifyPreserveTopology(coalesce(d.geom, s.u), ?), 4) as geojson
+                    ST_AsGeoJSON(ST_SimplifyPreserveTopology(ST_MakePolygon(ST_ExteriorRing(part.geom)), ?), 4) as geojson
                from districts d
                left join (
                     select district_id, ST_Union(ST_MakeValid(geom)) as u
                       from sls where geom is not null group by district_id
                ) s on s.district_id = d.id
+               left join lateral (
+                    select dmp.geom
+                      from ST_Dump(ST_Buffer(ST_Buffer(coalesce(d.geom, s.u), 0.001), -0.001)) as dmp
+                     order by ST_Area(dmp.geom) desc
+                     limit 1
+               ) part on true
               where (?::bigint is null or d.id = ?::bigint)
               order by d.code',
             [$tolerance, $only, $only]
