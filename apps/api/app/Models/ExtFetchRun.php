@@ -5,8 +5,16 @@ declare(strict_types=1);
 namespace App\Models;
 
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Support\Carbon;
 
-/** Riwayat penarikan data eksternal (harga, iklim). */
+/**
+ * Riwayat penarikan data eksternal (harga, iklim).
+ *
+ * @property Carbon|null $range_from
+ * @property Carbon|null $range_to
+ * @property Carbon $started_at
+ * @property Carbon|null $finished_at
+ */
 class ExtFetchRun extends Model
 {
     protected $fillable = [

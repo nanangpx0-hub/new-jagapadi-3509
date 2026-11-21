@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Tests\Feature;
 
 use App\Models\District;
+use App\Models\KsaMonthly;
 use App\Models\Report;
 use App\Models\User;
 use Illuminate\Foundation\Testing\DatabaseTransactions;
@@ -76,5 +77,42 @@ final class MusimTanamTest extends TestCase
         unlink($path);
 
         $this->assertSame('35.09.99', $district->fresh()->kemendagri_code);
+    }
+
+    public function test_filter_musim_tanam_dalam_tahun_sama_hanya_menghitung_bulan_mt(): void
+    {
+        $admin = User::where('email', 'admin@jagapadi.test')->firstOrFail();
+        $district = District::firstOrFail();
+
+        KsaMonthly::create([
+            'district_id' => $district->id,
+            'year' => 2084,
+            'month' => 1,
+            'commodity' => 'padi',
+            'harvest_area_ha' => 500,
+            'puso_area_ha' => 0,
+            'bera_area_ha' => 0,
+            'planted_area_ha' => 500,
+            'estimated_production_ton' => 2500,
+        ]);
+        KsaMonthly::create([
+            'district_id' => $district->id,
+            'year' => 2084,
+            'month' => 5,
+            'commodity' => 'padi',
+            'harvest_area_ha' => 120,
+            'puso_area_ha' => 0,
+            'bera_area_ha' => 0,
+            'planted_area_ha' => 120,
+            'estimated_production_ton' => 600,
+        ]);
+
+        $data = $this->actingAs($admin)
+            ->getJson('/api/phenomena/summary?musim_tanam=2&tahun_musim=2084')
+            ->assertOk()
+            ->json('data');
+
+        $this->assertSame('MT II 2084', $data['period_label']);
+        $this->assertEquals(120.0, $data['regency']['ksa_harvest_ha']);
     }
 }

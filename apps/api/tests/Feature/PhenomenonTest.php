@@ -33,6 +33,31 @@ final class PhenomenonTest extends TestCase
         $this->assertStringContainsString('Subround III', $data['period_label']);
         $this->assertNotEmpty($data['narratives']);
         $this->assertStringContainsString('Kabupaten Jember', end($data['narratives'])['narrative']);
+
+        // UI-8: metrik pembanding (previous & year_ago)
+        $this->assertArrayHasKey('comparison', $data);
+        $this->assertNotNull($data['comparison']);
+        $this->assertArrayHasKey('previous_label', $data['comparison']);
+        $this->assertArrayHasKey('year_ago_label', $data['comparison']);
+        $this->assertArrayHasKey('previous', $data['comparison']);
+        $this->assertArrayHasKey('year_ago', $data['comparison']);
+        $this->assertArrayHasKey('total_reports', $data['comparison']['previous']);
+        $this->assertArrayHasKey('verified_reports', $data['comparison']['previous']);
+        $this->assertArrayHasKey('reporting_districts', $data['comparison']['previous']);
+    }
+
+    public function test_viewer_mendapat_supresi_pada_comparison_bila_di_bawah_ambang(): void
+    {
+        $viewer = User::where('email', 'viewer@jagapadi.test')->firstOrFail();
+        $response = $this->actingAs($viewer)
+            ->getJson('/api/phenomena/summary?year=2026')
+            ->assertOk();
+
+        $comparison = $response->json('data.comparison');
+        $this->assertNotNull($comparison);
+        if (isset($comparison['previous']['total_reports']) && is_numeric($comparison['previous']['total_reports'])) {
+            $this->assertTrue((int) $comparison['previous']['total_reports'] === 0 || (int) $comparison['previous']['total_reports'] >= 3);
+        }
     }
 
     public function test_ekspor_csv_memiliki_bom_dan_kolom_bps(): void

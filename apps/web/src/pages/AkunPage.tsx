@@ -106,11 +106,6 @@ export function AkunPage() {
             </dd>
           </div>
         </dl>
-        {user.must_change_password && (
-          <p role="alert" className="mt-4 rounded-md border border-chip-warn-bg bg-chip-warn-bg/40 px-3 py-2 text-xs font-semibold text-chip-warn-fg">
-            Kata sandi Anda wajib diganti. Hubungi admin untuk reset dan masukkan kata sandi baru pada login berikutnya.
-          </p>
-        )}
       </Panel>
 
       <Panel title="Ubah Kata Sandi" subtitle="Gunakan minimal 8 karakter" bodyClassName="p-5">

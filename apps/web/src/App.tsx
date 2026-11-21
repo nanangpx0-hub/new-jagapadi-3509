@@ -1,4 +1,4 @@
-import { lazy, Suspense, useState } from 'react';
+import React, { lazy, Suspense, useState } from 'react';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { BrowserRouter, Navigate, Route, Routes } from 'react-router-dom';
 import { AppShell } from './components/AppShell';
@@ -10,7 +10,6 @@ import { HomePage } from './pages/HomePage';
 import { LoginPage } from './pages/LoginPage';
 import { MapPage } from './pages/MapPage';
 import { OptsPage } from './pages/OptsPage';
-import { PhenomenaPage } from './pages/PhenomenaPage';
 import { ReferenceImportPage } from './pages/ReferenceImportPage';
 import { ReportDetailPage } from './pages/ReportDetailPage';
 import { ReportEditPage } from './pages/ReportEditPage';
@@ -19,9 +18,19 @@ import { ReportsPage } from './pages/ReportsPage';
 import { StatusPage } from './pages/StatusPage';
 import { UsersPage } from './pages/UsersPage';
 import { WilayahPage } from './pages/WilayahPage';
-import { Sprout } from 'lucide-react';
+import { Sprout, Loader2 } from 'lucide-react';
 
+const PhenomenaPage = lazy(() => import('./pages/PhenomenaPage'));
+const PhenomenaPrintPage = lazy(() => import('./pages/PhenomenaPrintPage'));
 const ExternalDataPage = lazy(() => import('./pages/ExternalDataPage'));
+
+function PageLoader() {
+  return (
+    <div className="flex h-64 items-center justify-center">
+      <Loader2 size={32} className="animate-spin text-tinta3" />
+    </div>
+  );
+}
 
 function NotFound() {
   return (
@@ -53,6 +62,14 @@ export default function App() {
           <BrowserRouter>
             <Routes>
               <Route path="/login" element={<LoginPage />} />
+              <Route
+                path="/fenomena/cetak"
+                element={
+                  <Suspense fallback={<PageLoader />}>
+                    <PhenomenaPrintPage />
+                  </Suspense>
+                }
+              />
               <Route element={<AppShell />}>
                 <Route path="/" element={<HomePage />} />
                 <Route path="/reports" element={<ReportsPage />} />
@@ -63,11 +80,18 @@ export default function App() {
                 <Route path="/opts" element={<OptsPage />} />
                 <Route path="/users" element={<UsersPage />} />
                 <Route path="/peta" element={<MapPage />} />
-                <Route path="/fenomena" element={<PhenomenaPage />} />
+                <Route
+                  path="/fenomena"
+                  element={
+                    <Suspense fallback={<PageLoader />}>
+                      <PhenomenaPage />
+                    </Suspense>
+                  }
+                />
                 <Route
                   path="/harga-iklim"
                   element={
-                    <Suspense fallback={null}>
+                    <Suspense fallback={<PageLoader />}>
                       <ExternalDataPage />
                     </Suspense>
                   }

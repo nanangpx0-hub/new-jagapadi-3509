@@ -8,6 +8,7 @@ use App\Models\District;
 use App\Models\Opt;
 use App\Models\Report;
 use App\Models\User;
+use App\Services\PrivacyService;
 use Illuminate\Foundation\Testing\DatabaseTransactions;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\Storage;
@@ -99,5 +100,37 @@ final class PeriodClosureTest extends TestCase
         $response->assertCreated();
         $kode = array_column($response->json('data.quality_flags') ?? [], 'kode');
         $this->assertContains('late_for_closed_period', $kode);
+    }
+
+    public function test_viewer_tetap_disupresi_pada_periode_tertutup_dan_snapshot_tersembunyi(): void
+    {
+        $admin = User::where('email', 'admin@jagapadi.test')->firstOrFail();
+        $viewer = User::where('email', 'viewer@jagapadi.test')->firstOrFail();
+        $district = District::firstOrFail();
+        $this->laporan($admin, $district, '2088-05-10');
+
+        $this->actingAs($admin)->postJson('/api/v1/periods/close', [
+            'year' => 2088, 'period_type' => 'quarter', 'period_value' => 'Q2',
+            'note' => 'Uji privasi periode tertutup',
+        ])->assertCreated();
+
+        $this->actingAs($viewer)->getJson('/api/v1/periods?year=2088')
+            ->assertOk()
+            ->assertJsonMissingPath('data.0.snapshot_payload');
+
+        $summary = $this->actingAs($viewer)
+            ->getJson('/api/phenomena/summary?year=2088&quarter=2')
+            ->assertOk()
+            ->json('data');
+
+        $this->assertTrue($summary['period_closed']);
+        $row = collect($summary['matrix'])->firstWhere('district_id', $district->id);
+        $this->assertNotNull($row);
+        $this->assertTrue($row['suppressed']);
+        $this->assertSame('<3', $row['total_reports']);
+
+        $narrative = collect($summary['narratives'])->firstWhere('district_id', $district->id);
+        $this->assertNotNull($narrative);
+        $this->assertSame(PrivacyService::SUPPRESSED_NARRATIVE, $narrative['narrative']);
     }
 }

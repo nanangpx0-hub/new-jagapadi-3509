@@ -137,10 +137,9 @@ final class ReportController extends Controller
             return $query;
         };
 
-        $affected = (float) DB::table('report_pest_details')
-            ->join('reports', 'reports.id', '=', 'report_pest_details.report_id')
+        $affected = (float) $scoped()
             ->whereIn('reports.status', ['Submitted', 'Diverifikasi'])
-            ->when($request->filled('district_id'), fn ($q) => $q->where('reports.district_id', $request->query('district_id')))
+            ->join('report_pest_details', 'reports.id', '=', 'report_pest_details.report_id')
             ->sum('report_pest_details.affected_area_ha');
 
         return response()->json([
@@ -302,6 +301,11 @@ final class ReportController extends Controller
         if (is_string($clientUuid) && $clientUuid !== '') {
             $existing = Report::where('client_uuid', $clientUuid)->first();
             if ($existing) {
+                if (! $this->isOwnerOrAdmin($user, $existing)) {
+                    return response()->json([
+                        'message' => 'UUID klien sudah digunakan oleh laporan pengguna lain.',
+                    ], 403);
+                }
                 $existing->load(['pestDetail.opt', 'irrigationDetail', 'fertilizerDetail', 'harvestDetail', 'weatherDetail', 'equipmentDetail', 'photos', 'district', 'village', 'sls']);
 
                 return response()->json([
@@ -668,6 +672,10 @@ final class ReportController extends Controller
         /** @var User $user */
         $user = $request->user();
 
+        if ($user->hasRole('viewer')) {
+            return response()->json(['message' => 'Anda tidak memiliki akses ke tindak lanjut laporan ini.'], 403);
+        }
+
         if ($user->hasRole('petugas') && $report->user_id !== $user->id) {
             return response()->json(['message' => 'Anda tidak memiliki akses ke laporan ini.'], 403);
         }
@@ -693,8 +701,9 @@ final class ReportController extends Controller
         /** @var User $user */
         $user = $request->user();
 
-        $isOwner = $user->hasRole('petugas') && $report->user_id === $user->id;
-        if (! $user->hasAnyRole(['superadmin', 'admin']) && ! $isOwner && ! $user->can('reports.update')) {
+        $canRecord = $user->hasAnyRole(['superadmin', 'admin'])
+            || ($report->user_id === $user->id && $user->can('reports.update'));
+        if (! $canRecord) {
             return response()->json(['message' => 'Anda tidak memiliki hak mencatat tindak lanjut laporan ini.'], 403);
         }
 

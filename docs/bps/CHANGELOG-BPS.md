@@ -12,6 +12,7 @@ manual, Catatan/Keterbatasan.
 
 | ID | Tugas | Status | Commit |
 |---|---|---|---|
+| UI-8 | Visualisasi Rekap Fenomena (grafik, peta, ekspor XLSX/PDF bergrafik) | DONE | (entri berikut) |
 | J-1 | Laporan diarsipkan tetap terhitung dalam agregat | DONE | (entri berikut) |
 | J-2 | Tanggal kejadian sebagai periode referensi | DONE | (entri berikut) |
 | J-3 | Penutupan periode & snapshot rekap | DONE | (entri berikut) |
@@ -22,6 +23,53 @@ manual, Catatan/Keterbatasan.
 | J-8 | Produksi, harga, & kekuatan bukti PDRB | DONE | (entri berikut) |
 | J-9 | Kalender musim tanam & crosswalk Kemendagri | DONE | (entri berikut) |
 | J-10 | Index komposit & query rentang tanggal | DONE | (entri berikut) |
+
+---
+
+## [UI-8] Visualisasi Rekap Fenomena (grafik, peta, ekspor XLSX/PDF bergrafik) — 2026-11-19
+
+**Status:** DONE  
+**Masalah:** Halaman `/fenomena` sebelumnya monoton hanya berupa tabel dan teks narasi tanpa visualisasi data. Tidak ada grafik tren atau perbandingan KSA, tidak ada peta sebaran spasial kecamatan, ekspor XLSX belum menyertakan grafik visual, dan belum ada dokumen PDF siap cetak untuk pelaporan pimpinan dan BPS.  
+**Perubahan:**
+- **Backend:**
+  - `App\Services\PrivacyService`: Implementasi `applyComparisonPrivacy` dan `applyTrendPrivacy` untuk menyupresi nilai mikro agregasi di bawah ambang batas (UU 16/1997 Statistik & UU 27/2022 PDP) bagi peran viewer/non-verifikator.
+  - `App\Http\Controllers\Api\PhenomenonController`:
+    - Menambahkan metrik pembanding numerik `comparison: { previous_label, year_ago_label, previous, year_ago }` pada endpoint `GET /api/v1/phenomena/summary`.
+    - Endpoint baru `GET /api/v1/phenomena/district-geo` mengembalikan batas wilayah kecamatan Jember (PostGIS GeoJSON `ST_AsGeoJSON(ST_SimplifyPreserveTopology(geom, ?))`) dengan caching privat 86.400 detik.
+    - Endpoint baru `GET /api/v1/phenomena/trend` mengembalikan agregasi bulanan Jan–Des (tahun berjalan & tahun lalu) per 6 domain fenomena.
+    - `exportXlsx`: Memperkaya sheet "Grafik" dengan 5 native Excel charts via PhpSpreadsheet (`$writer->setIncludeCharts(true)`): (1) Batang laporan per kecamatan, (2) Donat komposisi 6 domain, (3) Batang klaster puso KSA vs lapangan, (4) Garis tren bulanan, (5) Batang harga produsen vs HPP.
+- **Frontend:**
+  - Memasang pustaka `recharts` 3.x (kompatibel penuh dengan React 19).
+  - Memisahkan komponen `PhenomenaPage.tsx` menjadi arsitektur modular di `apps/web/src/components/phenomena/`:
+    - `PhenomenaFilterBar`: Sticky header filter ringkas satu baris (desktop) & drawer collapsible (mobile).
+    - `PhenomenaKpiRow`: 5 KPI card dengan progress ring interaktif dan badge delta ▲/▼ vs periode sebelumnya & tahun lalu.
+    - `DistrictChoropleth`: Peta choropleth kecamatan (Leaflet) berskala sebaran laporan, pin anomali KSA ⚠, tooltip interaktif, dan sinkronisasi filter kecamatan.
+    - Legenda peta sebaran kecamatan: latar solid berpita, 4 kelas sinkron dengan skala peta, arsir blank-spot, perbaikan class Tailwind v4 yang tidak valid.
+    - `DomainDonut`: Donat komposisi 6 domain fenomena dengan toggle tabel aksesibel.
+    - `MonthlyTrendChart`: Area chart bertumpuk Jan–Des 6 domain fenomena dengan garis pembanding tahun lalu & highlight bulan terpilih.
+    - `KsaGapChart`: Bar chart horizontal per kecamatan Puso KSA vs terdampak lapangan terverifikasi (diurutkan selisih terbesar).
+    - `PriceVsHppChart`: Grafik batang disparitas harga produsen per kualitas gabah vs garis referensi HPP.
+    - `NarrativeCards`: Highlight visual narasi Kabupaten Jember & kecamatan, badge ▲ hijau / ▼ merah, tombol salin dan unduh (CSV/XLSX/PDF).
+    - `PhenomenaMatrixTable`: Matriks 31 kecamatan dengan sticky column, multi-header, sorting, dan subtle heatmap.
+    - `PeriodManager`: Drawer / modal kelola penutupan snapshot periode dengan dialog pembukaan kembali ber-validasi minimal 10 karakter.
+    - `MonitoringTab`: 4 KPI monitoring, bar chart backlog verifikasi, dan bar chart median lag lapor vs verifikasi.
+    - `AccuracyTab`: Dumbbell chart perbandingan estimasi internal vs rilis resmi BPS (ARAM/ATAP) dengan badge persentase deviasi.
+    - `PdrbTab`: Kartu subkategori PDRB Kategori A dengan chip pertumbuhan ▲/▼ dan batang faktor penyebab rinci.
+  - Halaman Cetak PDF `/fenomena/cetak`: Halaman cetak khusus A4 lanskap dengan kop resmi BPS Kab. Jember, tanpa shell/sidebar, `window.print()` otomatis.
+  - `App.tsx`: Pemisahan lazy-load `React.lazy` + `Suspense` untuk `PhenomenaPage` dan `PhenomenaPrintPage`, memisahkan Recharts dalam chunk tersendiri sehingga bundle awal tetap ringan dan PWA mem-precache untuk offline.
+**API:**
+- `GET /api/v1/phenomena/summary`: Penambahan `comparison`.
+- `GET /api/v1/phenomena/district-geo`: PostGIS GeoJSON feature collection kecamatan.
+- `GET /api/v1/phenomena/trend`: Data tren bulanan 6 domain.
+- `GET /api/v1/phenomena/export/xlsx`: XLSX dengan sheet grafik native Excel.
+**Test:**
+- Backend: `tests/Feature/PhenomenonTrendTest.php` (7 test), `tests/Feature/DistrictGeoTest.php` (2 test), `tests/Feature/PhenomenonXlsxExportTest.php` (verifikasi sheet Grafik & native Excel chart XML), `tests/Feature/PhenomenonTest.php` (comparison & privacy) → **Semua lulus**. Pint & PHPStan lulus tanpa error.
+- Frontend: `src/__tests__/phenomena-charts.test.ts` (5 test murni), TypeScript `tsc --noEmit` lulus (0 error), ESLint lulus (0 warning), build Vite lulus (dist terbuat).
+**Cara Verifikasi Manual:**
+1. Buka `http://jagapadi.test/fenomena` di browser.
+2. Cek kartu KPI (terdapat delta badge ▲/▼), peta choropleth kecamatan, grafik donat 6 domain, grafik tren bulanan, gap KSA, dan disparitas harga vs HPP.
+3. Klik tombol "Unduh XLSX" → buka file di Excel → sheet ke-2 ("Grafik") menampilkan 5 grafik native Excel.
+4. Klik tombol "Unduh PDF" → membuka `/fenomena/cetak` dengan kop dokumen resmi BPS dan langsung memicu dialog simpan PDF peramban.
 
 ---
 

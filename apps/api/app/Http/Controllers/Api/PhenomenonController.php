@@ -32,6 +32,8 @@ use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Collection;
+use Illuminate\Support\Facades\Cache;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Validator;
 use Symfony\Component\HttpFoundation\StreamedResponse;
 
@@ -123,16 +125,61 @@ final class PhenomenonController extends Controller
         $closure = PeriodClosure::active($year, 'quarter', 'Q'.$quarter);
         $liveAllowed = $request->boolean('live') && $request->user()?->can('periods.close');
         if ($closure !== null && ! $liveAllowed) {
-            $snapshot = $this->snapshotPart($closure, 'pdrb', $data);
-            $data = array_merge($snapshot, [
-                'period_closed' => true,
-                'closed_at' => $this->closedAtText($closure),
-                'snapshot_hash' => $closure->snapshot_hash,
-                'live_delta' => ['subkategori_berubah' => $this->countChangedSubcategories($data, $snapshot)],
-            ]);
+            if ($ownerId === null) {
+                $snapshot = $this->snapshotPart($closure, 'pdrb', $data);
+                $data = array_merge($snapshot, [
+                    'period_closed' => true,
+                    'closed_at' => $this->closedAtText($closure),
+                    'snapshot_hash' => $closure->snapshot_hash,
+                    'live_delta' => ['subkategori_berubah' => $this->countChangedSubcategories($data, $snapshot)],
+                ]);
+            } else {
+                $data = array_merge($data, [
+                    'period_closed' => true,
+                    'closed_at' => $this->closedAtText($closure),
+                    'snapshot_hash' => $closure->snapshot_hash,
+                ]);
+            }
         }
 
         return response()->json(['status' => 'ok', 'data' => $data]);
+    }
+
+    /**
+     * @param  array<string, mixed>  $data
+     * @return array<string, mixed>
+     */
+    private function applyViewerPrivacyToSummary(array $data): array
+    {
+        if (isset($data['comparison']) && is_array($data['comparison'])) {
+            /** @var array{previous_label: string, year_ago_label: string, previous: array<string, mixed>, year_ago: array<string, mixed>} $comp */
+            $comp = $data['comparison'];
+            $data['comparison'] = $this->privacyService->applyComparisonPrivacy($comp);
+        }
+        if (isset($data['matrix']) && is_array($data['matrix'])) {
+            /** @var list<array<string, mixed>> $matrix */
+            $matrix = $data['matrix'];
+            $matrix = $this->privacyService->applyAggregationThreshold($matrix);
+            $data['matrix'] = $matrix;
+            $suppressedIds = collect($matrix)
+                ->where('suppressed', true)
+                ->pluck('district_id')
+                ->all();
+            if (isset($data['narratives']) && is_array($data['narratives'])) {
+                $data['narratives'] = array_map(
+                    static function (array $narrative) use ($suppressedIds): array {
+                        if (in_array($narrative['district_id'] ?? null, $suppressedIds, true)) {
+                            $narrative['narrative'] = PrivacyService::SUPPRESSED_NARRATIVE;
+                        }
+
+                        return $narrative;
+                    },
+                    $data['narratives']
+                );
+            }
+        }
+
+        return $data;
     }
 
     public function summary(Request $request): JsonResponse
@@ -223,24 +270,26 @@ final class PhenomenonController extends Controller
             ),
         ];
 
-        // P3-2/FIX-4: ambang agregasi minimum untuk viewer/kanal publik.
-        if ($request->user()?->hasRole('viewer')) {
-            $matrix = $this->privacyService->applyAggregationThreshold($matrix);
-            $suppressedIds = collect($matrix)
-                ->where('suppressed', true)
-                ->pluck('district_id')
-                ->all();
-            $narratives = array_map(
-                static function (array $narrative) use ($suppressedIds): array {
-                    if (in_array($narrative['district_id'], $suppressedIds, true)) {
-                        $narrative['narrative'] = PrivacyService::SUPPRESSED_NARRATIVE;
-                    }
-
-                    return $narrative;
-                },
-                $narratives
-            );
-        }
+        $comparisonData = [
+            'previous_label' => $comparison['previous_label'],
+            'year_ago_label' => $comparison['year_ago_label'],
+            'previous' => [
+                'total_reports' => $comparison['previous_regency']['total_reports'],
+                'verified_reports' => $comparison['previous_regency']['verified_reports'],
+                'affected_pest_ha' => $comparison['previous_regency']['affected_pest_ha'],
+                'impacted_weather_ha' => $comparison['previous_regency']['impacted_weather_ha'],
+                'dedup_ha' => $comparison['previous_regency']['dedup_ha'],
+                'reporting_districts' => $comparison['previous_regency']['reporting_districts'],
+            ],
+            'year_ago' => [
+                'total_reports' => $comparison['year_ago_regency']['total_reports'],
+                'verified_reports' => $comparison['year_ago_regency']['verified_reports'],
+                'affected_pest_ha' => $comparison['year_ago_regency']['affected_pest_ha'],
+                'impacted_weather_ha' => $comparison['year_ago_regency']['impacted_weather_ha'],
+                'dedup_ha' => $comparison['year_ago_regency']['dedup_ha'],
+                'reporting_districts' => $comparison['year_ago_regency']['reporting_districts'],
+            ],
+        ];
 
         $data = [
             'period_label' => $periodLabel,
@@ -252,6 +301,7 @@ final class PhenomenonController extends Controller
             ],
             'matrix' => $matrix,
             'regency' => $regency,
+            'comparison' => $comparisonData,
             'ksa_anomalies' => $ksaAnomalies,
             'ksa_crosscheck' => $crosscheck['anomalies'],
             'ksa_crosscheck_notes' => $crosscheck['notes'],
@@ -268,22 +318,122 @@ final class PhenomenonController extends Controller
         [$type, $value] = $this->periodKey($filter);
         $closure = PeriodClosure::active($filter->year, $type, $value);
         if ($closure !== null && ! $liveAllowed) {
-            $snapshot = $this->snapshotPart($closure, 'summary', $data);
-            $data = array_merge($snapshot, [
-                'period_closed' => true,
-                'closed_at' => $this->closedAtText($closure),
-                'snapshot_hash' => $closure->snapshot_hash,
-                'live_delta' => [
-                    'total_laporan' => (int) $data['regency']['total_reports']
-                        - (int) ($snapshot['regency']['total_reports'] ?? 0),
-                    'luas_panen_ha' => round(
-                        (float) $data['regency']['harvest_area_ha']
-                        - (float) ($snapshot['regency']['harvest_area_ha'] ?? 0), 2),
-                ],
-            ]);
+            if ($filter->ownerId === null) {
+                $snapshot = $this->snapshotPart($closure, 'summary', $data);
+                $data = array_merge($snapshot, [
+                    'comparison' => $snapshot['comparison'] ?? null,
+                    'period_closed' => true,
+                    'closed_at' => $this->closedAtText($closure),
+                    'snapshot_hash' => $closure->snapshot_hash,
+                    'live_delta' => [
+                        'total_laporan' => (int) $data['regency']['total_reports']
+                            - (int) ($snapshot['regency']['total_reports'] ?? 0),
+                        'luas_panen_ha' => round(
+                            (float) $data['regency']['harvest_area_ha']
+                            - (float) ($snapshot['regency']['harvest_area_ha'] ?? 0), 2),
+                    ],
+                ]);
+            } else {
+                $data = array_merge($data, [
+                    'period_closed' => true,
+                    'closed_at' => $this->closedAtText($closure),
+                    'snapshot_hash' => $closure->snapshot_hash,
+                ]);
+            }
+        }
+
+        // P3-2/FIX-4: ambang agregasi minimum untuk viewer/kanal publik (live maupun snapshot).
+        if ($request->user()?->hasRole('viewer')) {
+            $data = $this->applyViewerPrivacyToSummary($data);
         }
 
         return response()->json(['status' => 'ok', 'data' => $data]);
+    }
+
+    /**
+     * FeatureCollection GeoJSON batas 31 kecamatan di Kabupaten Jember (UI-8).
+     */
+    public function districtGeo(Request $request): JsonResponse
+    {
+        $simplify = (float) $request->query('simplify', 0.001);
+        $simplify = max(0.0, min(0.1, $simplify));
+        $cacheKey = 'phenomena_district_geo_'.number_format($simplify, 6, '.', '');
+
+        $geo = Cache::remember($cacheKey, 86400, function () use ($simplify): array {
+            $isPgsql = DB::connection()->getDriverName() === 'pgsql';
+            $features = [];
+
+            if ($isPgsql) {
+                $rows = DB::table('districts')
+                    ->orderBy('code')
+                    ->select(['id', 'code', 'name', 'latitude', 'longitude'])
+                    ->selectRaw('CASE WHEN geom IS NOT NULL THEN ST_AsGeoJSON(ST_SimplifyPreserveTopology(geom, ?), 5) ELSE NULL END as geojson', [$simplify])
+                    ->get();
+
+                foreach ($rows as $row) {
+                    $geometry = $row->geojson !== null ? json_decode((string) $row->geojson, true) : null;
+                    $centroid = ($row->latitude !== null && $row->longitude !== null)
+                        ? ['latitude' => (float) $row->latitude, 'longitude' => (float) $row->longitude]
+                        : null;
+
+                    $features[] = [
+                        'type' => 'Feature',
+                        'properties' => [
+                            'id' => (int) $row->id,
+                            'code' => (string) $row->code,
+                            'name' => (string) $row->name,
+                            'centroid' => $centroid,
+                        ],
+                        'geometry' => is_array($geometry) ? $geometry : null,
+                    ];
+                }
+            } else {
+                $districts = District::orderBy('code')->get();
+                foreach ($districts as $district) {
+                    $centroid = ($district->latitude !== null && $district->longitude !== null)
+                        ? ['latitude' => (float) $district->latitude, 'longitude' => (float) $district->longitude]
+                        : null;
+
+                    $features[] = [
+                        'type' => 'Feature',
+                        'properties' => [
+                            'id' => (int) $district->id,
+                            'code' => (string) $district->code,
+                            'name' => (string) $district->name,
+                            'centroid' => $centroid,
+                        ],
+                        'geometry' => null,
+                    ];
+                }
+            }
+
+            return [
+                'type' => 'FeatureCollection',
+                'features' => $features,
+                'meta' => [
+                    'count' => count($features),
+                    'simplify' => $simplify,
+                ],
+            ];
+        });
+
+        return response()->json($geo)->header('Cache-Control', 'private, max-age=86400');
+    }
+
+    /**
+     * Tren bulanan laporan per domain (Jan–Des) dan pembanding tahun lalu (UI-8).
+     */
+    public function trend(Request $request): JsonResponse
+    {
+        $filter = PhenomenonFilter::fromRequest($request);
+        $trend = $this->trendMonths($filter);
+
+        if ($request->user()?->hasRole('viewer')) {
+            $trend['months'] = $this->privacyService->applyTrendPrivacy($trend['months']);
+            $trend['previous_year'] = $this->privacyService->applyTrendPrivacy($trend['previous_year']);
+        }
+
+        return response()->json(['status' => 'ok', 'data' => $trend]);
     }
 
     public function export(Request $request): StreamedResponse
@@ -422,8 +572,13 @@ final class PhenomenonController extends Controller
         $user = $request->user();
         $canMicrodata = $user !== null
             && ($user->can('exports.microdata') || $user->hasRole('petugas'));
+        $suppressedIds = [];
         if ($user !== null && $user->hasRole('viewer')) {
             $matrix = $this->privacyService->applyAggregationThreshold($matrix);
+            $suppressedIds = collect($matrix)
+                ->where('suppressed', true)
+                ->pluck('district_id')
+                ->all();
         }
 
         $metadata = [
@@ -503,11 +658,14 @@ final class PhenomenonController extends Controller
         ));
         $regencyRow = [
             'district_id' => 0, 'district_code' => '3509', 'district_name' => 'Kabupaten Jember',
-            'total_reports' => $numericSum($matrix, 'total_reports'),
-            'pest_count' => $numericSum($matrix, 'pest_count'),
-            'weather_count' => $numericSum($matrix, 'weather_count'),
-            'harvest_count' => $numericSum($matrix, 'harvest_count'),
-            'above_etl_count' => $numericSum($matrix, 'above_etl_count'),
+            'total_reports' => (int) $numericSum($matrix, 'total_reports'),
+            'pest_count' => (int) $numericSum($matrix, 'pest_count'),
+            'irrigation_count' => (int) $numericSum($matrix, 'irrigation_count'),
+            'fertilizer_count' => (int) $numericSum($matrix, 'fertilizer_count'),
+            'harvest_count' => (int) $numericSum($matrix, 'harvest_count'),
+            'weather_count' => (int) $numericSum($matrix, 'weather_count'),
+            'equipment_count' => (int) $numericSum($matrix, 'equipment_count'),
+            'above_etl_count' => (int) $numericSum($matrix, 'above_etl_count'),
             'affected_pest_ha' => round($numericSum($matrix, 'affected_pest_ha'), 2),
             'impacted_weather_ha' => round($numericSum($matrix, 'impacted_weather_ha'), 2),
             'harvest_area_ha' => round($numericSum($matrix, 'harvest_area_ha'), 2),
@@ -532,11 +690,17 @@ final class PhenomenonController extends Controller
         ];
 
         $anomalyHeaders = ['Kode Kecamatan', 'Nama Kecamatan', 'Tipe', 'Keparahan', 'Nilai KSA', 'Nilai Lapangan', 'Ambang', 'Penjelasan'];
+        $anomaliesForExport = $suppressedIds === []
+            ? $crosscheck['anomalies']
+            : array_values(array_filter(
+                $crosscheck['anomalies'],
+                static fn (array $a): bool => ! in_array($a['district_id'] ?? null, $suppressedIds, true)
+            ));
         /** @var list<list<mixed>> $anomalyRows */
         $anomalyRows = array_map(static fn (array $a): array => [
             $a['district_code'], $a['district_name'], $a['type'], $a['severity'],
             $a['ksa_value'], $a['field_value'], $a['threshold'], $a['explanation'],
-        ], $crosscheck['anomalies']);
+        ], $anomaliesForExport);
 
         $quarter = $filter->quarter ?? ($filter->month !== null ? (int) ceil($filter->month / 3) : 1);
         $pdrbHeaders = ['Kode', 'Subkategori', 'Komoditas', 'Cakupan', 'Indikator Utama', 'Nilai', 'Satuan', 'Sumber Nilai', 'Produksi (ton)', 'Harga Produsen (Rp/kg)', 'Kekuatan Bukti', 'q-to-q (%)', 'y-on-y (%)', 'Penyebab Rinci', 'Sumber Laporan', 'Narasi'];
@@ -563,10 +727,18 @@ final class PhenomenonController extends Controller
             ];
         }
 
+        $producerPrices = $this->producerPrices($reports);
+        $trendData = $this->trendMonths($filter);
+        if ($user !== null && $user->hasRole('viewer')) {
+            $trendData['months'] = $this->privacyService->applyTrendPrivacy($trendData['months']);
+        }
+
         return $this->xlsxExportService->stream([
             'metadata' => $metadata,
             'matrix_headers' => $matrixHeaders,
             'matrix_rows' => $matrixRows,
+            'matrix_raw' => $matrix,
+            'regency' => $regencyRow,
             'micro_headers' => $microHeaders,
             'micro_rows' => $microRows,
             'anomaly_headers' => $anomalyHeaders,
@@ -574,6 +746,9 @@ final class PhenomenonController extends Controller
             'pdrb_headers' => $pdrbHeaders,
             'pdrb_rows' => $pdrbRows,
             'narrative_rows' => $narrativeRows,
+            'trend_months' => $trendData['months'],
+            'harga_produsen' => $producerPrices,
+            'ksa_meta' => $ksaMeta,
         ]);
     }
 
@@ -672,6 +847,83 @@ final class PhenomenonController extends Controller
     }
 
     /**
+     * Data tren bulanan 12 bulan untuk tahun aktif dan tahun sebelumnya (UI-8).
+     *
+     * @return array{year: int, months: list<array<string, mixed>>, previous_year: list<array<string, mixed>>}
+     */
+    private function trendMonths(PhenomenonFilter $filter): array
+    {
+        $year = $filter->year;
+        $currentFilter = $filter->withPeriod($year, null, null, null);
+        $previousFilter = $filter->withPeriod($year - 1, null, null, null);
+
+        $currentMonths = $this->aggregateTrendForFilter($currentFilter, $year);
+        $previousMonths = $this->aggregateTrendForFilter($previousFilter, $year - 1);
+
+        return [
+            'year' => $year,
+            'months' => $currentMonths,
+            'previous_year' => $previousMonths,
+        ];
+    }
+
+    /**
+     * Agregasi 12 bulan dalam satu query per filter tahun (UI-8).
+     *
+     * @return list<array<string, mixed>>
+     */
+    private function aggregateTrendForFilter(PhenomenonFilter $filter, int $year): array
+    {
+        $isPgsql = DB::connection()->getDriverName() === 'pgsql';
+        $monthExpr = $isPgsql
+            ? 'EXTRACT(MONTH FROM COALESCE(reports.event_date, reports.report_date))'
+            : "CAST(strftime('%m', COALESCE(reports.event_date, reports.report_date)) AS INTEGER)";
+
+        $query = Report::query();
+        $filter->applyToReportQuery($query);
+
+        $rows = $query
+            ->leftJoin('report_pest_details', 'report_pest_details.report_id', '=', 'reports.id')
+            ->leftJoin('report_weather_details', 'report_weather_details.report_id', '=', 'reports.id')
+            ->selectRaw("{$monthExpr} as m, reports.report_type, COUNT(*) as cnt, SUM(COALESCE(report_pest_details.affected_area_ha, 0) + COALESCE(report_weather_details.impacted_area_ha, 0)) as affected_ha")
+            ->groupByRaw("{$monthExpr}, reports.report_type")
+            ->get();
+
+        $months = [];
+        for ($m = 1; $m <= 12; $m++) {
+            $months[$m] = [
+                'month' => $m,
+                'total' => 0,
+                'pest' => 0,
+                'irrigation' => 0,
+                'fertilizer' => 0,
+                'harvest' => 0,
+                'weather' => 0,
+                'equipment' => 0,
+                'affected_ha' => 0.0,
+            ];
+        }
+
+        foreach ($rows as $row) {
+            $m = (int) $row->getAttribute('m');
+            if ($m < 1 || $m > 12) {
+                continue;
+            }
+            $type = (string) $row->report_type;
+            $cnt = (int) $row->getAttribute('cnt');
+            $affected = (float) ($row->getAttribute('affected_ha') ?? 0);
+
+            $months[$m]['total'] += $cnt;
+            if (array_key_exists($type, $months[$m])) {
+                $months[$m][$type] += $cnt;
+            }
+            $months[$m]['affected_ha'] = round($months[$m]['affected_ha'] + $affected, 2);
+        }
+
+        return array_values($months);
+    }
+
+    /**
      * Data pembanding (periode sebelumnya & tahun lalu) untuk narasi komparatif (P2-2).
      *
      * @return array{previous_matrix: Collection<int|string, array<string, mixed>>, year_ago_matrix: Collection<int|string, array<string, mixed>>, previous_regency: array<string, mixed>, year_ago_regency: array<string, mixed>, previous_label: string, year_ago_label: string}
@@ -721,12 +973,20 @@ final class PhenomenonController extends Controller
             $districts
         ))->keyBy('district_id');
 
-        $regencyFromMatrix = static fn (Collection $matrix): array => [
-            'total_reports' => array_sum(array_column($matrix->all(), 'total_reports')),
-            'harvest_area_ha' => round(array_sum(array_column($matrix->all(), 'harvest_area_ha')), 2),
-            'affected_pest_ha' => round(array_sum(array_column($matrix->all(), 'affected_pest_ha')), 2),
-            'impacted_weather_ha' => round(array_sum(array_column($matrix->all(), 'impacted_weather_ha')), 2),
-        ];
+        $regencyFromMatrix = static function (Collection $matrix): array {
+            $rows = $matrix->all();
+            $reporting = count(array_filter($rows, static fn (array $r): bool => (int) ($r['total_reports'] ?? 0) > 0));
+
+            return [
+                'total_reports' => (int) array_sum(array_column($rows, 'total_reports')),
+                'verified_reports' => (int) array_sum(array_column($rows, 'verified_reports')),
+                'harvest_area_ha' => round((float) array_sum(array_column($rows, 'harvest_area_ha')), 2),
+                'affected_pest_ha' => round((float) array_sum(array_column($rows, 'affected_pest_ha')), 2),
+                'impacted_weather_ha' => round((float) array_sum(array_column($rows, 'impacted_weather_ha')), 2),
+                'dedup_ha' => round((float) array_sum(array_column($rows, 'dedup_ha')), 2),
+                'reporting_districts' => $reporting,
+            ];
+        };
 
         return [
             'previous_matrix' => $previousMatrix,

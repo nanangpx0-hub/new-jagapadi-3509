@@ -4,7 +4,15 @@ import { useNavigate } from 'react-router-dom';
 import { login as apiLogin } from '../lib/api';
 import { useAuth } from '../lib/auth';
 
-const DEMO_ACCOUNTS = [
+/**
+ * Akun demo (password seragam) HANYA untuk pengembangan. Di build produksi blok ini dibuang saat kompilasi
+ * (import.meta.env.DEV = false) sehingga email/password demo tidak ikut terkirim ke situs publik
+ * https://jagapadi.my.id. Aktifkan sengaja dengan VITE_SHOW_DEMO_LOGIN=true bila perlu demo.
+ */
+const SHOW_DEMO_LOGIN = import.meta.env.DEV || import.meta.env.VITE_SHOW_DEMO_LOGIN === 'true';
+const DEMO_PASSWORD = SHOW_DEMO_LOGIN ? 'password' : '';
+
+const DEMO_ACCOUNTS = !SHOW_DEMO_LOGIN ? [] : [
   { email: 'petugas@jagapadi.test', label: 'Petugas lapangan', hint: 'mitra statistik / PPL' },
   { email: 'operator@jagapadi.test', label: 'Operator data', hint: 'dinas kabupaten' },
   { email: 'statistisi@jagapadi.test', label: 'Statistisi', hint: 'verifikator laporan' },
@@ -16,8 +24,8 @@ const DEMO_ACCOUNTS = [
 export function LoginPage() {
   const { isAuthenticated, login } = useAuth();
   const navigate = useNavigate();
-  const [email, setEmail] = useState('petugas@jagapadi.test');
-  const [password, setPassword] = useState('password');
+  const [email, setEmail] = useState(SHOW_DEMO_LOGIN ? 'petugas@jagapadi.test' : '');
+  const [password, setPassword] = useState(DEMO_PASSWORD);
   const [showPassword, setShowPassword] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
@@ -125,7 +133,7 @@ export function LoginPage() {
                 className="w-full rounded-md border border-garis bg-panel2 px-3 py-2.5 text-sm text-tinta placeholder:text-tinta3 focus:outline-none focus:ring-2 focus:ring-cta"
                 value={email}
                 onChange={(e) => setEmail(e.target.value)}
-                placeholder="nama@jagapadi.test"
+                placeholder="nama@instansi.go.id"
               />
             </div>
             <div>
@@ -172,6 +180,7 @@ export function LoginPage() {
             </button>
           </div>
 
+          {SHOW_DEMO_LOGIN && (
           <details className="mt-5 border-t border-garis pt-4">
             <summary className="cursor-pointer text-xs font-semibold text-tinta2 hover:text-tinta">
               Gunakan akun demo <span className="font-normal text-tinta3">(password: password)</span>
@@ -183,7 +192,7 @@ export function LoginPage() {
                     type="button"
                     onClick={() => {
                       setEmail(account.email);
-                      setPassword('password');
+                      setPassword(DEMO_PASSWORD);
                       setError(null);
                     }}
                     className="flex w-full items-center justify-between gap-2 rounded-md border border-garis bg-panel2 px-3 py-2 text-left transition-colors hover:border-cta"
@@ -198,6 +207,7 @@ export function LoginPage() {
               ))}
             </ul>
           </details>
+          )}
         </form>
 
         <p className="mt-6 text-center text-[11px] text-tinta3">

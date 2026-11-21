@@ -52,6 +52,7 @@ final class PeriodController extends Controller
         $pdrbRequest = Request::create('/api/v1/phenomena/pdrb', 'GET', [
             'year' => $year,
             'quarter' => $params['quarter'] ?? 1,
+            'live' => 1,
         ]);
         $pdrbRequest->setUserResolver(static fn () => $user);
         $pdrb = $controller->pdrb($pdrbRequest)->getData(true)['data'];

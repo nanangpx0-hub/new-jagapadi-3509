@@ -5,8 +5,15 @@ declare(strict_types=1);
 namespace App\Models;
 
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Support\Carbon;
 
-/** Satu harga bahan pokok dari sumber eksternal (mis. SISKAPERBAPO). */
+/**
+ * Satu harga bahan pokok dari sumber eksternal (mis. SISKAPERBAPO).
+ *
+ * @property Carbon $date
+ * @property bool|null $is_outlier
+ * @property string|null $outlier_reason
+ */
 class ExtPriceObservation extends Model
 {
     protected $fillable = [

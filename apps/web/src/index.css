@@ -225,3 +225,37 @@ button {
   background: var(--panel);
   color: var(--tinta);
 }
+
+/* ============================================================
+   Cetak PDF Laporan Rekap Fenomena BPS (UI-8)
+   ============================================================ */
+@page {
+  size: A4 landscape;
+  margin: 12mm;
+}
+
+@media print {
+  html, body {
+    background: #ffffff !important;
+    color: #0f172a !important;
+    -webkit-print-color-adjust: exact;
+    print-color-adjust: exact;
+  }
+
+  .print-page {
+    background: #ffffff !important;
+    color: #0f172a !important;
+    font-size: 11px;
+    line-height: 1.4;
+  }
+
+  .print-avoid-break {
+    break-inside: avoid;
+    page-break-inside: avoid;
+  }
+
+  .no-print {
+    display: none !important;
+  }
+}
+

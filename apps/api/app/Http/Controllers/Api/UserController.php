@@ -8,6 +8,8 @@ use App\Http\Controllers\Controller;
 use App\Models\User;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Schema;
 use Illuminate\Validation\Rule;
 use Spatie\Permission\Models\Role;
 
@@ -82,7 +84,7 @@ final class UserController extends Controller
             'mitra_code' => $validated['mitra_code'] ?? null,
             'password' => bcrypt($validated['password']),
             'is_active' => true,
-            'must_change_password' => true,
+            'must_change_password' => false,
             'assigned_district_id' => $validated['assigned_district_id'] ?? null,
             'created_by' => $actor->id,
         ]);
@@ -178,6 +180,10 @@ final class UserController extends Controller
         $user->is_active = ! $user->is_active;
         $user->save();
 
+        if (! $user->is_active) {
+            $this->revokeSessionsAndTokens($user);
+        }
+
         activity('users')->causedBy($actor)->performedOn($user)->event('toggled_status')
             ->log("Status akun {$user->name} diubah menjadi ".($user->is_active ? 'aktif' : 'nonaktif').'.');
 
@@ -202,15 +208,17 @@ final class UserController extends Controller
 
         $user->forceFill([
             'password' => bcrypt('password'),
-            'must_change_password' => true,
+            'must_change_password' => false,
         ])->save();
+
+        $this->revokeSessionsAndTokens($user);
 
         activity('users')->causedBy($actor)->performedOn($user)->event('password_reset')
             ->log("Kata sandi {$user->name} direset oleh administrator.");
 
         return response()->json([
             'status' => 'ok',
-            'message' => 'Kata sandi direset ke "password". Pengguna wajib mengganti saat login berikutnya.',
+            'message' => 'Kata sandi direset ke "password".',
         ]);
     }
 
@@ -230,6 +238,7 @@ final class UserController extends Controller
             return response()->json(['message' => 'Anda tidak dapat menghapus akun Anda sendiri.'], 422);
         }
 
+        $this->revokeSessionsAndTokens($user);
         $user->delete();
 
         activity('users')->causedBy($actor)->performedOn($user)->event('deleted')
@@ -239,6 +248,15 @@ final class UserController extends Controller
             'status' => 'ok',
             'message' => 'Akun berhasil dihapus (soft delete).',
         ]);
+    }
+
+    private function revokeSessionsAndTokens(User $user): void
+    {
+        $user->tokens()->delete();
+        $sessionTable = (string) config('session.table', 'sessions');
+        if (Schema::hasTable($sessionTable)) {
+            DB::table($sessionTable)->where('user_id', $user->id)->delete();
+        }
     }
 
     private function guardSuperadminTarget(User $actor, User $target): ?JsonResponse
@@ -261,6 +279,7 @@ final class UserController extends Controller
             'email' => $user->email,
             'phone' => $user->phone,
             'nip' => $user->nip,
+            'mitra_code' => $user->mitra_code,
             'is_active' => (bool) $user->is_active,
             'must_change_password' => (bool) $user->must_change_password,
             'assigned_district_id' => $user->assigned_district_id,

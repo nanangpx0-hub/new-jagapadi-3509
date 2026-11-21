@@ -234,10 +234,17 @@ final class PhenomenonFilter
             $startMonth = (int) substr($this->rangeStart, 5, 2);
             $endYear = (int) substr($this->rangeEnd, 0, 4);
             $endMonth = (int) substr($this->rangeEnd, 5, 2);
-            $query->where(static function (Builder $q) use ($startYear, $startMonth, $endYear, $endMonth): void {
-                $q->where('year', $startYear)->where('month', '>=', $startMonth)
-                    ->orWhere('year', $endYear)->where('month', '<=', $endMonth);
-            });
+            if ($startYear === $endYear) {
+                $query->where('year', $startYear)->whereBetween('month', [$startMonth, $endMonth]);
+            } else {
+                $query->where(static function (Builder $q) use ($startYear, $startMonth, $endYear, $endMonth): void {
+                    $q->where(static function (Builder $q1) use ($startYear, $startMonth): void {
+                        $q1->where('year', $startYear)->where('month', '>=', $startMonth);
+                    })->orWhere(static function (Builder $q2) use ($endYear, $endMonth): void {
+                        $q2->where('year', $endYear)->where('month', '<=', $endMonth);
+                    });
+                });
+            }
         } else {
             $query->where('year', $this->year);
         }

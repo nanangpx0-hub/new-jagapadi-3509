@@ -38,7 +38,7 @@ final class AuthController extends Controller
         }
 
         /** @var User|null $user */
-        $user = User::where('email', $validated['email'])->first();
+        $user = User::where('email', strtolower($validated['email']))->first();
 
         if (! $user || ! Hash::check($validated['password'], $user->password)) {
             RateLimiter::hit($throttleKey, 60);
@@ -60,7 +60,7 @@ final class AuthController extends Controller
         //    (klien eksternal/test) berjalan murni dengan bearer token.
         if ($request->hasSession()) {
             Auth::guard('web')->attempt([
-                'email' => $validated['email'],
+                'email' => $user->email,
                 'password' => $validated['password'],
             ], true);
             $request->session()->regenerate();
@@ -177,7 +177,7 @@ final class AuthController extends Controller
     {
         $validated = $request->validate([
             'current_password' => ['required', 'string'],
-            'password' => ['required', 'string', 'min:8', 'confirmed'],
+            'password' => ['required', 'string', 'min:8', 'confirmed', 'different:current_password'],
         ]);
 
         /** @var User $user */
@@ -193,6 +193,13 @@ final class AuthController extends Controller
             'password' => Hash::make($validated['password']),
             'must_change_password' => false,
         ]);
+
+        $currentToken = $request->user()?->currentAccessToken();
+        if ($currentToken instanceof PersonalAccessToken) {
+            $user->tokens()->where('id', '!=', $currentToken->id)->delete();
+        } else {
+            $user->tokens()->delete();
+        }
 
         activity('auth')->causedBy($user)->performedOn($user)->event('change_password')
             ->log('Kata sandi pengguna diubah.');

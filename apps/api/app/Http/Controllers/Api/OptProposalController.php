@@ -20,6 +20,10 @@ final class OptProposalController extends Controller
         /** @var User $user */
         $user = $request->user();
 
+        if (! $user->can('opt-proposals.create') && ! $user->can('opt-proposals.review') && ! $user->can('opts.manage')) {
+            return response()->json(['message' => 'Anda tidak memiliki akses ke daftar usulan OPT.'], 403);
+        }
+
         $query = OptProposal::with(['user:id,name', 'reviewer:id,name'])->latest('id');
         if ($user->hasRole('petugas')) {
             $query->where('user_id', $user->id);

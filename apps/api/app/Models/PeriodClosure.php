@@ -10,6 +10,8 @@ use Illuminate\Support\Carbon;
 
 class PeriodClosure extends Model
 {
+    protected $hidden = ['snapshot_payload'];
+
     protected $fillable = [
         'year', 'period_type', 'period_value', 'closed_by', 'closed_at',
         'reopened_by', 'reopened_at', 'note', 'snapshot_payload', 'snapshot_hash',

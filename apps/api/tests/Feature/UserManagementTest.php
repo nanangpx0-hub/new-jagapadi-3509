@@ -6,6 +6,7 @@ namespace Tests\Feature;
 
 use App\Models\User;
 use Illuminate\Foundation\Testing\DatabaseTransactions;
+use Illuminate\Support\Facades\Auth;
 use Tests\TestCase;
 
 final class UserManagementTest extends TestCase
@@ -105,5 +106,37 @@ final class UserManagementTest extends TestCase
 
         $this->assertTrue($superadmin->can('system.manage'));
         $this->assertFalse($admin->can('system.manage'));
+    }
+
+    public function test_penonaktifan_akun_mencabut_token_dan_memblokir_sesi_aktif(): void
+    {
+        $admin = User::where('email', 'admin@jagapadi.test')->firstOrFail();
+        $user = User::create([
+            'name' => 'Petugas Aktif',
+            'email' => 'aktif.'.uniqid().'@jagapadi.test',
+            'password' => bcrypt('rahasia123'),
+            'is_active' => true,
+            'must_change_password' => false,
+        ]);
+        $user->assignRole('petugas');
+
+        $token = $user->createToken('uji-aktif')->plainTextToken;
+        $this->withToken($token)->getJson('/api/reports')->assertOk();
+
+        // Nonaktifkan akun -> token dicabut & akses langsung ditolak.
+        $this->actingAs($admin)->patchJson("/api/users/{$user->id}/toggle-active")->assertOk();
+
+        Auth::forgetGuards();
+        $this->withToken($token)->getJson('/api/reports')->assertUnauthorized();
+
+        $fresh = $user->fresh();
+        $this->assertNotNull($fresh);
+        $this->assertFalse($fresh->is_active);
+        $this->actingAs($fresh)->getJson('/api/auth/me')
+            ->assertForbidden()
+            ->assertJsonPath('code', 'account_deactivated');
+        $this->actingAs($fresh)->getJson('/api/reports')
+            ->assertForbidden()
+            ->assertJsonPath('code', 'account_deactivated');
     }
 }

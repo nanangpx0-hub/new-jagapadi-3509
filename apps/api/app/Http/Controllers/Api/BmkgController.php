@@ -127,7 +127,7 @@ final class BmkgController extends Controller
 
         return response()->json([
             'status' => 'ok',
-            'data' => $alerts->map(fn (BmkgAlert $a) => [
+            'data' => $alerts->map(fn (BmkgAlert $a): array => [
                 'id' => $a->id,
                 'kode' => $a->cap_code,
                 'kejadian' => $a->event,
@@ -140,7 +140,7 @@ final class BmkgController extends Controller
                 'berakhir' => $a->expires_at?->toIso8601String(),
                 'aktif' => $a->expires_at === null || $a->expires_at->isFuture(),
                 'infografis' => $a->web,
-                'kecamatan' => $a->districts->map(fn ($d) => ['id' => $d->id, 'nama' => $d->name])->values(),
+                'kecamatan' => $a->districts->map(fn (District $d): array => ['id' => $d->id, 'nama' => $d->name])->values(),
             ])->values(),
             'meta' => [
                 'sumber' => 'BMKG',

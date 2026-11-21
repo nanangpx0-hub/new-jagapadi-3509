@@ -872,6 +872,64 @@ export interface PhenomenonMatrixRow {
   narrative?: string;
 }
 
+export interface PhenomenonComparisonMetrics {
+  total_reports: number | string;
+  verified_reports: number | string;
+  affected_pest_ha: number | null;
+  impacted_weather_ha: number | null;
+  dedup_ha: number | null;
+  reporting_districts: number | string;
+  suppressed?: boolean;
+}
+
+export interface PhenomenonComparison {
+  previous_label: string;
+  year_ago_label: string;
+  previous: PhenomenonComparisonMetrics;
+  year_ago: PhenomenonComparisonMetrics;
+}
+
+export interface DistrictGeoProperties {
+  id: number;
+  code: string;
+  name: string;
+  centroid?: { latitude: number; longitude: number } | null;
+}
+
+export interface DistrictGeoFeature {
+  type: 'Feature';
+  properties: DistrictGeoProperties;
+  geometry: {
+    type: string;
+    coordinates: unknown;
+  } | null;
+}
+
+export interface DistrictGeoCollection {
+  type: 'FeatureCollection';
+  features: DistrictGeoFeature[];
+  meta?: { count: number; simplify: number };
+}
+
+export interface PhenomenonTrendMonth {
+  month: number;
+  total: number | string;
+  pest: number | string;
+  irrigation: number | string;
+  fertilizer: number | string;
+  harvest: number | string;
+  weather: number | string;
+  equipment: number | string;
+  affected_ha: number | null;
+  suppressed?: boolean;
+}
+
+export interface PhenomenonTrend {
+  year: number;
+  months: PhenomenonTrendMonth[];
+  previous_year: PhenomenonTrendMonth[];
+}
+
 export interface PhenomenonSummary {
   period_label: string;
   period_closed?: boolean;
@@ -880,6 +938,7 @@ export interface PhenomenonSummary {
   live_delta?: { total_laporan: number; luas_panen_ha: number };
   data_status: 'terverifikasi' | 'termasuk_belum_terverifikasi';
   ksa_level_note: string;
+  comparison?: PhenomenonComparison | null;
   harga_produsen: {
     hpp_gabah_gkp: number;
     hpp_gabah_gkg: number;
@@ -1150,4 +1209,17 @@ export function downloadPhenomenaCsvUrl(params: PhenomenaParams = {}): string {
 export function downloadPhenomenaXlsxUrl(params: PhenomenaParams = {}): string {
   const qs = phenomenaQuery(params).toString();
   return `/api/phenomena/export-xlsx${qs ? `?${qs}` : ''}`;
+}
+
+export async function getDistrictGeo(simplify?: number): Promise<DistrictGeoCollection> {
+  const qs = simplify !== undefined ? `?simplify=${simplify}` : '';
+  return apiFetch<DistrictGeoCollection>(`/api/v1/phenomena/district-geo${qs}`);
+}
+
+export async function getPhenomenaTrend(params: PhenomenaParams = {}): Promise<PhenomenonTrend> {
+  const qs = phenomenaQuery(params).toString();
+  const res = await apiFetch<{ status: string; data: PhenomenonTrend }>(
+    `/api/v1/phenomena/trend${qs ? `?${qs}` : ''}`,
+  );
+  return res.data;
 }

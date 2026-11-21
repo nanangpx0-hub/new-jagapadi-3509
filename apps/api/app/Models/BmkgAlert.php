@@ -7,8 +7,16 @@ namespace App\Models;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsToMany;
+use Illuminate\Support\Carbon;
 
-/** Peringatan dini cuaca BMKG (CAP nowcasting) yang mengenai kecamatan di Jember. */
+/**
+ * Peringatan dini cuaca BMKG (CAP nowcasting) yang mengenai kecamatan di Jember.
+ *
+ * @property Carbon|null $sent_at
+ * @property Carbon|null $effective_at
+ * @property Carbon|null $expires_at
+ * @property Carbon $fetched_at
+ */
 class BmkgAlert extends Model
 {
     protected $fillable = [

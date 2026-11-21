@@ -6,8 +6,15 @@ namespace App\Models;
 
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Support\Carbon;
 
-/** Slot prakiraan cuaca BMKG (3 jam) untuk satu desa. Sumber: BMKG. */
+/**
+ * Slot prakiraan cuaca BMKG (3 jam) untuk satu desa. Sumber: BMKG.
+ *
+ * @property Carbon $valid_at
+ * @property Carbon|null $analysis_at
+ * @property Carbon $fetched_at
+ */
 class BmkgForecast extends Model
 {
     protected $fillable = [

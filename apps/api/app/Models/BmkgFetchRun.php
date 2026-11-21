@@ -5,8 +5,15 @@ declare(strict_types=1);
 namespace App\Models;
 
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Support\Carbon;
 
-/** Riwayat penarikan data BMKG (untuk status & pemantauan). */
+/**
+ * Riwayat penarikan data BMKG (untuk status & pemantauan).
+ *
+ * @property Carbon $started_at
+ * @property Carbon|null $finished_at
+ * @property Carbon|null $analysis_at
+ */
 class BmkgFetchRun extends Model
 {
     protected $fillable = [

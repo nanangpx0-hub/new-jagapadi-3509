@@ -47,7 +47,7 @@ final class PestClusterController extends Controller
                     r.user_id,
                     pd.opt_id,
                     pd.affected_area_ha,
-                    ST_ClusterDBSCAN(r.geom, 0.02, 2) OVER () AS cluster_id
+                    ST_ClusterDBSCAN(r.geom, 0.02, 2) OVER (PARTITION BY pd.opt_id) AS cluster_id
                 FROM reports r
                 JOIN report_pest_details pd ON pd.report_id = r.id
                 WHERE r.report_type = 'pest'
@@ -86,11 +86,15 @@ final class PestClusterController extends Controller
             ORDER BY g.point_count DESC, g.total_affected_ha DESC
         SQL, [$days, $optId, $optId, $userId, $userId]);
 
+        $isViewer = $user->hasRole('viewer');
+        $decimals = (int) config('bps.privacy.coord_decimals', 3);
         $features = [];
         $totalPoints = 0;
         foreach ($rows as $row) {
             $buffer = json_decode((string) $row->buffer_geojson, true);
             $pointCount = (int) $row->point_count;
+            $lat = $isViewer ? round((float) $row->lat, $decimals) : (float) $row->lat;
+            $lng = $isViewer ? round((float) $row->lng, $decimals) : (float) $row->lng;
             $features[] = [
                 'type' => 'Feature',
                 'properties' => [
@@ -100,8 +104,8 @@ final class PestClusterController extends Controller
                     'point_count' => $pointCount,
                     'total_affected_ha' => round((float) $row->total_affected_ha, 2),
                     'centroid' => [
-                        'latitude' => (float) $row->lat,
-                        'longitude' => (float) $row->lng,
+                        'latitude' => $lat,
+                        'longitude' => $lng,
                     ],
                     'buffer_radius_m' => 2000,
                     'days' => $days,

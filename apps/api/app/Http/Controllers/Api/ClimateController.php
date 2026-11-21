@@ -110,7 +110,7 @@ final class ClimateController extends Controller
                 });
         }
 
-        $range = ClimateDaily::where('source', $source)->selectRaw('min(date) as dari, max(date) as sampai')->first();
+        $range = ClimateDaily::where('source', $source)->toBase()->selectRaw('min(date) as dari, max(date) as sampai')->first();
         $lastRun = ExtFetchRun::where('source', $source)->whereNotNull('finished_at')->latest('finished_at')->first();
 
         return response()->json([

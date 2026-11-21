@@ -49,7 +49,7 @@ Route::prefix('opts')->group(function () {
 });
 
 // Endpoint Terautentikasi (Sanctum)
-Route::middleware('auth:sanctum')->group(function () {
+Route::middleware(['auth:sanctum', 'password.changed'])->group(function () {
     // Audit Log Sistem (khusus pemegang permission audit.view)
     Route::middleware('permission:audit.view')->get('/audit-logs', [AuditLogController::class, 'index'])->name('audit-logs.index');
 
@@ -146,9 +146,17 @@ Route::middleware('auth:sanctum')->group(function () {
     // Template fenomena pendukung PDRB (v1) — P2-1
     Route::get('/v1/phenomena/pdrb', [PhenomenonController::class, 'pdrb'])
         ->middleware('permission:dashboard.view')->name('phenomena.pdrb');
+    Route::get('/v1/phenomena/district-geo', [PhenomenonController::class, 'districtGeo'])
+        ->middleware('permission:dashboard.view')->name('phenomena.v1.district-geo');
+    Route::get('/v1/phenomena/trend', [PhenomenonController::class, 'trend'])
+        ->middleware('permission:dashboard.view')->name('phenomena.v1.trend');
 
     // Rekapitulasi & narasi fenomena BPS (KSA / Ubinan / PDRB)
     Route::prefix('phenomena')->group(function () {
+        Route::get('/district-geo', [PhenomenonController::class, 'districtGeo'])
+            ->middleware('permission:dashboard.view')->name('phenomena.district-geo');
+        Route::get('/trend', [PhenomenonController::class, 'trend'])
+            ->middleware('permission:dashboard.view')->name('phenomena.trend');
         Route::get('/summary', [PhenomenonController::class, 'summary'])
             ->middleware('permission:dashboard.view')->name('phenomena.summary');
         Route::get('/export', [PhenomenonController::class, 'export'])

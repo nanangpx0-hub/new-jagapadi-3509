@@ -35,19 +35,22 @@ final class WeatherComparisonService
     public function compare(Report $report): array
     {
         $detail = $report->getRelationValue('weatherDetail');
-        $date = $report->event_date ?? $report->report_date;
+        $rawDate = $report->event_date ?? $report->report_date;
+        $dateString = (string) $rawDate !== ''
+            ? Carbon::parse((string) $rawDate)->toDateString()
+            : null;
         $base = [
-            'tanggal' => $date?->toDateString(),
+            'tanggal' => $dateString,
             'kondisi_laporan' => $detail instanceof ReportWeatherDetail ? $detail->weather_condition : null,
             'sumber' => [],
             'kesimpulan' => 'tidak_ada_data',
             'pesan' => 'Belum ada data cuaca eksternal untuk tanggal dan wilayah laporan ini.',
         ];
-        if (! $detail instanceof ReportWeatherDetail || $date === null || ! $report->district_id) {
+        if (! $detail instanceof ReportWeatherDetail || $dateString === null || ! $report->district_id) {
             return $base;
         }
 
-        $day = Carbon::parse($date->toDateString(), self::TZ);
+        $day = Carbon::parse($dateString, self::TZ);
         $sources = array_values(array_filter([
             $this->bmkg($report, $day),
             $this->climate((int) $report->district_id, $day, 'chirps', 'CHIRPS (satelit)'),

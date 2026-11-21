@@ -52,8 +52,9 @@ final class AreaDeduplicator
                 : ($report->village_id
                     ? 'village:'.$report->village_id
                     : 'district:'.$report->district_id);
-            $month = $report->report_date
-                ? Carbon::parse((string) $report->report_date)->format('Y-m')
+            $refDate = $report->event_date ?? $report->report_date;
+            $month = $refDate
+                ? Carbon::parse((string) $refDate)->format('Y-m')
                 : 'unknown';
             $key = $unit.'|'.$type.'|'.($report->commodity ?? '').'|'.$month;
 

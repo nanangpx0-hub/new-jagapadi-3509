@@ -78,6 +78,67 @@ final class PrivacyService
         return $result;
     }
 
+    /**
+     * Terapkan ambang agregasi minimum pada metrik komparasi (P3-2).
+     *
+     * @param  array{previous_label: string, year_ago_label: string, previous: array<string, mixed>, year_ago: array<string, mixed>}  $comparison
+     * @return array<string, mixed>
+     */
+    public function applyComparisonPrivacy(array $comparison): array
+    {
+        $minimum = (int) config('bps.privacy.min_cell_count');
+
+        foreach (['previous', 'year_ago'] as $key) {
+            $count = (int) ($comparison[$key]['total_reports'] ?? 0);
+            if ($count === 0 || $count >= $minimum) {
+                continue;
+            }
+
+            $label = '<'.$minimum;
+            $comparison[$key]['total_reports'] = $label;
+            $comparison[$key]['verified_reports'] = $label;
+            $comparison[$key]['reporting_districts'] = $label;
+            $comparison[$key]['affected_pest_ha'] = null;
+            $comparison[$key]['impacted_weather_ha'] = null;
+            $comparison[$key]['dedup_ha'] = null;
+            $comparison[$key]['suppressed'] = true;
+        }
+
+        return $comparison;
+    }
+
+    /**
+     * Terapkan ambang agregasi minimum pada tren bulanan (P3-2).
+     *
+     * @param  list<array<string, mixed>>  $months
+     * @return list<array<string, mixed>>
+     */
+    public function applyTrendPrivacy(array $months): array
+    {
+        $minimum = (int) config('bps.privacy.min_cell_count');
+        $result = [];
+
+        foreach ($months as $row) {
+            $count = (int) ($row['total'] ?? 0);
+            if ($count === 0 || $count >= $minimum) {
+                $result[] = $row;
+
+                continue;
+            }
+
+            $label = '<'.$minimum;
+            $row['total'] = $label;
+            foreach (['pest', 'irrigation', 'fertilizer', 'harvest', 'weather', 'equipment'] as $field) {
+                $row[$field] = $label;
+            }
+            $row['affected_ha'] = null;
+            $row['suppressed'] = true;
+            $result[] = $row;
+        }
+
+        return $result;
+    }
+
     /** Inventarisasi kolom data pribadi untuk dokumentasi. @return list<string> */
     public function piiColumns(): array
     {

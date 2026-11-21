@@ -299,11 +299,6 @@ function ShellInner() {
   const sidebarWidth = collapsed ? 'w-[76px]' : 'w-[264px]';
   const crumbLabels = crumbs(location.pathname);
 
-  // Pengguna yang wajib mengganti kata sandi diarahkan ke halaman Akun.
-  if (user?.must_change_password && location.pathname !== '/akun') {
-    return <Navigate to="/akun" replace />;
-  }
-
   return (
     <FieldSyncContext.Provider value={sync}>
       <div className="min-h-screen bg-latar text-tinta">

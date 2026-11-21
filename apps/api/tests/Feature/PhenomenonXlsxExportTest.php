@@ -11,6 +11,7 @@ use Illuminate\Foundation\Testing\DatabaseTransactions;
 use PhpOffice\PhpSpreadsheet\IOFactory;
 use PhpOffice\PhpSpreadsheet\Spreadsheet;
 use Tests\TestCase;
+use ZipArchive;
 
 final class PhenomenonXlsxExportTest extends TestCase
 {
@@ -38,9 +39,11 @@ final class PhenomenonXlsxExportTest extends TestCase
             'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
             (string) $response->headers->get('Content-Type')
         );
-        $spreadsheet = $this->spreadsheet($response->streamedContent());
+
+        $content = $response->streamedContent();
+        $spreadsheet = $this->spreadsheet($content);
         $this->assertSame(
-            ['Metadata', 'Matriks Kecamatan', 'Data Mikro', 'Narasi', 'Anomali KSA', 'Fenomena PDRB'],
+            ['Metadata', 'Grafik', 'Matriks Kecamatan', 'Data Mikro', 'Narasi', 'Anomali KSA', 'Fenomena PDRB'],
             $spreadsheet->getSheetNames()
         );
         $this->assertSame('Sumber', $spreadsheet->getSheetByName('Metadata')?->getCell('A1')->getValue());
@@ -48,6 +51,33 @@ final class PhenomenonXlsxExportTest extends TestCase
             'Luas Terdampak OPT (Ha)',
             $spreadsheet->getSheetByName('Matriks Kecamatan')?->getCell('E1')->getValue()
         );
+
+        // UI-8: verifikasi ZIP memuat komponen grafik OpenXML native
+        $zipPath = tempnam(sys_get_temp_dir(), 'zip-check-').'.xlsx';
+        file_put_contents($zipPath, $content);
+        $zip = new ZipArchive;
+        $this->assertTrue($zip->open($zipPath));
+        $this->assertNotFalse($zip->locateName('xl/charts/chart1.xml'));
+        $zip->close();
+        @unlink($zipPath);
+    }
+
+    public function test_ekspor_xlsx_dengan_data_kosong_tetap_sukses_dan_bergrafik(): void
+    {
+        $admin = User::where('email', 'admin@jagapadi.test')->firstOrFail();
+
+        $response = $this->actingAs($admin)
+            ->get('/api/phenomena/export-xlsx?year=2099')
+            ->assertOk();
+
+        $content = $response->streamedContent();
+        $zipPath = tempnam(sys_get_temp_dir(), 'zip-empty-').'.xlsx';
+        file_put_contents($zipPath, $content);
+        $zip = new ZipArchive;
+        $this->assertTrue($zip->open($zipPath));
+        $this->assertNotFalse($zip->locateName('xl/charts/chart1.xml'));
+        $zip->close();
+        @unlink($zipPath);
     }
 
     public function test_sheet_narasi_memuat_narasi_komparatif_dan_baris_kabupaten(): void

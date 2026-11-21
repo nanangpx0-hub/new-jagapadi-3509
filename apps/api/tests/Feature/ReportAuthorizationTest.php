@@ -112,4 +112,45 @@ final class ReportAuthorizationTest extends TestCase
 
         $this->actingAs($viewer)->getJson("/api/reports/{$reportId}")->assertStatus(200);
     }
+
+    public function test_followup_dan_opt_proposal_terjaga_otorisasinya(): void
+    {
+        $petugas = $this->user('petugas');
+        $admin = $this->user('admin');
+        $viewer = $this->user('viewer');
+
+        $otherPetugas = User::create([
+            'name' => 'Petugas Lain',
+            'email' => 'petugas.lain.'.uniqid().'@jagapadi.test',
+            'password' => bcrypt('password123'),
+            'is_active' => true,
+            'must_change_password' => false,
+        ]);
+        $otherPetugas->assignRole('petugas');
+
+        $reportId = $this->createDraft($petugas);
+        $this->uploadPhoto($petugas, $reportId)->assertStatus(201);
+        $this->actingAs($petugas)->postJson("/api/reports/{$reportId}/submit")->assertStatus(200);
+        $this->actingAs($admin)->postJson("/api/reports/{$reportId}/verify")->assertStatus(200);
+
+        $payload = [
+            'action_date' => now()->toDateString(),
+            'control_method' => 'Mekanis',
+            'outcome_status' => 'Terkendali',
+        ];
+
+        // Petugas lain tidak boleh mencatat tindak lanjut di laporan milik petugas pertama.
+        $this->actingAs($otherPetugas)
+            ->postJson("/api/reports/{$reportId}/followups", $payload)
+            ->assertStatus(403);
+
+        // Pemilik laporan boleh mencatat tindak lanjut.
+        $this->actingAs($petugas)
+            ->postJson("/api/reports/{$reportId}/followups", $payload)
+            ->assertStatus(201);
+
+        // Viewer ditolak mengakses followups dan daftar usulan OPT.
+        $this->actingAs($viewer)->getJson("/api/reports/{$reportId}/followups")->assertStatus(403);
+        $this->actingAs($viewer)->getJson('/api/opt-proposals')->assertStatus(403);
+    }
 }

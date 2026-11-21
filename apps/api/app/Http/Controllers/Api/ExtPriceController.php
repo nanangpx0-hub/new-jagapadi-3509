@@ -10,6 +10,7 @@ use App\Models\ExtPriceObservation;
 use App\Models\ExtPriceSnapshot;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
 
 /**
@@ -87,8 +88,8 @@ final class ExtPriceController extends Controller
 
         if ($interval === 'harian') {
             $rows = $query->orderBy('date')->get(['date', 'source_item_id', 'kode', 'item_name', 'unit', 'price', 'is_outlier', 'outlier_reason'])
-                ->map(fn ($r) => [
-                    'periode' => $r->date->toDateString(),
+                ->map(fn (ExtPriceObservation $r): array => [
+                    'periode' => Carbon::parse((string) $r->date)->toDateString(),
                     'item_id' => $r->source_item_id,
                     'kode' => $r->kode,
                     'nama' => $r->item_name,
@@ -99,6 +100,7 @@ final class ExtPriceController extends Controller
                 ]);
         } else {
             $rows = $query
+                ->toBase()
                 ->groupBy(DB::raw("to_char(date, 'YYYY-MM')"), 'source_item_id', 'kode', 'item_name', 'unit')
                 ->orderBy(DB::raw("to_char(date, 'YYYY-MM')"))
                 ->get([
@@ -109,7 +111,7 @@ final class ExtPriceController extends Controller
                     DB::raw('max(price) as harga_maks'),
                     DB::raw('count(*) as jumlah_hari'),
                 ])
-                ->map(fn ($r) => [
+                ->map(fn (object $r): array => [
                     'periode' => $r->periode,
                     'item_id' => (int) $r->source_item_id,
                     'kode' => $r->kode,
