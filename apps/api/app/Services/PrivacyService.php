@@ -81,7 +81,7 @@ final class PrivacyService
     /**
      * Terapkan ambang agregasi minimum pada metrik komparasi (P3-2).
      *
-     * @param  array{previous_label: string, year_ago_label: string, previous: array<string, mixed>, year_ago: array<string, mixed>}  $comparison
+     * @param  array{previous_label: string|null, year_ago_label: string, previous: array<string, mixed>|null, year_ago: array<string, mixed>}  $comparison
      * @return array<string, mixed>
      */
     public function applyComparisonPrivacy(array $comparison): array

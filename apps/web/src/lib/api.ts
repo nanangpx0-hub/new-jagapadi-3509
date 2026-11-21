@@ -899,9 +899,10 @@ export interface PhenomenonComparisonMetrics {
 }
 
 export interface PhenomenonComparison {
-  previous_label: string;
+  /** null untuk periode tahun penuh: periode sebelumnya = tahun lalu (cukup y-on-y). */
+  previous_label: string | null;
   year_ago_label: string;
-  previous: PhenomenonComparisonMetrics;
+  previous: PhenomenonComparisonMetrics | null;
   year_ago: PhenomenonComparisonMetrics;
 }
 
@@ -1227,9 +1228,14 @@ export function downloadPhenomenaXlsxUrl(params: PhenomenaParams = {}): string {
   return `/api/phenomena/export-xlsx${qs ? `?${qs}` : ''}`;
 }
 
+// Dinaikkan bila respons lama perlu diabaikan browser. Respons sebelum 2026-11-21 di-cache
+// `max-age=86400` dengan geometri kosong; kini server memakai ETag (revalidasi tiap muat).
+const DISTRICT_GEO_REV = '2';
+
 export async function getDistrictGeo(simplify?: number): Promise<DistrictGeoCollection> {
-  const qs = simplify !== undefined ? `?simplify=${simplify}` : '';
-  return apiFetch<DistrictGeoCollection>(`/api/v1/phenomena/district-geo${qs}`);
+  const query = new URLSearchParams({ rev: DISTRICT_GEO_REV });
+  if (simplify !== undefined) query.set('simplify', String(simplify));
+  return apiFetch<DistrictGeoCollection>(`/api/v1/phenomena/district-geo?${query.toString()}`);
 }
 
 export async function getPhenomenaTrend(params: PhenomenaParams = {}): Promise<PhenomenonTrend> {

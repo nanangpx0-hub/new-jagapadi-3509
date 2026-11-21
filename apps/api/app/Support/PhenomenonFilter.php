@@ -159,6 +159,48 @@ final class PhenomenonFilter
         );
     }
 
+    /** Filter yang sama untuk musim tanam lain (tahun_musim = tahun awal musim). */
+    public function withMusim(int $musim, int $tahunMusim): self
+    {
+        $range = self::musimRange($musim, $tahunMusim);
+
+        return new self(
+            year: $tahunMusim,
+            commodity: $this->commodity,
+            month: null,
+            subround: null,
+            quarter: null,
+            districtId: $this->districtId,
+            onlyVerified: $this->onlyVerified,
+            ownerId: $this->ownerId,
+            musimTanam: $musim,
+            tahunMusim: $tahunMusim,
+            rangeStart: $range[0],
+            rangeEnd: $range[1],
+        );
+    }
+
+    /**
+     * Musim tanam sebelumnya secara kronologis. Urutan dalam satu tahun_musim N:
+     * MT II (Apr–Jul N) → MT III (Agu–Sep N) → MT I (Okt N–Mar N+1) → MT II N+1.
+     *
+     * @return array{0: int, 1: int} [musim, tahun_musim]
+     */
+    public static function previousMusim(int $musim, int $tahunMusim): array
+    {
+        return match ($musim) {
+            1 => [3, $tahunMusim],
+            3 => [2, $tahunMusim],
+            default => [1, $tahunMusim - 1],
+        };
+    }
+
+    /** Periode tahun penuh (tanpa bulan/subround/triwulan/musim): tidak punya pembanding q-to-q. */
+    public function isFullYear(): bool
+    {
+        return $this->month === null && $this->subround === null && $this->quarter === null && $this->musimTanam === null;
+    }
+
     /** @return list<string> Status laporan yang diikutsertakan. */
     public function statuses(): array
     {

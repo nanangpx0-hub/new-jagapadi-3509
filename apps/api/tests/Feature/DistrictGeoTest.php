@@ -26,7 +26,10 @@ final class DistrictGeoTest extends TestCase
             ->getJson('/api/v1/phenomena/district-geo')
             ->assertOk();
 
-        $response->assertHeader('Cache-Control', 'max-age=86400, private');
+        // Revalidasi ETag, bukan max-age panjang (cegah peta kosong tersangkut di cache browser).
+        $response->assertHeader('Cache-Control', 'no-cache, private');
+        $etag = (string) $response->headers->get('ETag');
+        $this->assertNotSame('', $etag);
 
         $data = $response->json();
         $this->assertSame('FeatureCollection', $data['type']);
@@ -39,5 +42,23 @@ final class DistrictGeoTest extends TestCase
         $this->assertArrayHasKey('code', $first['properties']);
         $this->assertArrayHasKey('name', $first['properties']);
         $this->assertArrayHasKey('geometry', $first);
+
+        // Peta choropleth butuh poligon nyata untuk seluruh kecamatan.
+        foreach ($data['features'] as $feature) {
+            // Simplifikasi mengubah MultiPolygon satu-bagian menjadi Polygon; keduanya valid untuk Leaflet.
+            $this->assertContains($feature['geometry']['type'] ?? null, ['Polygon', 'MultiPolygon'], 'Geometri kosong: '.$feature['properties']['name']);
+        }
+
+        $this->actingAs($admin)
+            ->getJson('/api/v1/phenomena/district-geo', ['If-None-Match' => $etag])
+            ->assertStatus(304);
+    }
+
+    public function test_batas_desa_dan_kecamatan_dibentuk_dari_sls(): void
+    {
+        $this->artisan('wilayah:batas-dari-sls', ['--dry-run' => true])
+            ->expectsOutputToContain('Kecamatan: 31 poligon diperbarui dari 31 total')
+            ->expectsOutputToContain('Desa/kelurahan: 248 poligon diperbarui dari 248 total')
+            ->assertSuccessful();
     }
 }

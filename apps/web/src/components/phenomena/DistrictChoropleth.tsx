@@ -103,6 +103,44 @@ function MapNotifier({ onReady }: { onReady?: () => void }) {
   return null;
 }
 
+/**
+ * Sesuaikan tampilan ke batas 31 kecamatan sekali saat data batas tersedia, dan aktifkan
+ * zoom roda-mouse hanya setelah peta diklik (agar menggulir halaman tidak men-zoom peta).
+ */
+function FitToDistricts({ data, interactive }: { data: DistrictGeoCollection | undefined; interactive: boolean }) {
+  const map = useMap();
+  const fitted = useRef(false);
+
+  useEffect(() => {
+    if (!data || fitted.current) return;
+    const withGeometry = data.features.filter((f) => f.geometry);
+    if (withGeometry.length === 0) return;
+    const bounds = L.geoJSON({ type: 'FeatureCollection', features: withGeometry } as GeoJSON.FeatureCollection).getBounds();
+    if (bounds.isValid()) {
+      // Sisi kiri diberi ruang selebar kotak legenda (kiri bawah) agar kecamatan barat
+      // (Kencong, Gumukmas, Puger) tidak tertutup; mode cetak tanpa ruang tambahan.
+      map.fitBounds(bounds, interactive
+        ? { paddingTopLeft: [200, 12], paddingBottomRight: [12, 12] }
+        : { padding: [12, 12] });
+      fitted.current = true;
+    }
+  }, [data, map]);
+
+  useEffect(() => {
+    if (!interactive) return;
+    const enable = () => map.scrollWheelZoom.enable();
+    const disable = () => map.scrollWheelZoom.disable();
+    map.on('click', enable);
+    map.on('mouseout', disable);
+    return () => {
+      map.off('click', enable);
+      map.off('mouseout', disable);
+    };
+  }, [map, interactive]);
+
+  return null;
+}
+
 export function DistrictChoropleth({
   summary,
   selectedDistrictId,
@@ -319,12 +357,13 @@ export function DistrictChoropleth({
           <MapContainer
             center={JEMBER_CENTER}
             zoom={9}
-            scrollWheelZoom={!isPrint}
+            scrollWheelZoom={false}
             dragging={!isPrint}
-            className="h-full w-full"
+            className="district-choropleth h-full w-full"
             attributionControl={!isPrint}
           >
             <MapNotifier onReady={onMapReady} />
+            <FitToDistricts data={geoData} interactive={!isPrint} />
             <TileLayer
               attribution='&copy; <a href="https://www.openstreetmap.org/copyright">OSM</a>'
               url={

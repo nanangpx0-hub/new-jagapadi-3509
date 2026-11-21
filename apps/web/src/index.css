@@ -198,6 +198,13 @@ body {
   border-radius: 4px;
 }
 
+/* Poligon SVG Leaflet: outline fokus browser tergambar sebagai kotak pembatas (bounding box)
+   hitam di atas peta. Sorotan poligon sudah ditangani gaya hover/terpilih Leaflet. */
+.leaflet-container path.leaflet-interactive:focus,
+.leaflet-container path.leaflet-interactive:focus-visible {
+  outline: none;
+}
+
 button,
 a {
   touch-action: manipulation;

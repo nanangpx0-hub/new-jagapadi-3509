@@ -107,13 +107,15 @@ export function PhenomenaKpiRow({ summary }: KpiRowProps) {
   const prev = comparison?.previous;
   const yearAgo = comparison?.year_ago;
 
-  const prevTotalNum = typeof prev?.total_reports === 'number' ? prev.total_reports : 0;
-  const prevVerifiedNum = typeof prev?.verified_reports === 'number' ? prev.verified_reports : 0;
-  const prevVerifiedPct = prevTotalNum > 0 ? Math.round((prevVerifiedNum / prevTotalNum) * 1000) / 10 : 0;
-
-  const yearAgoTotalNum = typeof yearAgo?.total_reports === 'number' ? yearAgo.total_reports : 0;
-  const yearAgoVerifiedNum = typeof yearAgo?.verified_reports === 'number' ? yearAgo.verified_reports : 0;
-  const yearAgoVerifiedPct = yearAgoTotalNum > 0 ? Math.round((yearAgoVerifiedNum / yearAgoTotalNum) * 1000) / 10 : 0;
+  // % terverifikasi pembanding hanya bermakna bila periode pembanding punya laporan;
+  // null = badge disembunyikan (bukan dianggap 0% sehingga tampil "+100").
+  const pctOf = (m: typeof prev): number | null => {
+    const total = typeof m?.total_reports === 'number' ? m.total_reports : 0;
+    const verified = typeof m?.verified_reports === 'number' ? m.verified_reports : 0;
+    return total > 0 ? Math.round((verified / total) * 1000) / 10 : null;
+  };
+  const prevVerifiedPct = pctOf(prev);
+  const yearAgoVerifiedPct = pctOf(yearAgo);
 
   const anomalyCount = summary.ksa_crosscheck?.length ?? 0;
   const isAnomaly = anomalyCount > 0;

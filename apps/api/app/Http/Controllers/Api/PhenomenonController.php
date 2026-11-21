@@ -152,7 +152,7 @@ final class PhenomenonController extends Controller
     private function applyViewerPrivacyToSummary(array $data): array
     {
         if (isset($data['comparison']) && is_array($data['comparison'])) {
-            /** @var array{previous_label: string, year_ago_label: string, previous: array<string, mixed>, year_ago: array<string, mixed>} $comp */
+            /** @var array{previous_label: string|null, year_ago_label: string, previous: array<string, mixed>|null, year_ago: array<string, mixed>} $comp */
             $comp = $data['comparison'];
             $data['comparison'] = $this->privacyService->applyComparisonPrivacy($comp);
         }
@@ -270,16 +270,18 @@ final class PhenomenonController extends Controller
             ),
         ];
 
+        $previousRegency = $comparison['previous_regency'];
         $comparisonData = [
-            'previous_label' => $comparison['previous_label'],
+            // previous/previous_label null untuk periode tahun penuh (pembanding hanya y-on-y).
+            'previous_label' => $comparison['previous_label'] !== '' ? $comparison['previous_label'] : null,
             'year_ago_label' => $comparison['year_ago_label'],
-            'previous' => [
-                'total_reports' => $comparison['previous_regency']['total_reports'],
-                'verified_reports' => $comparison['previous_regency']['verified_reports'],
-                'affected_pest_ha' => $comparison['previous_regency']['affected_pest_ha'],
-                'impacted_weather_ha' => $comparison['previous_regency']['impacted_weather_ha'],
-                'dedup_ha' => $comparison['previous_regency']['dedup_ha'],
-                'reporting_districts' => $comparison['previous_regency']['reporting_districts'],
+            'previous' => $previousRegency === null ? null : [
+                'total_reports' => $previousRegency['total_reports'],
+                'verified_reports' => $previousRegency['verified_reports'],
+                'affected_pest_ha' => $previousRegency['affected_pest_ha'],
+                'impacted_weather_ha' => $previousRegency['impacted_weather_ha'],
+                'dedup_ha' => $previousRegency['dedup_ha'],
+                'reporting_districts' => $previousRegency['reporting_districts'],
             ],
             'year_ago' => [
                 'total_reports' => $comparison['year_ago_regency']['total_reports'],
@@ -357,7 +359,10 @@ final class PhenomenonController extends Controller
     {
         $simplify = (float) $request->query('simplify', 0.001);
         $simplify = max(0.0, min(0.1, $simplify));
-        $cacheKey = 'phenomena_district_geo_'.number_format($simplify, 6, '.', '');
+        // Versi cache = waktu pembaruan batas terakhir, sehingga hasil `wilayah:batas-dari-sls`
+        // langsung tampil tanpa menunggu TTL 24 jam habis.
+        $version = (string) (DB::table('districts')->max('updated_at') ?? '0');
+        $cacheKey = 'phenomena_district_geo_'.md5($version).'_'.number_format($simplify, 6, '.', '');
 
         $geo = Cache::remember($cacheKey, 86400, function () use ($simplify): array {
             $isPgsql = DB::connection()->getDriverName() === 'pgsql';
@@ -417,7 +422,13 @@ final class PhenomenonController extends Controller
             ];
         });
 
-        return response()->json($geo)->header('Cache-Control', 'private, max-age=86400');
+        // Revalidasi via ETag (bukan max-age 24 jam): browser selalu bertanya ke server dan
+        // menerima 304 tanpa isi bila batas belum berubah, sehingga pembaruan batas langsung tampil.
+        $response = response()->json($geo)->setEtag($cacheKey);
+        $response->headers->set('Cache-Control', 'private, no-cache');
+        $response->isNotModified($request);
+
+        return $response;
     }
 
     /**
@@ -926,12 +937,22 @@ final class PhenomenonController extends Controller
     /**
      * Data pembanding (periode sebelumnya & tahun lalu) untuk narasi komparatif (P2-2).
      *
-     * @return array{previous_matrix: Collection<int|string, array<string, mixed>>, year_ago_matrix: Collection<int|string, array<string, mixed>>, previous_regency: array<string, mixed>, year_ago_regency: array<string, mixed>, previous_label: string, year_ago_label: string}
+     * @return array{previous_matrix: Collection<int|string, array<string, mixed>>, year_ago_matrix: Collection<int|string, array<string, mixed>>, previous_regency: array<string, mixed>|null, year_ago_regency: array<string, mixed>, previous_label: string, year_ago_label: string}
      */
     private function comparisonMatrices(PhenomenonFilter $filter, ?Collection $districts = null): array
     {
         $year = $filter->year;
-        if ($filter->subround !== null && $filter->subround >= 1 && $filter->subround <= 3) {
+        $yearAgoFilter = $filter->withPeriod($year - 1, $filter->month, $filter->subround, $filter->quarter);
+        if ($filter->musimTanam !== null && $filter->tahunMusim !== null) {
+            // Musim tanam: q-to-q = musim sebelumnya, y-on-y = musim yang sama tahun lalu
+            // (sebelumnya withPeriod membuang musim sehingga dibandingkan dengan tahun penuh).
+            [$prevMusim, $prevTahun] = PhenomenonFilter::previousMusim($filter->musimTanam, $filter->tahunMusim);
+            $previousFilter = $filter->withMusim($prevMusim, $prevTahun);
+            $yearAgoFilter = $filter->withMusim($filter->musimTanam, $filter->tahunMusim - 1);
+        } elseif ($filter->isFullYear()) {
+            // Tahun penuh: "periode sebelumnya" = tahun lalu = y-on-y. Tidak ada q-to-q terpisah.
+            $previousFilter = null;
+        } elseif ($filter->subround !== null && $filter->subround >= 1 && $filter->subround <= 3) {
             $previousFilter = $filter->withPeriod(
                 $filter->subround > 1 ? $year : $year - 1,
                 null,
@@ -945,20 +966,18 @@ final class PhenomenonController extends Controller
                 null,
                 $filter->quarter > 1 ? $filter->quarter - 1 : 4
             );
-        } elseif ($filter->month !== null && $filter->month >= 1 && $filter->month <= 12) {
+        } else {
+            // Bulan (satu-satunya sisa setelah isFullYear()): bulan sebelumnya.
             $previousFilter = $filter->withPeriod(
                 $filter->month > 1 ? $year : $year - 1,
                 $filter->month > 1 ? $filter->month - 1 : 12,
                 null,
                 null
             );
-        } else {
-            $previousFilter = $filter->withPeriod($year - 1, null, null, null);
         }
-        $yearAgoFilter = $filter->withPeriod($year - 1, $filter->month, $filter->subround, $filter->quarter);
 
         // withComparison:false — hindari rekursi tak hingga saat membangun matriks pembanding.
-        $previousMatrix = collect($this->buildMatrix(
+        $previousMatrix = $previousFilter === null ? collect() : collect($this->buildMatrix(
             $previousFilter,
             $this->periodReports($previousFilter),
             $previousFilter->periodLabel(),
@@ -991,9 +1010,10 @@ final class PhenomenonController extends Controller
         return [
             'previous_matrix' => $previousMatrix,
             'year_ago_matrix' => $yearAgoMatrix,
-            'previous_regency' => $regencyFromMatrix($previousMatrix),
+            'previous_regency' => $previousFilter === null ? null : $regencyFromMatrix($previousMatrix),
             'year_ago_regency' => $regencyFromMatrix($yearAgoMatrix),
-            'previous_label' => $previousFilter->periodLabel(),
+            // '' = tidak ada pembanding q-to-q (periode tahun penuh); narasi melewati kalimat q-to-q.
+            'previous_label' => $previousFilter?->periodLabel() ?? '',
             'year_ago_label' => $yearAgoFilter->periodLabel(),
         ];
     }
