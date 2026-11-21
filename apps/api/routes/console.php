@@ -67,3 +67,11 @@ Schedule::command('queue:work --stop-when-empty --max-time=50 --tries=3 --backof
     ->everyMinute()
     ->withoutOverlapping(10)
     ->name('queue-worker');
+
+// Pekerja antrean asisten AI (antrean `ai`, terpisah agar inferensi LLM yang lambat tidak
+// menahan job lain). Hanya aktif bila AI_ENABLED=true. tries=1: pertanyaan tidak diulang otomatis.
+Schedule::command('queue:work --queue='.config('ai.queue').' --stop-when-empty --max-time=50 --tries=1 --timeout='.((int) config('ai.timeout') + 30))
+    ->everyMinute()
+    ->withoutOverlapping(10)
+    ->when(fn (): bool => (bool) config('ai.enabled'))
+    ->name('queue-worker-ai');

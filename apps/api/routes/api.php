@@ -2,6 +2,7 @@
 
 declare(strict_types=1);
 
+use App\Http\Controllers\Api\AiAssistantController;
 use App\Http\Controllers\Api\AnalyticsController;
 use App\Http\Controllers\Api\AuditLogController;
 use App\Http\Controllers\Api\AuthController;
@@ -49,7 +50,15 @@ Route::prefix('opts')->group(function () {
 });
 
 // Endpoint Terautentikasi (Sanctum)
-Route::middleware(['auth:sanctum', 'password.changed'])->group(function () {
+Route::middleware(['auth:sanctum', 'password.changed', 'ai.readonly'])->group(function () {
+    // Asisten data AI (read-only, asinkron) — sidecar Agent Squad di apps/ai.
+    Route::middleware('permission:dashboard.view')->prefix('v1/ai')->group(function () {
+        Route::get('/status', [AiAssistantController::class, 'status'])->name('ai.status');
+        Route::get('/queries', [AiAssistantController::class, 'index'])->name('ai.queries.index');
+        Route::post('/queries', [AiAssistantController::class, 'ask'])->name('ai.queries.store');
+        Route::get('/queries/{aiQuery}', [AiAssistantController::class, 'show'])->name('ai.queries.show');
+    });
+
     // Audit Log Sistem (khusus pemegang permission audit.view)
     Route::middleware('permission:audit.view')->get('/audit-logs', [AuditLogController::class, 'index'])->name('audit-logs.index');
 

@@ -4,6 +4,58 @@
  */
 
 export interface paths {
+    "/v1/ai/status": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Status fitur & kesiapan sidecar/LLM */
+        get: operations["ai.status"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/ai/queries": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Riwayat pertanyaan milik sendiri (terbaru dulu) */
+        get: operations["ai.queries.index"];
+        put?: never;
+        /** Ajukan pertanyaan (diproses di queue) */
+        post: operations["ai.queries.store"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/ai/queries/{aiQuery}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Ambil hasil pertanyaan milik sendiri */
+        get: operations["ai.queries.show"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/v1/analytics/accuracy": {
         parameters: {
             query?: never;
@@ -159,6 +211,74 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/v1/reference/bmkg/forecast": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["reference.bmkg.forecast"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/reference/bmkg/alerts": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Peringatan dini cuaca BMKG yang mengenai kecamatan di Jember.
+         *     Default hanya yang masih berlaku; `riwayat=1` untuk 30 hari terakhir
+         */
+        get: operations["reference.bmkg.alerts"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/reference/inflation/series": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["reference.inflation.series"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/reference/climate/series": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["reference.climate.series"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/districts": {
         parameters: {
             query?: never;
@@ -205,6 +325,43 @@ export interface paths {
          *     Publik/referensi form — tidak memerlukan autentikasi
          */
         get: operations["regions.locate"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/reference/prices/items": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Daftar item yang tersedia beserta rentang tanggal */
+        get: operations["reference.prices.items"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/reference/prices/series": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Deret harga per hari atau rata-rata bulanan untuk satu/lebih item.
+         *     `kode` (mis. beras_medium) atau `item_id` (ID SISKAPERBAPO), dipisah koma
+         */
+        get: operations["reference.prices.series"];
         put?: never;
         post?: never;
         delete?: never;
@@ -467,6 +624,74 @@ export interface paths {
         };
         /** Template fenomena pendukung PDRB Lapangan Usaha A (P2-1) */
         get: operations["phenomena.pdrb"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/phenomena/district-geo": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** FeatureCollection GeoJSON batas 31 kecamatan di Kabupaten Jember (UI-8) */
+        get: operations["phenomena.v1.district-geo"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/phenomena/trend": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Tren bulanan laporan per domain (Jan–Des) dan pembanding tahun lalu (UI-8) */
+        get: operations["phenomena.v1.trend"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/phenomena/district-geo": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** FeatureCollection GeoJSON batas 31 kecamatan di Kabupaten Jember (UI-8) */
+        get: operations["phenomena.district-geo"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/phenomena/trend": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Tren bulanan laporan per domain (Jan–Des) dan pembanding tahun lalu (UI-8) */
+        get: operations["phenomena.trend"];
         put?: never;
         post?: never;
         delete?: never;
@@ -809,6 +1034,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/reports/{report}/weather-comparison": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Pembanding laporan cuaca dengan data cuaca eksternal (prakiraan BMKG, estimasi
+         *     CHIRPS & ERA5) pada wilayah dan tanggal kejadian. Akses sama dengan detail laporan
+         */
+        get: operations["reports.weather-comparison"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/reports/{report}/verify": {
         parameters: {
             query?: never;
@@ -1090,6 +1335,29 @@ export interface components {
             lbs_year: number | null;
             kemendagri_code: string | null;
         };
+        /** ExtPriceObservation */
+        ExtPriceObservation: {
+            id: number;
+            source: string;
+            level: string;
+            /** Format: date-time */
+            date: string;
+            kabkota: string;
+            market: string;
+            source_item_id: number;
+            item_name: string;
+            item_group: string | null;
+            unit: string | null;
+            kode: string | null;
+            commodity: string | null;
+            price: number;
+            /** Format: date-time */
+            created_at: string | null;
+            /** Format: date-time */
+            updated_at: string | null;
+            is_outlier: boolean | null;
+            outlier_reason: string | null;
+        };
         /** KsaPhase */
         KsaPhase: {
             id: number;
@@ -1169,7 +1437,6 @@ export interface components {
             /** Format: date-time */
             reopened_at: string | null;
             note: string | null;
-            snapshot_payload: unknown[];
             snapshot_hash: string;
             /** Format: date-time */
             created_at: string | null;
@@ -1359,6 +1626,222 @@ export interface components {
 }
 export type $defs = Record<string, never>;
 export interface operations {
+    "ai.status": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @constant */
+                        status: "ok";
+                        data: {
+                            enabled: boolean;
+                            sidecar: {
+                                [key: string]: unknown;
+                            } | null;
+                            disclaimer: string;
+                        };
+                    };
+                };
+            };
+            401: components["responses"]["AuthenticationException"];
+        };
+    };
+    "ai.queries.index": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @constant */
+                        status: "ok";
+                        data: {
+                            id: string;
+                            question: string;
+                            status: string;
+                            answer: string | null;
+                            agent: {
+                                id: string | null;
+                                name: string | null;
+                            } | null;
+                            confidence: number | null;
+                            classifier: string | null;
+                            sources: unknown[];
+                            tool_calls: {
+                                name: string;
+                                status: string;
+                                duration_ms: string;
+                            }[];
+                            /** @description Angka yang tidak terverifikasi terhadap data sumber; klien wajib menampilkan peringatan. */
+                            unverified_numbers: unknown[];
+                            model: string | null;
+                            duration_ms: number | null;
+                            /** @enum {string|null} */
+                            error: "Asisten AI gagal memproses pertanyaan." | null;
+                            disclaimer: string;
+                            created_at: string | null;
+                            finished_at: string | null;
+                        }[];
+                    };
+                };
+            };
+            401: components["responses"]["AuthenticationException"];
+        };
+    };
+    "ai.queries.store": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    question: string;
+                };
+            };
+        };
+        responses: {
+            202: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @constant */
+                        status: "ok";
+                        data: {
+                            id: string;
+                            question: string;
+                            status: string;
+                            answer: string | null;
+                            agent: {
+                                id: string | null;
+                                name: string | null;
+                            } | null;
+                            confidence: number | null;
+                            classifier: string | null;
+                            sources: unknown[];
+                            tool_calls: {
+                                name: string;
+                                status: string;
+                                duration_ms: string;
+                            }[];
+                            /** @description Angka yang tidak terverifikasi terhadap data sumber; klien wajib menampilkan peringatan. */
+                            unverified_numbers: unknown[];
+                            model: string | null;
+                            duration_ms: number | null;
+                            /** @enum {string|null} */
+                            error: "Asisten AI gagal memproses pertanyaan." | null;
+                            disclaimer: string;
+                            created_at: string | null;
+                            finished_at: string | null;
+                        };
+                    };
+                };
+            };
+            401: components["responses"]["AuthenticationException"];
+            422: components["responses"]["ValidationException"];
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        message: string;
+                        /** @constant */
+                        code: "ai_rate_limited";
+                    };
+                };
+            };
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @constant */
+                        message: "Asisten AI belum diaktifkan di server ini.";
+                        /** @constant */
+                        code: "ai_disabled";
+                    };
+                };
+            };
+        };
+    };
+    "ai.queries.show": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description The ai query UUID */
+                aiQuery: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @constant */
+                        status: "ok";
+                        data: {
+                            id: string;
+                            question: string;
+                            status: string;
+                            answer: string;
+                            agent: {
+                                id: string;
+                                name: string;
+                            } | null;
+                            confidence: string;
+                            classifier: string;
+                            sources: unknown[];
+                            tool_calls: {
+                                name: string;
+                                status: string;
+                                duration_ms: string;
+                            }[];
+                            /** @description Angka yang tidak terverifikasi terhadap data sumber; klien wajib menampilkan peringatan. */
+                            unverified_numbers: string;
+                            model: string;
+                            duration_ms: string;
+                            /** @enum {string|null} */
+                            error: "Asisten AI gagal memproses pertanyaan." | null;
+                            disclaimer: string;
+                            created_at: string | null;
+                            finished_at: string | null;
+                        };
+                    };
+                };
+            };
+            401: components["responses"]["AuthenticationException"];
+            404: components["responses"]["ModelNotFoundException"];
+        };
+    };
     "analytics.accuracy": {
         parameters: {
             query?: {
@@ -1733,6 +2216,212 @@ export interface operations {
             422: components["responses"]["ValidationException"];
         };
     };
+    "reference.bmkg.forecast": {
+        parameters: {
+            query?: {
+                district_id?: number | null;
+                days?: number | null;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @constant */
+                        status: "ok";
+                        data: {
+                            district_id: string;
+                            kode: string;
+                            nama: string;
+                            hari: unknown[][];
+                        }[];
+                        kabupaten: unknown[][];
+                        meta: {
+                            /** @constant */
+                            sumber: "BMKG";
+                            atribusi: string;
+                            /** @constant */
+                            catatan: "Prakiraan cuaca BMKG, bukan hasil pengamatan lapangan.";
+                            /** @constant */
+                            zona_waktu: "Asia/Jakarta";
+                            hari: number;
+                            ditarik_pada: string | null;
+                            analisis_bmkg: string | null;
+                            status_penarikan: string | null;
+                            kedaluwarsa: boolean;
+                        };
+                    };
+                };
+            };
+            401: components["responses"]["AuthenticationException"];
+            422: components["responses"]["ValidationException"];
+        };
+    };
+    "reference.bmkg.alerts": {
+        parameters: {
+            query?: {
+                riwayat?: boolean | null;
+                district_id?: number | null;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @constant */
+                        status: "ok";
+                        data: {
+                            id: number;
+                            kode: string;
+                            kejadian: string;
+                            judul: string | null;
+                            deskripsi: string | null;
+                            tingkat: string | null;
+                            urgensi: string | null;
+                            kepastian: string | null;
+                            mulai: string | null;
+                            berakhir: string | null;
+                            aktif: boolean;
+                            infografis: string | null;
+                            kecamatan: {
+                                id: number;
+                                nama: string;
+                            }[];
+                        }[];
+                        meta: {
+                            /** @constant */
+                            sumber: "BMKG";
+                            atribusi: string;
+                            /** @constant */
+                            catatan: "Peringatan dini cuaca (nowcasting) BMKG; kecamatan terdampak ditentukan dari irisan poligon peringatan dengan wilayah Jember.";
+                        };
+                    };
+                };
+            };
+            401: components["responses"]["AuthenticationException"];
+            422: components["responses"]["ValidationException"];
+        };
+    };
+    "reference.inflation.series": {
+        parameters: {
+            query?: {
+                var_id?: number | null;
+                from?: number | null;
+                to?: number | null;
+                tahunan?: boolean | null;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @constant */
+                        status: "ok";
+                        data: {
+                            var_id: string;
+                            judul: string;
+                            satuan: string;
+                            baris: string;
+                            turunan: string;
+                            titik: {
+                                periode: string;
+                                nilai: string;
+                                tahun_dasar: string;
+                            }[];
+                        }[];
+                        meta: {
+                            /** @constant */
+                            sumber: "BPS";
+                            atribusi: string;
+                            /** @constant */
+                            catatan: "Tahun dasar IHK berganti (2012=100 s.d. 2019, 2018=100 2020–2023, 2022=100 sejak 2024); angka IHK tidak boleh disambung antartahun dasar — gunakan laju inflasi.";
+                            terkonfigurasi: boolean;
+                            penarikan_terakhir: string | null;
+                        };
+                    };
+                };
+            };
+            401: components["responses"]["AuthenticationException"];
+            422: components["responses"]["ValidationException"];
+        };
+    };
+    "reference.climate.series": {
+        parameters: {
+            query?: {
+                district_id?: number | null;
+                from?: string | null;
+                to?: string | null;
+                interval?: "harian" | "bulanan" | null;
+                source?: "era5" | "chirps" | null;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @constant */
+                        status: "ok";
+                        data: {
+                            periode: string;
+                            hujan_mm: number | null;
+                            hujan_normal_mm: number | null;
+                            anomali_hujan_pct: number | null;
+                            hari_hujan: number;
+                            hujan_harian_maks_mm: number | null;
+                            suhu_maks_c: number | null;
+                            suhu_min_c: number | null;
+                            kelembapan_pct: number | null;
+                            et0_mm: number | null;
+                            jumlah_hari: number;
+                        }[];
+                        meta: {
+                            sumber: string;
+                            atribusi: string;
+                            /** @enum {string} */
+                            catatan: "Estimasi curah hujan satelit+pos hujan, rata-rata poligon kecamatan; rata-rata kabupaten = rata-rata kecamatan. Bukan pengamatan stasiun BMKG. Hanya curah hujan." | "Estimasi reanalisis pada titik pusat kecamatan; rata-rata kabupaten = rata-rata kecamatan. Bukan pengamatan stasiun BMKG.";
+                            /** @enum {string} */
+                            cakupan: "kabupaten" | "kecamatan";
+                            district_id: number | null;
+                            interval: string;
+                            tanggal_awal: string | null;
+                            tanggal_akhir: string | null;
+                            penarikan_terakhir: string | null;
+                        };
+                    };
+                };
+            };
+            401: components["responses"]["AuthenticationException"];
+            422: components["responses"]["ValidationException"];
+        };
+    };
     "districts.index": {
         parameters: {
             query?: never;
@@ -1826,6 +2515,88 @@ export interface operations {
                     };
                 };
             };
+            422: components["responses"]["ValidationException"];
+        };
+    };
+    "reference.prices.items": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @constant */
+                        status: "ok";
+                        data: components["schemas"]["ExtPriceObservation"][];
+                        meta: {
+                            /** @constant */
+                            sumber: "SISKAPERBAPO";
+                            atribusi: string;
+                            /** @constant */
+                            tingkat: "konsumen";
+                            kabkota: string;
+                            /** @constant */
+                            catatan: "Rata-rata harga konsumen dari pasar yang dipantau; susunan pasar dapat berubah antartahun.";
+                            tanggal_awal: unknown;
+                            tanggal_akhir: unknown;
+                            jumlah_tanggal: number;
+                            penarikan_terakhir: string | null;
+                        };
+                    };
+                };
+            };
+            401: components["responses"]["AuthenticationException"];
+        };
+    };
+    "reference.prices.series": {
+        parameters: {
+            query?: {
+                kode?: string | null;
+                item_id?: string | null;
+                from?: string | null;
+                to?: string | null;
+                interval?: "harian" | "bulanan" | null;
+                kabkota?: string | null;
+                termasuk_pencilan?: boolean | null;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @constant */
+                        status: "ok";
+                        data: {
+                            periode: string;
+                            item_id: number;
+                            kode: string;
+                            nama: string;
+                            satuan: string;
+                            harga: number;
+                            harga_min: number;
+                            harga_maks: number;
+                            jumlah_hari: number;
+                        }[];
+                        meta: unknown[];
+                    };
+                };
+            };
+            401: components["responses"]["AuthenticationException"];
             422: components["responses"]["ValidationException"];
         };
     };
@@ -2227,6 +2998,17 @@ export interface operations {
                 };
             };
             401: components["responses"]["AuthenticationException"];
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @constant */
+                        message: "Anda tidak memiliki akses ke daftar usulan OPT.";
+                    };
+                };
+            };
         };
     };
     "opt-proposals.store": {
@@ -2544,6 +3326,170 @@ export interface operations {
             };
             401: components["responses"]["AuthenticationException"];
             422: components["responses"]["ValidationException"];
+        };
+    };
+    "phenomena.v1.district-geo": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @constant */
+                        type: "FeatureCollection";
+                        features: ({
+                            /** @constant */
+                            type: "Feature";
+                            properties: {
+                                id: number;
+                                code: string;
+                                name: string;
+                                centroid: {
+                                    latitude: number;
+                                    longitude: number;
+                                } | null;
+                            };
+                            geometry: unknown;
+                        } | {
+                            /** @constant */
+                            type: "Feature";
+                            properties: {
+                                id: number;
+                                code: string;
+                                name: string;
+                                centroid: {
+                                    latitude: number;
+                                    longitude: number;
+                                } | null;
+                            };
+                            geometry: null;
+                        })[];
+                        meta: {
+                            count: number;
+                            simplify: unknown;
+                        };
+                    };
+                };
+            };
+            401: components["responses"]["AuthenticationException"];
+        };
+    };
+    "phenomena.v1.trend": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @constant */
+                        status: "ok";
+                        data: {
+                            year: number;
+                            months: string[];
+                            previous_year: string[];
+                        };
+                    };
+                };
+            };
+            401: components["responses"]["AuthenticationException"];
+        };
+    };
+    "phenomena.district-geo": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @constant */
+                        type: "FeatureCollection";
+                        features: ({
+                            /** @constant */
+                            type: "Feature";
+                            properties: {
+                                id: number;
+                                code: string;
+                                name: string;
+                                centroid: {
+                                    latitude: number;
+                                    longitude: number;
+                                } | null;
+                            };
+                            geometry: unknown;
+                        } | {
+                            /** @constant */
+                            type: "Feature";
+                            properties: {
+                                id: number;
+                                code: string;
+                                name: string;
+                                centroid: {
+                                    latitude: number;
+                                    longitude: number;
+                                } | null;
+                            };
+                            geometry: null;
+                        })[];
+                        meta: {
+                            count: number;
+                            simplify: unknown;
+                        };
+                    };
+                };
+            };
+            401: components["responses"]["AuthenticationException"];
+        };
+    };
+    "phenomena.trend": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @constant */
+                        status: "ok";
+                        data: {
+                            year: number;
+                            months: string[];
+                            previous_year: string[];
+                        };
+                    };
+                };
+            };
+            401: components["responses"]["AuthenticationException"];
         };
     };
     "phenomena.summary": {
@@ -3141,6 +4087,17 @@ export interface operations {
                 };
             };
             401: components["responses"]["AuthenticationException"];
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @constant */
+                        message: "UUID klien sudah digunakan oleh laporan pengguna lain.";
+                    };
+                };
+            };
             422: components["responses"]["ValidationException"];
         };
     };
@@ -3275,13 +4232,15 @@ export interface operations {
                         action_taken?: string | null;
                     };
                     fertilizer_detail?: {
-                        fertilizer_type?: string | null;
+                        /** @enum {string|null} */
+                        fertilizer_type?: "Urea" | "NPK Phonska" | "ZA" | "SP-36" | "Organik" | "Lainnya" | null;
                         dosage_amount?: number | null;
                         /** @enum {string|null} */
                         dosage_unit?: "kg/ha" | "liter/ha" | "kuintal/ha" | "kg" | null;
                         /** @enum {string|null} */
                         application_method?: "Tebar" | "Kocor" | "Semprot" | "Benam" | null;
-                        availability_status?: string | null;
+                        /** @enum {string|null} */
+                        availability_status?: "Tersedia" | "Langka" | "Terlambat" | "Harga Tinggi" | null;
                         related_opt_id?: number | null;
                     };
                     harvest_detail?: {
@@ -3289,7 +4248,8 @@ export interface operations {
                         variety?: string | null;
                         harvest_area_ha?: number | null;
                         harvest_volume?: number | null;
-                        volume_unit?: string | null;
+                        /** @enum {string|null} */
+                        volume_unit?: "ton" | "kuintal" | "kg" | null;
                         farmer_price_per_kg?: number | null;
                         /** @enum {string|null} */
                         yield_type?: "GKP" | "GKG" | "pipilan_kering" | "tongkol_basah" | "segar" | "lainnya" | null;
@@ -3303,7 +4263,8 @@ export interface operations {
                         plot_size_m2?: number | null;
                     };
                     weather_detail?: {
-                        weather_condition?: string | null;
+                        /** @enum {string|null} */
+                        weather_condition?: "Cerah" | "Berawan" | "Hujan Ringan" | "Hujan Lebat" | "Angin Kencang" | "Banjir" | "Kekeringan" | null;
                         temperature_c?: number | null;
                         humidity_pct?: number | null;
                         rainfall_mm?: number | null;
@@ -3312,10 +4273,12 @@ export interface operations {
                         impacted_area_ha?: number | null;
                     };
                     equipment_detail?: {
-                        equipment_category?: string | null;
+                        /** @enum {string|null} */
+                        equipment_category?: "Traktor Roda 2" | "Traktor Roda 4" | "Pompa Air" | "Combine Harvester" | "Transplanter" | "Sprayer" | "Lainnya" | null;
                         equipment_name?: string | null;
                         unit_count?: number | null;
-                        condition_status?: string | null;
+                        /** @enum {string|null} */
+                        condition_status?: "Baik" | "Rusak Ringan" | "Rusak Berat" | "Hilang/Tidak Aktif" | null;
                         ownership_group?: string | null;
                     };
                 };
@@ -3508,6 +4471,9 @@ export interface operations {
                     "application/json": {
                         /** @constant */
                         message: "Anda tidak memiliki akses ke laporan ini.";
+                    } | {
+                        /** @constant */
+                        message: "Anda tidak memiliki akses ke tindak lanjut laporan ini.";
                     };
                 };
             };
@@ -3568,6 +4534,83 @@ export interface operations {
             };
             404: components["responses"]["ModelNotFoundException"];
             422: components["responses"]["ValidationException"];
+        };
+    };
+    "reports.weather-comparison": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description The report ID */
+                report: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @constant */
+                        status: "ok";
+                        data: {
+                            tanggal: string | null;
+                            kondisi_laporan: string | null;
+                            sumber: unknown[];
+                            /** @enum {string} */
+                            kesimpulan: "sesuai" | "berbeda";
+                            pesan: string | "Tidak ada pertentangan jelas antara laporan dan data cuaca eksternal.";
+                        } | {
+                            tanggal: string | null;
+                            kondisi_laporan: string | null;
+                            sumber: unknown[];
+                            /** @constant */
+                            kesimpulan: "tidak_ada_data";
+                            /** @constant */
+                            pesan: "Belum ada data cuaca eksternal untuk tanggal dan wilayah laporan ini.";
+                        } | {
+                            tanggal: string | null;
+                            kondisi_laporan: string | null;
+                            sumber: string[];
+                            /** @constant */
+                            kesimpulan: "tidak_ada_data";
+                            /** @constant */
+                            pesan: "Belum ada data cuaca eksternal untuk tanggal dan wilayah laporan ini.";
+                        };
+                        meta: {
+                            /** @constant */
+                            catatan: "Data eksternal adalah prakiraan/estimasi tingkat desa atau kecamatan, bukan pengamatan di lokasi laporan. Hanya sebagai bahan verifikasi.";
+                        };
+                    };
+                };
+            };
+            401: components["responses"]["AuthenticationException"];
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @constant */
+                        message: "Anda tidak memiliki akses ke laporan ini.";
+                    };
+                };
+            };
+            404: components["responses"]["ModelNotFoundException"];
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @constant */
+                        message: "Pembanding cuaca hanya untuk laporan cuaca.";
+                    };
+                };
+            };
         };
     };
     "reports.verify": {
@@ -3929,6 +4972,7 @@ export interface operations {
                             email: string;
                             phone: string | null;
                             nip: string | null;
+                            mitra_code: string | null;
                             is_active: boolean;
                             must_change_password: boolean;
                             assigned_district_id: number | null;
@@ -3988,6 +5032,7 @@ export interface operations {
                             email: string;
                             phone: string | null;
                             nip: string | null;
+                            mitra_code: string | null;
                             is_active: boolean;
                             must_change_password: boolean;
                             assigned_district_id: number | null;

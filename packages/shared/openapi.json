@@ -10,6 +10,654 @@
         }
     ],
     "paths": {
+        "/v1/ai/status": {
+            "get": {
+                "operationId": "ai.status",
+                "summary": "Status fitur & kesiapan sidecar/LLM",
+                "tags": [
+                    "AiAssistant"
+                ],
+                "responses": {
+                    "200": {
+                        "description": "",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "status": {
+                                            "type": "string",
+                                            "const": "ok"
+                                        },
+                                        "data": {
+                                            "type": "object",
+                                            "properties": {
+                                                "enabled": {
+                                                    "type": "boolean"
+                                                },
+                                                "sidecar": {
+                                                    "type": [
+                                                        "object",
+                                                        "null"
+                                                    ],
+                                                    "additionalProperties": {}
+                                                },
+                                                "disclaimer": {
+                                                    "type": "string"
+                                                }
+                                            },
+                                            "required": [
+                                                "enabled",
+                                                "sidecar",
+                                                "disclaimer"
+                                            ]
+                                        }
+                                    },
+                                    "required": [
+                                        "status",
+                                        "data"
+                                    ]
+                                }
+                            }
+                        }
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/AuthenticationException"
+                    }
+                }
+            }
+        },
+        "/v1/ai/queries": {
+            "get": {
+                "operationId": "ai.queries.index",
+                "summary": "Riwayat pertanyaan milik sendiri (terbaru dulu)",
+                "tags": [
+                    "AiAssistant"
+                ],
+                "responses": {
+                    "200": {
+                        "description": "",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "status": {
+                                            "type": "string",
+                                            "const": "ok"
+                                        },
+                                        "data": {
+                                            "type": "array",
+                                            "items": {
+                                                "type": "object",
+                                                "properties": {
+                                                    "id": {
+                                                        "type": "string"
+                                                    },
+                                                    "question": {
+                                                        "type": "string"
+                                                    },
+                                                    "status": {
+                                                        "type": "string"
+                                                    },
+                                                    "answer": {
+                                                        "type": [
+                                                            "string",
+                                                            "null"
+                                                        ]
+                                                    },
+                                                    "agent": {
+                                                        "type": [
+                                                            "object",
+                                                            "null"
+                                                        ],
+                                                        "properties": {
+                                                            "id": {
+                                                                "type": [
+                                                                    "string",
+                                                                    "null"
+                                                                ]
+                                                            },
+                                                            "name": {
+                                                                "type": [
+                                                                    "string",
+                                                                    "null"
+                                                                ]
+                                                            }
+                                                        },
+                                                        "required": [
+                                                            "id",
+                                                            "name"
+                                                        ]
+                                                    },
+                                                    "confidence": {
+                                                        "type": [
+                                                            "number",
+                                                            "null"
+                                                        ]
+                                                    },
+                                                    "classifier": {
+                                                        "type": [
+                                                            "string",
+                                                            "null"
+                                                        ]
+                                                    },
+                                                    "sources": {
+                                                        "type": "array",
+                                                        "items": {}
+                                                    },
+                                                    "tool_calls": {
+                                                        "type": "array",
+                                                        "items": {
+                                                            "type": "object",
+                                                            "properties": {
+                                                                "name": {
+                                                                    "type": "string"
+                                                                },
+                                                                "status": {
+                                                                    "type": "string"
+                                                                },
+                                                                "duration_ms": {
+                                                                    "type": "string"
+                                                                }
+                                                            },
+                                                            "required": [
+                                                                "name",
+                                                                "status",
+                                                                "duration_ms"
+                                                            ]
+                                                        }
+                                                    },
+                                                    "unverified_numbers": {
+                                                        "type": "array",
+                                                        "description": "Angka yang tidak terverifikasi terhadap data sumber; klien wajib menampilkan peringatan.",
+                                                        "items": {}
+                                                    },
+                                                    "model": {
+                                                        "type": [
+                                                            "string",
+                                                            "null"
+                                                        ]
+                                                    },
+                                                    "duration_ms": {
+                                                        "type": [
+                                                            "integer",
+                                                            "null"
+                                                        ]
+                                                    },
+                                                    "error": {
+                                                        "type": [
+                                                            "string",
+                                                            "null"
+                                                        ],
+                                                        "enum": [
+                                                            "Asisten AI gagal memproses pertanyaan.",
+                                                            null
+                                                        ]
+                                                    },
+                                                    "disclaimer": {
+                                                        "type": "string"
+                                                    },
+                                                    "created_at": {
+                                                        "type": [
+                                                            "string",
+                                                            "null"
+                                                        ]
+                                                    },
+                                                    "finished_at": {
+                                                        "type": [
+                                                            "string",
+                                                            "null"
+                                                        ]
+                                                    }
+                                                },
+                                                "required": [
+                                                    "id",
+                                                    "question",
+                                                    "status",
+                                                    "answer",
+                                                    "agent",
+                                                    "confidence",
+                                                    "classifier",
+                                                    "sources",
+                                                    "tool_calls",
+                                                    "unverified_numbers",
+                                                    "model",
+                                                    "duration_ms",
+                                                    "error",
+                                                    "disclaimer",
+                                                    "created_at",
+                                                    "finished_at"
+                                                ]
+                                            }
+                                        }
+                                    },
+                                    "required": [
+                                        "status",
+                                        "data"
+                                    ]
+                                }
+                            }
+                        }
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/AuthenticationException"
+                    }
+                }
+            },
+            "post": {
+                "operationId": "ai.queries.store",
+                "summary": "Ajukan pertanyaan (diproses di queue)",
+                "tags": [
+                    "AiAssistant"
+                ],
+                "requestBody": {
+                    "required": true,
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "type": "object",
+                                "properties": {
+                                    "question": {
+                                        "type": "string",
+                                        "minLength": 3,
+                                        "maxLength": 1000
+                                    }
+                                },
+                                "required": [
+                                    "question"
+                                ]
+                            }
+                        }
+                    }
+                },
+                "responses": {
+                    "202": {
+                        "description": "",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "status": {
+                                            "type": "string",
+                                            "const": "ok"
+                                        },
+                                        "data": {
+                                            "type": "object",
+                                            "properties": {
+                                                "id": {
+                                                    "type": "string"
+                                                },
+                                                "question": {
+                                                    "type": "string"
+                                                },
+                                                "status": {
+                                                    "type": "string"
+                                                },
+                                                "answer": {
+                                                    "type": [
+                                                        "string",
+                                                        "null"
+                                                    ]
+                                                },
+                                                "agent": {
+                                                    "type": [
+                                                        "object",
+                                                        "null"
+                                                    ],
+                                                    "properties": {
+                                                        "id": {
+                                                            "type": [
+                                                                "string",
+                                                                "null"
+                                                            ]
+                                                        },
+                                                        "name": {
+                                                            "type": [
+                                                                "string",
+                                                                "null"
+                                                            ]
+                                                        }
+                                                    },
+                                                    "required": [
+                                                        "id",
+                                                        "name"
+                                                    ]
+                                                },
+                                                "confidence": {
+                                                    "type": [
+                                                        "number",
+                                                        "null"
+                                                    ]
+                                                },
+                                                "classifier": {
+                                                    "type": [
+                                                        "string",
+                                                        "null"
+                                                    ]
+                                                },
+                                                "sources": {
+                                                    "type": "array",
+                                                    "items": {}
+                                                },
+                                                "tool_calls": {
+                                                    "type": "array",
+                                                    "items": {
+                                                        "type": "object",
+                                                        "properties": {
+                                                            "name": {
+                                                                "type": "string"
+                                                            },
+                                                            "status": {
+                                                                "type": "string"
+                                                            },
+                                                            "duration_ms": {
+                                                                "type": "string"
+                                                            }
+                                                        },
+                                                        "required": [
+                                                            "name",
+                                                            "status",
+                                                            "duration_ms"
+                                                        ]
+                                                    }
+                                                },
+                                                "unverified_numbers": {
+                                                    "type": "array",
+                                                    "description": "Angka yang tidak terverifikasi terhadap data sumber; klien wajib menampilkan peringatan.",
+                                                    "items": {}
+                                                },
+                                                "model": {
+                                                    "type": [
+                                                        "string",
+                                                        "null"
+                                                    ]
+                                                },
+                                                "duration_ms": {
+                                                    "type": [
+                                                        "integer",
+                                                        "null"
+                                                    ]
+                                                },
+                                                "error": {
+                                                    "type": [
+                                                        "string",
+                                                        "null"
+                                                    ],
+                                                    "enum": [
+                                                        "Asisten AI gagal memproses pertanyaan.",
+                                                        null
+                                                    ]
+                                                },
+                                                "disclaimer": {
+                                                    "type": "string"
+                                                },
+                                                "created_at": {
+                                                    "type": [
+                                                        "string",
+                                                        "null"
+                                                    ]
+                                                },
+                                                "finished_at": {
+                                                    "type": [
+                                                        "string",
+                                                        "null"
+                                                    ]
+                                                }
+                                            },
+                                            "required": [
+                                                "id",
+                                                "question",
+                                                "status",
+                                                "answer",
+                                                "agent",
+                                                "confidence",
+                                                "classifier",
+                                                "sources",
+                                                "tool_calls",
+                                                "unverified_numbers",
+                                                "model",
+                                                "duration_ms",
+                                                "error",
+                                                "disclaimer",
+                                                "created_at",
+                                                "finished_at"
+                                            ]
+                                        }
+                                    },
+                                    "required": [
+                                        "status",
+                                        "data"
+                                    ]
+                                }
+                            }
+                        }
+                    },
+                    "429": {
+                        "description": "",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "message": {
+                                            "type": "string"
+                                        },
+                                        "code": {
+                                            "type": "string",
+                                            "const": "ai_rate_limited"
+                                        }
+                                    },
+                                    "required": [
+                                        "message",
+                                        "code"
+                                    ]
+                                }
+                            }
+                        }
+                    },
+                    "503": {
+                        "description": "",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "message": {
+                                            "type": "string",
+                                            "const": "Asisten AI belum diaktifkan di server ini."
+                                        },
+                                        "code": {
+                                            "type": "string",
+                                            "const": "ai_disabled"
+                                        }
+                                    },
+                                    "required": [
+                                        "message",
+                                        "code"
+                                    ]
+                                }
+                            }
+                        }
+                    },
+                    "422": {
+                        "$ref": "#/components/responses/ValidationException"
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/AuthenticationException"
+                    }
+                }
+            }
+        },
+        "/v1/ai/queries/{aiQuery}": {
+            "get": {
+                "operationId": "ai.queries.show",
+                "summary": "Ambil hasil pertanyaan milik sendiri",
+                "tags": [
+                    "AiAssistant"
+                ],
+                "parameters": [
+                    {
+                        "name": "aiQuery",
+                        "in": "path",
+                        "required": true,
+                        "description": "The ai query UUID",
+                        "schema": {
+                            "type": "string"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "status": {
+                                            "type": "string",
+                                            "const": "ok"
+                                        },
+                                        "data": {
+                                            "type": "object",
+                                            "properties": {
+                                                "id": {
+                                                    "type": "string"
+                                                },
+                                                "question": {
+                                                    "type": "string"
+                                                },
+                                                "status": {
+                                                    "type": "string"
+                                                },
+                                                "answer": {
+                                                    "type": "string"
+                                                },
+                                                "agent": {
+                                                    "type": [
+                                                        "object",
+                                                        "null"
+                                                    ],
+                                                    "properties": {
+                                                        "id": {
+                                                            "type": "string"
+                                                        },
+                                                        "name": {
+                                                            "type": "string"
+                                                        }
+                                                    },
+                                                    "required": [
+                                                        "id",
+                                                        "name"
+                                                    ]
+                                                },
+                                                "confidence": {
+                                                    "type": "string"
+                                                },
+                                                "classifier": {
+                                                    "type": "string"
+                                                },
+                                                "sources": {
+                                                    "type": "array",
+                                                    "items": {}
+                                                },
+                                                "tool_calls": {
+                                                    "type": "array",
+                                                    "items": {
+                                                        "type": "object",
+                                                        "properties": {
+                                                            "name": {
+                                                                "type": "string"
+                                                            },
+                                                            "status": {
+                                                                "type": "string"
+                                                            },
+                                                            "duration_ms": {
+                                                                "type": "string"
+                                                            }
+                                                        },
+                                                        "required": [
+                                                            "name",
+                                                            "status",
+                                                            "duration_ms"
+                                                        ]
+                                                    }
+                                                },
+                                                "unverified_numbers": {
+                                                    "type": "string",
+                                                    "description": "Angka yang tidak terverifikasi terhadap data sumber; klien wajib menampilkan peringatan."
+                                                },
+                                                "model": {
+                                                    "type": "string"
+                                                },
+                                                "duration_ms": {
+                                                    "type": "string"
+                                                },
+                                                "error": {
+                                                    "type": [
+                                                        "string",
+                                                        "null"
+                                                    ],
+                                                    "enum": [
+                                                        "Asisten AI gagal memproses pertanyaan.",
+                                                        null
+                                                    ]
+                                                },
+                                                "disclaimer": {
+                                                    "type": "string"
+                                                },
+                                                "created_at": {
+                                                    "type": [
+                                                        "string",
+                                                        "null"
+                                                    ]
+                                                },
+                                                "finished_at": {
+                                                    "type": [
+                                                        "string",
+                                                        "null"
+                                                    ]
+                                                }
+                                            },
+                                            "required": [
+                                                "id",
+                                                "question",
+                                                "status",
+                                                "answer",
+                                                "agent",
+                                                "confidence",
+                                                "classifier",
+                                                "sources",
+                                                "tool_calls",
+                                                "unverified_numbers",
+                                                "model",
+                                                "duration_ms",
+                                                "error",
+                                                "disclaimer",
+                                                "created_at",
+                                                "finished_at"
+                                            ]
+                                        }
+                                    },
+                                    "required": [
+                                        "status",
+                                        "data"
+                                    ]
+                                }
+                            }
+                        }
+                    },
+                    "404": {
+                        "$ref": "#/components/responses/ModelNotFoundException"
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/AuthenticationException"
+                    }
+                }
+            }
+        },
         "/v1/analytics/accuracy": {
             "get": {
                 "operationId": "analytics.accuracy",
@@ -982,6 +1630,752 @@
                 }
             }
         },
+        "/v1/reference/bmkg/forecast": {
+            "get": {
+                "operationId": "reference.bmkg.forecast",
+                "tags": [
+                    "Bmkg"
+                ],
+                "parameters": [
+                    {
+                        "name": "district_id",
+                        "in": "query",
+                        "schema": {
+                            "type": [
+                                "integer",
+                                "null"
+                            ]
+                        }
+                    },
+                    {
+                        "name": "days",
+                        "in": "query",
+                        "schema": {
+                            "type": [
+                                "integer",
+                                "null"
+                            ],
+                            "minimum": 1,
+                            "maximum": 3
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "status": {
+                                            "type": "string",
+                                            "const": "ok"
+                                        },
+                                        "data": {
+                                            "type": "array",
+                                            "items": {
+                                                "type": "object",
+                                                "properties": {
+                                                    "district_id": {
+                                                        "type": "string"
+                                                    },
+                                                    "kode": {
+                                                        "type": "string"
+                                                    },
+                                                    "nama": {
+                                                        "type": "string"
+                                                    },
+                                                    "hari": {
+                                                        "type": "array",
+                                                        "items": {
+                                                            "type": "array",
+                                                            "items": {}
+                                                        }
+                                                    }
+                                                },
+                                                "required": [
+                                                    "district_id",
+                                                    "kode",
+                                                    "nama",
+                                                    "hari"
+                                                ]
+                                            }
+                                        },
+                                        "kabupaten": {
+                                            "type": "array",
+                                            "items": {
+                                                "type": "array",
+                                                "items": {}
+                                            }
+                                        },
+                                        "meta": {
+                                            "type": "object",
+                                            "properties": {
+                                                "sumber": {
+                                                    "type": "string",
+                                                    "const": "BMKG"
+                                                },
+                                                "atribusi": {
+                                                    "type": "string"
+                                                },
+                                                "catatan": {
+                                                    "type": "string",
+                                                    "const": "Prakiraan cuaca BMKG, bukan hasil pengamatan lapangan."
+                                                },
+                                                "zona_waktu": {
+                                                    "type": "string",
+                                                    "const": "Asia/Jakarta"
+                                                },
+                                                "hari": {
+                                                    "type": "integer"
+                                                },
+                                                "ditarik_pada": {
+                                                    "type": [
+                                                        "string",
+                                                        "null"
+                                                    ]
+                                                },
+                                                "analisis_bmkg": {
+                                                    "type": [
+                                                        "string",
+                                                        "null"
+                                                    ]
+                                                },
+                                                "status_penarikan": {
+                                                    "type": [
+                                                        "string",
+                                                        "null"
+                                                    ]
+                                                },
+                                                "kedaluwarsa": {
+                                                    "type": "boolean"
+                                                }
+                                            },
+                                            "required": [
+                                                "sumber",
+                                                "atribusi",
+                                                "catatan",
+                                                "zona_waktu",
+                                                "hari",
+                                                "ditarik_pada",
+                                                "analisis_bmkg",
+                                                "status_penarikan",
+                                                "kedaluwarsa"
+                                            ]
+                                        }
+                                    },
+                                    "required": [
+                                        "status",
+                                        "data",
+                                        "kabupaten",
+                                        "meta"
+                                    ]
+                                }
+                            }
+                        }
+                    },
+                    "422": {
+                        "$ref": "#/components/responses/ValidationException"
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/AuthenticationException"
+                    }
+                }
+            }
+        },
+        "/v1/reference/bmkg/alerts": {
+            "get": {
+                "operationId": "reference.bmkg.alerts",
+                "summary": "Peringatan dini cuaca BMKG yang mengenai kecamatan di Jember.\nDefault hanya yang masih berlaku; `riwayat=1` untuk 30 hari terakhir",
+                "tags": [
+                    "Bmkg"
+                ],
+                "parameters": [
+                    {
+                        "name": "riwayat",
+                        "in": "query",
+                        "schema": {
+                            "type": [
+                                "boolean",
+                                "null"
+                            ]
+                        }
+                    },
+                    {
+                        "name": "district_id",
+                        "in": "query",
+                        "schema": {
+                            "type": [
+                                "integer",
+                                "null"
+                            ]
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "status": {
+                                            "type": "string",
+                                            "const": "ok"
+                                        },
+                                        "data": {
+                                            "type": "array",
+                                            "items": {
+                                                "type": "object",
+                                                "properties": {
+                                                    "id": {
+                                                        "type": "integer"
+                                                    },
+                                                    "kode": {
+                                                        "type": "string"
+                                                    },
+                                                    "kejadian": {
+                                                        "type": "string"
+                                                    },
+                                                    "judul": {
+                                                        "type": [
+                                                            "string",
+                                                            "null"
+                                                        ]
+                                                    },
+                                                    "deskripsi": {
+                                                        "type": [
+                                                            "string",
+                                                            "null"
+                                                        ]
+                                                    },
+                                                    "tingkat": {
+                                                        "type": [
+                                                            "string",
+                                                            "null"
+                                                        ]
+                                                    },
+                                                    "urgensi": {
+                                                        "type": [
+                                                            "string",
+                                                            "null"
+                                                        ]
+                                                    },
+                                                    "kepastian": {
+                                                        "type": [
+                                                            "string",
+                                                            "null"
+                                                        ]
+                                                    },
+                                                    "mulai": {
+                                                        "type": [
+                                                            "string",
+                                                            "null"
+                                                        ]
+                                                    },
+                                                    "berakhir": {
+                                                        "type": [
+                                                            "string",
+                                                            "null"
+                                                        ]
+                                                    },
+                                                    "aktif": {
+                                                        "type": "boolean"
+                                                    },
+                                                    "infografis": {
+                                                        "type": [
+                                                            "string",
+                                                            "null"
+                                                        ]
+                                                    },
+                                                    "kecamatan": {
+                                                        "type": "array",
+                                                        "items": {
+                                                            "type": "object",
+                                                            "properties": {
+                                                                "id": {
+                                                                    "type": "integer"
+                                                                },
+                                                                "nama": {
+                                                                    "type": "string"
+                                                                }
+                                                            },
+                                                            "required": [
+                                                                "id",
+                                                                "nama"
+                                                            ]
+                                                        }
+                                                    }
+                                                },
+                                                "required": [
+                                                    "id",
+                                                    "kode",
+                                                    "kejadian",
+                                                    "judul",
+                                                    "deskripsi",
+                                                    "tingkat",
+                                                    "urgensi",
+                                                    "kepastian",
+                                                    "mulai",
+                                                    "berakhir",
+                                                    "aktif",
+                                                    "infografis",
+                                                    "kecamatan"
+                                                ]
+                                            }
+                                        },
+                                        "meta": {
+                                            "type": "object",
+                                            "properties": {
+                                                "sumber": {
+                                                    "type": "string",
+                                                    "const": "BMKG"
+                                                },
+                                                "atribusi": {
+                                                    "type": "string"
+                                                },
+                                                "catatan": {
+                                                    "type": "string",
+                                                    "const": "Peringatan dini cuaca (nowcasting) BMKG; kecamatan terdampak ditentukan dari irisan poligon peringatan dengan wilayah Jember."
+                                                }
+                                            },
+                                            "required": [
+                                                "sumber",
+                                                "atribusi",
+                                                "catatan"
+                                            ]
+                                        }
+                                    },
+                                    "required": [
+                                        "status",
+                                        "data",
+                                        "meta"
+                                    ]
+                                }
+                            }
+                        }
+                    },
+                    "422": {
+                        "$ref": "#/components/responses/ValidationException"
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/AuthenticationException"
+                    }
+                }
+            }
+        },
+        "/v1/reference/inflation/series": {
+            "get": {
+                "operationId": "reference.inflation.series",
+                "tags": [
+                    "BpsIndicator"
+                ],
+                "parameters": [
+                    {
+                        "name": "var_id",
+                        "in": "query",
+                        "schema": {
+                            "type": [
+                                "integer",
+                                "null"
+                            ]
+                        }
+                    },
+                    {
+                        "name": "from",
+                        "in": "query",
+                        "schema": {
+                            "type": [
+                                "integer",
+                                "null"
+                            ],
+                            "minimum": 2000,
+                            "maximum": 2100
+                        }
+                    },
+                    {
+                        "name": "to",
+                        "in": "query",
+                        "schema": {
+                            "type": [
+                                "integer",
+                                "null"
+                            ],
+                            "minimum": 2000,
+                            "maximum": 2100
+                        }
+                    },
+                    {
+                        "name": "tahunan",
+                        "in": "query",
+                        "schema": {
+                            "type": [
+                                "boolean",
+                                "null"
+                            ]
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "status": {
+                                            "type": "string",
+                                            "const": "ok"
+                                        },
+                                        "data": {
+                                            "type": "array",
+                                            "items": {
+                                                "type": "object",
+                                                "properties": {
+                                                    "var_id": {
+                                                        "type": "string"
+                                                    },
+                                                    "judul": {
+                                                        "type": "string"
+                                                    },
+                                                    "satuan": {
+                                                        "type": "string"
+                                                    },
+                                                    "baris": {
+                                                        "type": "string"
+                                                    },
+                                                    "turunan": {
+                                                        "type": "string"
+                                                    },
+                                                    "titik": {
+                                                        "type": "array",
+                                                        "items": {
+                                                            "type": "object",
+                                                            "properties": {
+                                                                "periode": {
+                                                                    "type": "string"
+                                                                },
+                                                                "nilai": {
+                                                                    "type": "string"
+                                                                },
+                                                                "tahun_dasar": {
+                                                                    "type": "string"
+                                                                }
+                                                            },
+                                                            "required": [
+                                                                "periode",
+                                                                "nilai",
+                                                                "tahun_dasar"
+                                                            ]
+                                                        }
+                                                    }
+                                                },
+                                                "required": [
+                                                    "var_id",
+                                                    "judul",
+                                                    "satuan",
+                                                    "baris",
+                                                    "turunan",
+                                                    "titik"
+                                                ]
+                                            }
+                                        },
+                                        "meta": {
+                                            "type": "object",
+                                            "properties": {
+                                                "sumber": {
+                                                    "type": "string",
+                                                    "const": "BPS"
+                                                },
+                                                "atribusi": {
+                                                    "type": "string"
+                                                },
+                                                "catatan": {
+                                                    "type": "string",
+                                                    "const": "Tahun dasar IHK berganti (2012=100 s.d. 2019, 2018=100 2020\u20132023, 2022=100 sejak 2024); angka IHK tidak boleh disambung antartahun dasar \u2014 gunakan laju inflasi."
+                                                },
+                                                "terkonfigurasi": {
+                                                    "type": "boolean"
+                                                },
+                                                "penarikan_terakhir": {
+                                                    "type": [
+                                                        "string",
+                                                        "null"
+                                                    ]
+                                                }
+                                            },
+                                            "required": [
+                                                "sumber",
+                                                "atribusi",
+                                                "catatan",
+                                                "terkonfigurasi",
+                                                "penarikan_terakhir"
+                                            ]
+                                        }
+                                    },
+                                    "required": [
+                                        "status",
+                                        "data",
+                                        "meta"
+                                    ]
+                                }
+                            }
+                        }
+                    },
+                    "422": {
+                        "$ref": "#/components/responses/ValidationException"
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/AuthenticationException"
+                    }
+                }
+            }
+        },
+        "/v1/reference/climate/series": {
+            "get": {
+                "operationId": "reference.climate.series",
+                "tags": [
+                    "Climate"
+                ],
+                "parameters": [
+                    {
+                        "name": "district_id",
+                        "in": "query",
+                        "schema": {
+                            "type": [
+                                "integer",
+                                "null"
+                            ]
+                        }
+                    },
+                    {
+                        "name": "from",
+                        "in": "query",
+                        "schema": {
+                            "type": [
+                                "string",
+                                "null"
+                            ],
+                            "format": "date-time"
+                        }
+                    },
+                    {
+                        "name": "to",
+                        "in": "query",
+                        "schema": {
+                            "type": [
+                                "string",
+                                "null"
+                            ],
+                            "format": "date-time"
+                        }
+                    },
+                    {
+                        "name": "interval",
+                        "in": "query",
+                        "schema": {
+                            "type": [
+                                "string",
+                                "null"
+                            ],
+                            "enum": [
+                                "harian",
+                                "bulanan",
+                                null
+                            ]
+                        }
+                    },
+                    {
+                        "name": "source",
+                        "in": "query",
+                        "schema": {
+                            "type": [
+                                "string",
+                                "null"
+                            ],
+                            "enum": [
+                                "era5",
+                                "chirps",
+                                null
+                            ]
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "status": {
+                                            "type": "string",
+                                            "const": "ok"
+                                        },
+                                        "data": {
+                                            "type": "array",
+                                            "items": {
+                                                "type": "object",
+                                                "properties": {
+                                                    "periode": {
+                                                        "type": "string"
+                                                    },
+                                                    "hujan_mm": {
+                                                        "type": [
+                                                            "number",
+                                                            "null"
+                                                        ]
+                                                    },
+                                                    "hujan_normal_mm": {
+                                                        "type": [
+                                                            "number",
+                                                            "null"
+                                                        ]
+                                                    },
+                                                    "anomali_hujan_pct": {
+                                                        "type": [
+                                                            "number",
+                                                            "null"
+                                                        ]
+                                                    },
+                                                    "hari_hujan": {
+                                                        "type": "integer"
+                                                    },
+                                                    "hujan_harian_maks_mm": {
+                                                        "type": [
+                                                            "number",
+                                                            "null"
+                                                        ]
+                                                    },
+                                                    "suhu_maks_c": {
+                                                        "type": [
+                                                            "number",
+                                                            "null"
+                                                        ]
+                                                    },
+                                                    "suhu_min_c": {
+                                                        "type": [
+                                                            "number",
+                                                            "null"
+                                                        ]
+                                                    },
+                                                    "kelembapan_pct": {
+                                                        "type": [
+                                                            "number",
+                                                            "null"
+                                                        ]
+                                                    },
+                                                    "et0_mm": {
+                                                        "type": [
+                                                            "number",
+                                                            "null"
+                                                        ]
+                                                    },
+                                                    "jumlah_hari": {
+                                                        "type": "integer"
+                                                    }
+                                                },
+                                                "required": [
+                                                    "periode",
+                                                    "hujan_mm",
+                                                    "hujan_normal_mm",
+                                                    "anomali_hujan_pct",
+                                                    "hari_hujan",
+                                                    "hujan_harian_maks_mm",
+                                                    "suhu_maks_c",
+                                                    "suhu_min_c",
+                                                    "kelembapan_pct",
+                                                    "et0_mm",
+                                                    "jumlah_hari"
+                                                ]
+                                            }
+                                        },
+                                        "meta": {
+                                            "type": "object",
+                                            "properties": {
+                                                "sumber": {
+                                                    "type": "string"
+                                                },
+                                                "atribusi": {
+                                                    "type": "string"
+                                                },
+                                                "catatan": {
+                                                    "type": "string",
+                                                    "enum": [
+                                                        "Estimasi curah hujan satelit+pos hujan, rata-rata poligon kecamatan; rata-rata kabupaten = rata-rata kecamatan. Bukan pengamatan stasiun BMKG. Hanya curah hujan.",
+                                                        "Estimasi reanalisis pada titik pusat kecamatan; rata-rata kabupaten = rata-rata kecamatan. Bukan pengamatan stasiun BMKG."
+                                                    ]
+                                                },
+                                                "cakupan": {
+                                                    "type": "string",
+                                                    "enum": [
+                                                        "kabupaten",
+                                                        "kecamatan"
+                                                    ]
+                                                },
+                                                "district_id": {
+                                                    "type": [
+                                                        "integer",
+                                                        "null"
+                                                    ]
+                                                },
+                                                "interval": {
+                                                    "type": "string"
+                                                },
+                                                "tanggal_awal": {
+                                                    "type": [
+                                                        "string",
+                                                        "null"
+                                                    ]
+                                                },
+                                                "tanggal_akhir": {
+                                                    "type": [
+                                                        "string",
+                                                        "null"
+                                                    ]
+                                                },
+                                                "penarikan_terakhir": {
+                                                    "type": [
+                                                        "string",
+                                                        "null"
+                                                    ]
+                                                }
+                                            },
+                                            "required": [
+                                                "sumber",
+                                                "atribusi",
+                                                "catatan",
+                                                "cakupan",
+                                                "district_id",
+                                                "interval",
+                                                "tanggal_awal",
+                                                "tanggal_akhir",
+                                                "penarikan_terakhir"
+                                            ]
+                                        }
+                                    },
+                                    "required": [
+                                        "status",
+                                        "data",
+                                        "meta"
+                                    ]
+                                }
+                            }
+                        }
+                    },
+                    "422": {
+                        "$ref": "#/components/responses/ValidationException"
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/AuthenticationException"
+                    }
+                }
+            }
+        },
         "/districts": {
             "get": {
                 "operationId": "districts.index",
@@ -1212,6 +2606,262 @@
                     },
                     "422": {
                         "$ref": "#/components/responses/ValidationException"
+                    }
+                }
+            }
+        },
+        "/v1/reference/prices/items": {
+            "get": {
+                "operationId": "reference.prices.items",
+                "summary": "Daftar item yang tersedia beserta rentang tanggal",
+                "tags": [
+                    "ExtPrice"
+                ],
+                "responses": {
+                    "200": {
+                        "description": "",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "status": {
+                                            "type": "string",
+                                            "const": "ok"
+                                        },
+                                        "data": {
+                                            "type": "array",
+                                            "items": {
+                                                "$ref": "#/components/schemas/ExtPriceObservation"
+                                            }
+                                        },
+                                        "meta": {
+                                            "type": "object",
+                                            "properties": {
+                                                "sumber": {
+                                                    "type": "string",
+                                                    "const": "SISKAPERBAPO"
+                                                },
+                                                "atribusi": {
+                                                    "type": "string"
+                                                },
+                                                "tingkat": {
+                                                    "type": "string",
+                                                    "const": "konsumen"
+                                                },
+                                                "kabkota": {
+                                                    "type": "string"
+                                                },
+                                                "catatan": {
+                                                    "type": "string",
+                                                    "const": "Rata-rata harga konsumen dari pasar yang dipantau; susunan pasar dapat berubah antartahun."
+                                                },
+                                                "tanggal_awal": {},
+                                                "tanggal_akhir": {},
+                                                "jumlah_tanggal": {
+                                                    "type": "integer"
+                                                },
+                                                "penarikan_terakhir": {
+                                                    "type": [
+                                                        "string",
+                                                        "null"
+                                                    ]
+                                                }
+                                            },
+                                            "required": [
+                                                "sumber",
+                                                "atribusi",
+                                                "tingkat",
+                                                "kabkota",
+                                                "catatan",
+                                                "tanggal_awal",
+                                                "tanggal_akhir",
+                                                "jumlah_tanggal",
+                                                "penarikan_terakhir"
+                                            ]
+                                        }
+                                    },
+                                    "required": [
+                                        "status",
+                                        "data",
+                                        "meta"
+                                    ]
+                                }
+                            }
+                        }
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/AuthenticationException"
+                    }
+                }
+            }
+        },
+        "/v1/reference/prices/series": {
+            "get": {
+                "operationId": "reference.prices.series",
+                "summary": "Deret harga per hari atau rata-rata bulanan untuk satu/lebih item.\n`kode` (mis. beras_medium) atau `item_id` (ID SISKAPERBAPO), dipisah koma",
+                "tags": [
+                    "ExtPrice"
+                ],
+                "parameters": [
+                    {
+                        "name": "kode",
+                        "in": "query",
+                        "schema": {
+                            "type": [
+                                "string",
+                                "null"
+                            ],
+                            "maxLength": 500
+                        }
+                    },
+                    {
+                        "name": "item_id",
+                        "in": "query",
+                        "schema": {
+                            "type": [
+                                "string",
+                                "null"
+                            ],
+                            "maxLength": 200
+                        }
+                    },
+                    {
+                        "name": "from",
+                        "in": "query",
+                        "schema": {
+                            "type": [
+                                "string",
+                                "null"
+                            ],
+                            "format": "date-time"
+                        }
+                    },
+                    {
+                        "name": "to",
+                        "in": "query",
+                        "schema": {
+                            "type": [
+                                "string",
+                                "null"
+                            ],
+                            "format": "date-time"
+                        }
+                    },
+                    {
+                        "name": "interval",
+                        "in": "query",
+                        "schema": {
+                            "type": [
+                                "string",
+                                "null"
+                            ],
+                            "enum": [
+                                "harian",
+                                "bulanan",
+                                null
+                            ]
+                        }
+                    },
+                    {
+                        "name": "kabkota",
+                        "in": "query",
+                        "schema": {
+                            "type": [
+                                "string",
+                                "null"
+                            ],
+                            "maxLength": 40
+                        }
+                    },
+                    {
+                        "name": "termasuk_pencilan",
+                        "in": "query",
+                        "schema": {
+                            "type": [
+                                "boolean",
+                                "null"
+                            ]
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "status": {
+                                            "type": "string",
+                                            "const": "ok"
+                                        },
+                                        "data": {
+                                            "type": "array",
+                                            "items": {
+                                                "type": "object",
+                                                "properties": {
+                                                    "periode": {
+                                                        "type": "string"
+                                                    },
+                                                    "item_id": {
+                                                        "type": "integer"
+                                                    },
+                                                    "kode": {
+                                                        "type": "string"
+                                                    },
+                                                    "nama": {
+                                                        "type": "string"
+                                                    },
+                                                    "satuan": {
+                                                        "type": "string"
+                                                    },
+                                                    "harga": {
+                                                        "type": "number"
+                                                    },
+                                                    "harga_min": {
+                                                        "type": "number"
+                                                    },
+                                                    "harga_maks": {
+                                                        "type": "number"
+                                                    },
+                                                    "jumlah_hari": {
+                                                        "type": "integer"
+                                                    }
+                                                },
+                                                "required": [
+                                                    "periode",
+                                                    "item_id",
+                                                    "kode",
+                                                    "nama",
+                                                    "satuan",
+                                                    "harga",
+                                                    "harga_min",
+                                                    "harga_maks",
+                                                    "jumlah_hari"
+                                                ]
+                                            }
+                                        },
+                                        "meta": {
+                                            "type": "array",
+                                            "items": {}
+                                        }
+                                    },
+                                    "required": [
+                                        "status",
+                                        "data",
+                                        "meta"
+                                    ]
+                                }
+                            }
+                        }
+                    },
+                    "422": {
+                        "$ref": "#/components/responses/ValidationException"
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/AuthenticationException"
                     }
                 }
             }
@@ -2203,6 +3853,25 @@
                             }
                         }
                     },
+                    "403": {
+                        "description": "",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "message": {
+                                            "type": "string",
+                                            "const": "Anda tidak memiliki akses ke daftar usulan OPT."
+                                        }
+                                    },
+                                    "required": [
+                                        "message"
+                                    ]
+                                }
+                            }
+                        }
+                    },
                     "401": {
                         "$ref": "#/components/responses/AuthenticationException"
                     }
@@ -3008,6 +4677,450 @@
                     },
                     "422": {
                         "$ref": "#/components/responses/ValidationException"
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/AuthenticationException"
+                    }
+                }
+            }
+        },
+        "/v1/phenomena/district-geo": {
+            "get": {
+                "operationId": "phenomena.v1.district-geo",
+                "summary": "FeatureCollection GeoJSON batas 31 kecamatan di Kabupaten Jember (UI-8)",
+                "tags": [
+                    "Phenomenon"
+                ],
+                "responses": {
+                    "200": {
+                        "description": "",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "type": {
+                                            "type": "string",
+                                            "const": "FeatureCollection"
+                                        },
+                                        "features": {
+                                            "type": "array",
+                                            "items": {
+                                                "anyOf": [
+                                                    {
+                                                        "type": "object",
+                                                        "properties": {
+                                                            "type": {
+                                                                "type": "string",
+                                                                "const": "Feature"
+                                                            },
+                                                            "properties": {
+                                                                "type": "object",
+                                                                "properties": {
+                                                                    "id": {
+                                                                        "type": "integer"
+                                                                    },
+                                                                    "code": {
+                                                                        "type": "string"
+                                                                    },
+                                                                    "name": {
+                                                                        "type": "string"
+                                                                    },
+                                                                    "centroid": {
+                                                                        "type": [
+                                                                            "object",
+                                                                            "null"
+                                                                        ],
+                                                                        "properties": {
+                                                                            "latitude": {
+                                                                                "type": "number"
+                                                                            },
+                                                                            "longitude": {
+                                                                                "type": "number"
+                                                                            }
+                                                                        },
+                                                                        "required": [
+                                                                            "latitude",
+                                                                            "longitude"
+                                                                        ]
+                                                                    }
+                                                                },
+                                                                "required": [
+                                                                    "id",
+                                                                    "code",
+                                                                    "name",
+                                                                    "centroid"
+                                                                ]
+                                                            },
+                                                            "geometry": {}
+                                                        },
+                                                        "required": [
+                                                            "type",
+                                                            "properties",
+                                                            "geometry"
+                                                        ]
+                                                    },
+                                                    {
+                                                        "type": "object",
+                                                        "properties": {
+                                                            "type": {
+                                                                "type": "string",
+                                                                "const": "Feature"
+                                                            },
+                                                            "properties": {
+                                                                "type": "object",
+                                                                "properties": {
+                                                                    "id": {
+                                                                        "type": "integer"
+                                                                    },
+                                                                    "code": {
+                                                                        "type": "string"
+                                                                    },
+                                                                    "name": {
+                                                                        "type": "string"
+                                                                    },
+                                                                    "centroid": {
+                                                                        "type": [
+                                                                            "object",
+                                                                            "null"
+                                                                        ],
+                                                                        "properties": {
+                                                                            "latitude": {
+                                                                                "type": "number"
+                                                                            },
+                                                                            "longitude": {
+                                                                                "type": "number"
+                                                                            }
+                                                                        },
+                                                                        "required": [
+                                                                            "latitude",
+                                                                            "longitude"
+                                                                        ]
+                                                                    }
+                                                                },
+                                                                "required": [
+                                                                    "id",
+                                                                    "code",
+                                                                    "name",
+                                                                    "centroid"
+                                                                ]
+                                                            },
+                                                            "geometry": {
+                                                                "type": "null"
+                                                            }
+                                                        },
+                                                        "required": [
+                                                            "type",
+                                                            "properties",
+                                                            "geometry"
+                                                        ]
+                                                    }
+                                                ]
+                                            }
+                                        },
+                                        "meta": {
+                                            "type": "object",
+                                            "properties": {
+                                                "count": {
+                                                    "type": "integer"
+                                                },
+                                                "simplify": {}
+                                            },
+                                            "required": [
+                                                "count",
+                                                "simplify"
+                                            ]
+                                        }
+                                    },
+                                    "required": [
+                                        "type",
+                                        "features",
+                                        "meta"
+                                    ]
+                                }
+                            }
+                        }
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/AuthenticationException"
+                    }
+                }
+            }
+        },
+        "/v1/phenomena/trend": {
+            "get": {
+                "operationId": "phenomena.v1.trend",
+                "summary": "Tren bulanan laporan per domain (Jan\u2013Des) dan pembanding tahun lalu (UI-8)",
+                "tags": [
+                    "Phenomenon"
+                ],
+                "responses": {
+                    "200": {
+                        "description": "",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "status": {
+                                            "type": "string",
+                                            "const": "ok"
+                                        },
+                                        "data": {
+                                            "type": "object",
+                                            "properties": {
+                                                "year": {
+                                                    "type": "integer"
+                                                },
+                                                "months": {
+                                                    "type": "array",
+                                                    "items": {
+                                                        "type": "string"
+                                                    }
+                                                },
+                                                "previous_year": {
+                                                    "type": "array",
+                                                    "items": {
+                                                        "type": "string"
+                                                    }
+                                                }
+                                            },
+                                            "required": [
+                                                "year",
+                                                "months",
+                                                "previous_year"
+                                            ]
+                                        }
+                                    },
+                                    "required": [
+                                        "status",
+                                        "data"
+                                    ]
+                                }
+                            }
+                        }
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/AuthenticationException"
+                    }
+                }
+            }
+        },
+        "/phenomena/district-geo": {
+            "get": {
+                "operationId": "phenomena.district-geo",
+                "summary": "FeatureCollection GeoJSON batas 31 kecamatan di Kabupaten Jember (UI-8)",
+                "tags": [
+                    "Phenomenon"
+                ],
+                "responses": {
+                    "200": {
+                        "description": "",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "type": {
+                                            "type": "string",
+                                            "const": "FeatureCollection"
+                                        },
+                                        "features": {
+                                            "type": "array",
+                                            "items": {
+                                                "anyOf": [
+                                                    {
+                                                        "type": "object",
+                                                        "properties": {
+                                                            "type": {
+                                                                "type": "string",
+                                                                "const": "Feature"
+                                                            },
+                                                            "properties": {
+                                                                "type": "object",
+                                                                "properties": {
+                                                                    "id": {
+                                                                        "type": "integer"
+                                                                    },
+                                                                    "code": {
+                                                                        "type": "string"
+                                                                    },
+                                                                    "name": {
+                                                                        "type": "string"
+                                                                    },
+                                                                    "centroid": {
+                                                                        "type": [
+                                                                            "object",
+                                                                            "null"
+                                                                        ],
+                                                                        "properties": {
+                                                                            "latitude": {
+                                                                                "type": "number"
+                                                                            },
+                                                                            "longitude": {
+                                                                                "type": "number"
+                                                                            }
+                                                                        },
+                                                                        "required": [
+                                                                            "latitude",
+                                                                            "longitude"
+                                                                        ]
+                                                                    }
+                                                                },
+                                                                "required": [
+                                                                    "id",
+                                                                    "code",
+                                                                    "name",
+                                                                    "centroid"
+                                                                ]
+                                                            },
+                                                            "geometry": {}
+                                                        },
+                                                        "required": [
+                                                            "type",
+                                                            "properties",
+                                                            "geometry"
+                                                        ]
+                                                    },
+                                                    {
+                                                        "type": "object",
+                                                        "properties": {
+                                                            "type": {
+                                                                "type": "string",
+                                                                "const": "Feature"
+                                                            },
+                                                            "properties": {
+                                                                "type": "object",
+                                                                "properties": {
+                                                                    "id": {
+                                                                        "type": "integer"
+                                                                    },
+                                                                    "code": {
+                                                                        "type": "string"
+                                                                    },
+                                                                    "name": {
+                                                                        "type": "string"
+                                                                    },
+                                                                    "centroid": {
+                                                                        "type": [
+                                                                            "object",
+                                                                            "null"
+                                                                        ],
+                                                                        "properties": {
+                                                                            "latitude": {
+                                                                                "type": "number"
+                                                                            },
+                                                                            "longitude": {
+                                                                                "type": "number"
+                                                                            }
+                                                                        },
+                                                                        "required": [
+                                                                            "latitude",
+                                                                            "longitude"
+                                                                        ]
+                                                                    }
+                                                                },
+                                                                "required": [
+                                                                    "id",
+                                                                    "code",
+                                                                    "name",
+                                                                    "centroid"
+                                                                ]
+                                                            },
+                                                            "geometry": {
+                                                                "type": "null"
+                                                            }
+                                                        },
+                                                        "required": [
+                                                            "type",
+                                                            "properties",
+                                                            "geometry"
+                                                        ]
+                                                    }
+                                                ]
+                                            }
+                                        },
+                                        "meta": {
+                                            "type": "object",
+                                            "properties": {
+                                                "count": {
+                                                    "type": "integer"
+                                                },
+                                                "simplify": {}
+                                            },
+                                            "required": [
+                                                "count",
+                                                "simplify"
+                                            ]
+                                        }
+                                    },
+                                    "required": [
+                                        "type",
+                                        "features",
+                                        "meta"
+                                    ]
+                                }
+                            }
+                        }
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/AuthenticationException"
+                    }
+                }
+            }
+        },
+        "/phenomena/trend": {
+            "get": {
+                "operationId": "phenomena.trend",
+                "summary": "Tren bulanan laporan per domain (Jan\u2013Des) dan pembanding tahun lalu (UI-8)",
+                "tags": [
+                    "Phenomenon"
+                ],
+                "responses": {
+                    "200": {
+                        "description": "",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "status": {
+                                            "type": "string",
+                                            "const": "ok"
+                                        },
+                                        "data": {
+                                            "type": "object",
+                                            "properties": {
+                                                "year": {
+                                                    "type": "integer"
+                                                },
+                                                "months": {
+                                                    "type": "array",
+                                                    "items": {
+                                                        "type": "string"
+                                                    }
+                                                },
+                                                "previous_year": {
+                                                    "type": "array",
+                                                    "items": {
+                                                        "type": "string"
+                                                    }
+                                                }
+                                            },
+                                            "required": [
+                                                "year",
+                                                "months",
+                                                "previous_year"
+                                            ]
+                                        }
+                                    },
+                                    "required": [
+                                        "status",
+                                        "data"
+                                    ]
+                                }
+                            }
+                        }
                     },
                     "401": {
                         "$ref": "#/components/responses/AuthenticationException"
@@ -4620,6 +6733,25 @@
                             }
                         }
                     },
+                    "403": {
+                        "description": "",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "message": {
+                                            "type": "string",
+                                            "const": "UUID klien sudah digunakan oleh laporan pengguna lain."
+                                        }
+                                    },
+                                    "required": [
+                                        "message"
+                                    ]
+                                }
+                            }
+                        }
+                    },
                     "422": {
                         "$ref": "#/components/responses/ValidationException"
                     },
@@ -5061,6 +7193,15 @@
                                                     "string",
                                                     "null"
                                                 ],
+                                                "enum": [
+                                                    "Urea",
+                                                    "NPK Phonska",
+                                                    "ZA",
+                                                    "SP-36",
+                                                    "Organik",
+                                                    "Lainnya",
+                                                    null
+                                                ],
                                                 "maxLength": 100
                                             },
                                             "dosage_amount": {
@@ -5102,6 +7243,13 @@
                                                 "type": [
                                                     "string",
                                                     "null"
+                                                ],
+                                                "enum": [
+                                                    "Tersedia",
+                                                    "Langka",
+                                                    "Terlambat",
+                                                    "Harga Tinggi",
+                                                    null
                                                 ],
                                                 "maxLength": 50
                                             },
@@ -5145,6 +7293,12 @@
                                                 "type": [
                                                     "string",
                                                     "null"
+                                                ],
+                                                "enum": [
+                                                    "ton",
+                                                    "kuintal",
+                                                    "kg",
+                                                    null
                                                 ],
                                                 "maxLength": 20
                                             },
@@ -5237,6 +7391,16 @@
                                                     "string",
                                                     "null"
                                                 ],
+                                                "enum": [
+                                                    "Cerah",
+                                                    "Berawan",
+                                                    "Hujan Ringan",
+                                                    "Hujan Lebat",
+                                                    "Angin Kencang",
+                                                    "Banjir",
+                                                    "Kekeringan",
+                                                    null
+                                                ],
                                                 "maxLength": 100
                                             },
                                             "temperature_c": {
@@ -5293,6 +7457,16 @@
                                                     "string",
                                                     "null"
                                                 ],
+                                                "enum": [
+                                                    "Traktor Roda 2",
+                                                    "Traktor Roda 4",
+                                                    "Pompa Air",
+                                                    "Combine Harvester",
+                                                    "Transplanter",
+                                                    "Sprayer",
+                                                    "Lainnya",
+                                                    null
+                                                ],
                                                 "maxLength": 100
                                             },
                                             "equipment_name": {
@@ -5313,6 +7487,13 @@
                                                 "type": [
                                                     "string",
                                                     "null"
+                                                ],
+                                                "enum": [
+                                                    "Baik",
+                                                    "Rusak Ringan",
+                                                    "Rusak Berat",
+                                                    "Hilang/Tidak Aktif",
+                                                    null
                                                 ],
                                                 "maxLength": 50
                                             },
@@ -5671,15 +7852,31 @@
                         "content": {
                             "application/json": {
                                 "schema": {
-                                    "type": "object",
-                                    "properties": {
-                                        "message": {
-                                            "type": "string",
-                                            "const": "Anda tidak memiliki akses ke laporan ini."
+                                    "anyOf": [
+                                        {
+                                            "type": "object",
+                                            "properties": {
+                                                "message": {
+                                                    "type": "string",
+                                                    "const": "Anda tidak memiliki akses ke laporan ini."
+                                                }
+                                            },
+                                            "required": [
+                                                "message"
+                                            ]
+                                        },
+                                        {
+                                            "type": "object",
+                                            "properties": {
+                                                "message": {
+                                                    "type": "string",
+                                                    "const": "Anda tidak memiliki akses ke tindak lanjut laporan ini."
+                                                }
+                                            },
+                                            "required": [
+                                                "message"
+                                            ]
                                         }
-                                    },
-                                    "required": [
-                                        "message"
                                     ]
                                 }
                             }
@@ -5820,6 +8017,233 @@
                     },
                     "422": {
                         "$ref": "#/components/responses/ValidationException"
+                    },
+                    "404": {
+                        "$ref": "#/components/responses/ModelNotFoundException"
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/AuthenticationException"
+                    }
+                }
+            }
+        },
+        "/reports/{report}/weather-comparison": {
+            "get": {
+                "operationId": "reports.weather-comparison",
+                "summary": "Pembanding laporan cuaca dengan data cuaca eksternal (prakiraan BMKG, estimasi\nCHIRPS & ERA5) pada wilayah dan tanggal kejadian. Akses sama dengan detail laporan",
+                "tags": [
+                    "Report"
+                ],
+                "parameters": [
+                    {
+                        "name": "report",
+                        "in": "path",
+                        "required": true,
+                        "description": "The report ID",
+                        "schema": {
+                            "type": "integer"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "status": {
+                                            "type": "string",
+                                            "const": "ok"
+                                        },
+                                        "data": {
+                                            "anyOf": [
+                                                {
+                                                    "type": "object",
+                                                    "properties": {
+                                                        "tanggal": {
+                                                            "type": [
+                                                                "string",
+                                                                "null"
+                                                            ]
+                                                        },
+                                                        "kondisi_laporan": {
+                                                            "type": [
+                                                                "string",
+                                                                "null"
+                                                            ]
+                                                        },
+                                                        "sumber": {
+                                                            "type": "array",
+                                                            "items": {}
+                                                        },
+                                                        "kesimpulan": {
+                                                            "type": "string",
+                                                            "enum": [
+                                                                "sesuai",
+                                                                "berbeda"
+                                                            ]
+                                                        },
+                                                        "pesan": {
+                                                            "anyOf": [
+                                                                {
+                                                                    "type": "string"
+                                                                },
+                                                                {
+                                                                    "type": "string",
+                                                                    "enum": [
+                                                                        "Tidak ada pertentangan jelas antara laporan dan data cuaca eksternal."
+                                                                    ]
+                                                                }
+                                                            ]
+                                                        }
+                                                    },
+                                                    "required": [
+                                                        "tanggal",
+                                                        "kondisi_laporan",
+                                                        "sumber",
+                                                        "kesimpulan",
+                                                        "pesan"
+                                                    ]
+                                                },
+                                                {
+                                                    "type": "object",
+                                                    "properties": {
+                                                        "tanggal": {
+                                                            "type": [
+                                                                "string",
+                                                                "null"
+                                                            ]
+                                                        },
+                                                        "kondisi_laporan": {
+                                                            "type": [
+                                                                "string",
+                                                                "null"
+                                                            ]
+                                                        },
+                                                        "sumber": {
+                                                            "type": "array",
+                                                            "items": {}
+                                                        },
+                                                        "kesimpulan": {
+                                                            "type": "string",
+                                                            "const": "tidak_ada_data"
+                                                        },
+                                                        "pesan": {
+                                                            "type": "string",
+                                                            "const": "Belum ada data cuaca eksternal untuk tanggal dan wilayah laporan ini."
+                                                        }
+                                                    },
+                                                    "required": [
+                                                        "tanggal",
+                                                        "kondisi_laporan",
+                                                        "sumber",
+                                                        "kesimpulan",
+                                                        "pesan"
+                                                    ]
+                                                },
+                                                {
+                                                    "type": "object",
+                                                    "properties": {
+                                                        "tanggal": {
+                                                            "type": [
+                                                                "string",
+                                                                "null"
+                                                            ]
+                                                        },
+                                                        "kondisi_laporan": {
+                                                            "type": [
+                                                                "string",
+                                                                "null"
+                                                            ]
+                                                        },
+                                                        "sumber": {
+                                                            "type": "array",
+                                                            "items": {
+                                                                "type": "string"
+                                                            },
+                                                            "minItems": 0,
+                                                            "maxItems": 0
+                                                        },
+                                                        "kesimpulan": {
+                                                            "type": "string",
+                                                            "const": "tidak_ada_data"
+                                                        },
+                                                        "pesan": {
+                                                            "type": "string",
+                                                            "const": "Belum ada data cuaca eksternal untuk tanggal dan wilayah laporan ini."
+                                                        }
+                                                    },
+                                                    "required": [
+                                                        "tanggal",
+                                                        "kondisi_laporan",
+                                                        "sumber",
+                                                        "kesimpulan",
+                                                        "pesan"
+                                                    ]
+                                                }
+                                            ]
+                                        },
+                                        "meta": {
+                                            "type": "object",
+                                            "properties": {
+                                                "catatan": {
+                                                    "type": "string",
+                                                    "const": "Data eksternal adalah prakiraan/estimasi tingkat desa atau kecamatan, bukan pengamatan di lokasi laporan. Hanya sebagai bahan verifikasi."
+                                                }
+                                            },
+                                            "required": [
+                                                "catatan"
+                                            ]
+                                        }
+                                    },
+                                    "required": [
+                                        "status",
+                                        "data",
+                                        "meta"
+                                    ]
+                                }
+                            }
+                        }
+                    },
+                    "422": {
+                        "description": "",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "message": {
+                                            "type": "string",
+                                            "const": "Pembanding cuaca hanya untuk laporan cuaca."
+                                        }
+                                    },
+                                    "required": [
+                                        "message"
+                                    ]
+                                }
+                            }
+                        }
+                    },
+                    "403": {
+                        "description": "",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "message": {
+                                            "type": "string",
+                                            "const": "Anda tidak memiliki akses ke laporan ini."
+                                        }
+                                    },
+                                    "required": [
+                                        "message"
+                                    ]
+                                }
+                            }
+                        }
                     },
                     "404": {
                         "$ref": "#/components/responses/ModelNotFoundException"
@@ -6741,6 +9165,12 @@
                                                         "null"
                                                     ]
                                                 },
+                                                "mitra_code": {
+                                                    "type": [
+                                                        "string",
+                                                        "null"
+                                                    ]
+                                                },
                                                 "is_active": {
                                                     "type": "boolean"
                                                 },
@@ -6810,6 +9240,7 @@
                                                 "email",
                                                 "phone",
                                                 "nip",
+                                                "mitra_code",
                                                 "is_active",
                                                 "must_change_password",
                                                 "assigned_district_id",
@@ -6910,6 +9341,12 @@
                                                         "null"
                                                     ]
                                                 },
+                                                "mitra_code": {
+                                                    "type": [
+                                                        "string",
+                                                        "null"
+                                                    ]
+                                                },
                                                 "is_active": {
                                                     "type": "boolean"
                                                 },
@@ -6979,6 +9416,7 @@
                                                 "email",
                                                 "phone",
                                                 "nip",
+                                                "mitra_code",
                                                 "is_active",
                                                 "must_change_password",
                                                 "assigned_district_id",
@@ -7563,6 +10001,109 @@
                 ],
                 "title": "District"
             },
+            "ExtPriceObservation": {
+                "type": "object",
+                "properties": {
+                    "id": {
+                        "type": "integer"
+                    },
+                    "source": {
+                        "type": "string"
+                    },
+                    "level": {
+                        "type": "string"
+                    },
+                    "date": {
+                        "type": "string",
+                        "format": "date-time"
+                    },
+                    "kabkota": {
+                        "type": "string"
+                    },
+                    "market": {
+                        "type": "string"
+                    },
+                    "source_item_id": {
+                        "type": "integer"
+                    },
+                    "item_name": {
+                        "type": "string"
+                    },
+                    "item_group": {
+                        "type": [
+                            "string",
+                            "null"
+                        ]
+                    },
+                    "unit": {
+                        "type": [
+                            "string",
+                            "null"
+                        ]
+                    },
+                    "kode": {
+                        "type": [
+                            "string",
+                            "null"
+                        ]
+                    },
+                    "commodity": {
+                        "type": [
+                            "string",
+                            "null"
+                        ]
+                    },
+                    "price": {
+                        "type": "number"
+                    },
+                    "created_at": {
+                        "type": [
+                            "string",
+                            "null"
+                        ],
+                        "format": "date-time"
+                    },
+                    "updated_at": {
+                        "type": [
+                            "string",
+                            "null"
+                        ],
+                        "format": "date-time"
+                    },
+                    "is_outlier": {
+                        "type": [
+                            "boolean",
+                            "null"
+                        ]
+                    },
+                    "outlier_reason": {
+                        "type": [
+                            "string",
+                            "null"
+                        ]
+                    }
+                },
+                "required": [
+                    "id",
+                    "source",
+                    "level",
+                    "date",
+                    "kabkota",
+                    "market",
+                    "source_item_id",
+                    "item_name",
+                    "item_group",
+                    "unit",
+                    "kode",
+                    "commodity",
+                    "price",
+                    "created_at",
+                    "updated_at",
+                    "is_outlier",
+                    "outlier_reason"
+                ],
+                "title": "ExtPriceObservation"
+            },
             "KsaPhase": {
                 "type": "object",
                 "properties": {
@@ -7934,10 +10475,6 @@
                             "null"
                         ]
                     },
-                    "snapshot_payload": {
-                        "type": "array",
-                        "items": {}
-                    },
                     "snapshot_hash": {
                         "type": "string"
                     },
@@ -7966,7 +10503,6 @@
                     "reopened_by",
                     "reopened_at",
                     "note",
-                    "snapshot_payload",
                     "snapshot_hash",
                     "created_at",
                     "updated_at"
