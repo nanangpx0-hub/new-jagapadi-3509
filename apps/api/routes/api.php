@@ -42,6 +42,7 @@ Route::prefix('districts')->group(function () {
 Route::get('/villages/{village}/sls', [SlsController::class, 'byVillage'])->name('villages.sls');
 Route::get('/villages/{village}/sls-geo', [SlsController::class, 'geoByVillage'])->name('villages.sls-geo');
 Route::get('/regions/locate', [DistrictController::class, 'locate'])->name('regions.locate');
+Route::get('/regions/summary', [DistrictController::class, 'summary'])->name('regions.summary');
 
 // Master OPT (Baca Publik untuk Form Draf)
 Route::prefix('opts')->group(function () {

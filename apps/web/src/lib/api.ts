@@ -721,11 +721,26 @@ export async function archiveReport(id: number): Promise<Report> {
 
 /* ---------- SLS (Satuan Lingkungan Setempat / RT-RW-Dusun) ---------- */
 
+/** Cakupan master wilayah dari database (total_sls = sub-SLS aktif, unit terkecil). */
+export interface RegionSummary {
+  total_districts: number;
+  total_villages: number;
+  total_sls: number;
+  total_sls_induk: number;
+  period: string | null;
+}
+
+export async function regionSummary(): Promise<RegionSummary> {
+  const res = await apiFetch<{ status: string; data: RegionSummary }>('/api/regions/summary');
+  return res.data;
+}
+
 export interface SlsListResponse {
   status: string;
   data: SlsItem[];
   summary: {
     total_sls: number;
+    total_sls_induk: number;
     total_kk: number;
     total_muatan: number;
     total_luas_ha: number;
@@ -744,6 +759,7 @@ export interface SlsDistrictStats {
   code: string;
   name: string;
   total_sls: number;
+  total_sls_induk: number;
   total_villages: number;
   total_kk: number;
   total_muatan: number;

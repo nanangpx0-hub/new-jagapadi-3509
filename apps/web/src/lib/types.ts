@@ -24,6 +24,9 @@ export interface SlsItem {
   district_id: number;
   village_id: number;
   idsls: string;
+  /** Unit terkecil master wilayah: idsls (14 digit) + kdsubsls (2 digit). */
+  idsubsls: string;
+  kdsubsls: string;
   code: string;
   name: string;
   kk: number | null;
@@ -31,8 +34,15 @@ export interface SlsItem {
   luas: number | null;
 }
 
+/** Kode SLS tampilan: "0047" untuk sub-SLS 00, "0047-02" untuk sub-SLS lain. */
+export function formatSlsCode(sls: { code: string; kdsubsls?: string | null }): string {
+  return sls.kdsubsls && sls.kdsubsls !== '00' ? `${sls.code}-${sls.kdsubsls}` : sls.code;
+}
+
 export interface SlsGeoProperties {
   idsls: string;
+  idsubsls: string;
+  kdsubsls: string;
   code: string;
   name: string;
   kk: number | null;

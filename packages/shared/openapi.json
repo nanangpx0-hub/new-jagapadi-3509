@@ -2610,6 +2610,67 @@
                 }
             }
         },
+        "/regions/summary": {
+            "get": {
+                "operationId": "regions.summary",
+                "summary": "Ringkasan cakupan master wilayah (dihitung dari database, bukan angka tetap):\nkecamatan, desa/kelurahan, sub-SLS aktif (unit terkecil), dan SLS induk",
+                "tags": [
+                    "District"
+                ],
+                "responses": {
+                    "200": {
+                        "description": "",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "status": {
+                                            "type": "string",
+                                            "const": "ok"
+                                        },
+                                        "data": {
+                                            "type": "object",
+                                            "properties": {
+                                                "total_districts": {
+                                                    "type": "integer"
+                                                },
+                                                "total_villages": {
+                                                    "type": "integer"
+                                                },
+                                                "total_sls": {
+                                                    "type": "integer"
+                                                },
+                                                "total_sls_induk": {
+                                                    "type": "integer"
+                                                },
+                                                "period": {
+                                                    "type": [
+                                                        "string",
+                                                        "null"
+                                                    ]
+                                                }
+                                            },
+                                            "required": [
+                                                "total_districts",
+                                                "total_villages",
+                                                "total_sls",
+                                                "total_sls_induk",
+                                                "period"
+                                            ]
+                                        }
+                                    },
+                                    "required": [
+                                        "status",
+                                        "data"
+                                    ]
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        },
         "/v1/reference/prices/items": {
             "get": {
                 "operationId": "reference.prices.items",
@@ -8509,6 +8570,10 @@
                                                     "type": "string"
                                                 },
                                                 "total_sls": {
+                                                    "type": "integer",
+                                                    "description": "total_sls = jumlah sub-SLS (unit terkecil Wilkerstat); total_sls_induk = idsls unik."
+                                                },
+                                                "total_sls_induk": {
                                                     "type": "integer"
                                                 },
                                                 "total_villages": {
@@ -8529,6 +8594,7 @@
                                                 "code",
                                                 "name",
                                                 "total_sls",
+                                                "total_sls_induk",
                                                 "total_villages",
                                                 "total_kk",
                                                 "total_muatan",
@@ -8597,6 +8663,12 @@
                                                                     "idsls": {
                                                                         "type": "string"
                                                                     },
+                                                                    "idsubsls": {
+                                                                        "type": "string"
+                                                                    },
+                                                                    "kdsubsls": {
+                                                                        "type": "string"
+                                                                    },
                                                                     "code": {
                                                                         "type": "string"
                                                                     },
@@ -8636,6 +8708,8 @@
                                                                 },
                                                                 "required": [
                                                                     "idsls",
+                                                                    "idsubsls",
+                                                                    "kdsubsls",
                                                                     "code",
                                                                     "name",
                                                                     "kk",
@@ -8765,13 +8839,16 @@
                                         "data": {
                                             "type": "array",
                                             "items": {
-                                                "$ref": "#/components/schemas/Sls"
+                                                "type": "object"
                                             }
                                         },
                                         "summary": {
                                             "type": "object",
                                             "properties": {
                                                 "total_sls": {
+                                                    "type": "integer"
+                                                },
+                                                "total_sls_induk": {
                                                     "type": "integer"
                                                 },
                                                 "total_kk": {
@@ -8786,6 +8863,7 @@
                                             },
                                             "required": [
                                                 "total_sls",
+                                                "total_sls_induk",
                                                 "total_kk",
                                                 "total_muatan",
                                                 "total_luas_ha"
@@ -8854,6 +8932,12 @@
                                                                     "idsls": {
                                                                         "type": "string"
                                                                     },
+                                                                    "idsubsls": {
+                                                                        "type": "string"
+                                                                    },
+                                                                    "kdsubsls": {
+                                                                        "type": "string"
+                                                                    },
                                                                     "code": {
                                                                         "type": "string"
                                                                     },
@@ -8893,6 +8977,8 @@
                                                                 },
                                                                 "required": [
                                                                     "idsls",
+                                                                    "idsubsls",
+                                                                    "kdsubsls",
                                                                     "code",
                                                                     "name",
                                                                     "kk",
@@ -10936,123 +11022,6 @@
                     "updated_at"
                 ],
                 "title": "ReportPhoto"
-            },
-            "Sls": {
-                "type": "object",
-                "properties": {
-                    "id": {
-                        "type": "integer"
-                    },
-                    "district_id": {
-                        "type": "integer"
-                    },
-                    "village_id": {
-                        "type": "integer"
-                    },
-                    "idsls": {
-                        "type": "string"
-                    },
-                    "code": {
-                        "type": "string"
-                    },
-                    "name": {
-                        "type": "string"
-                    },
-                    "kk": {
-                        "type": [
-                            "integer",
-                            "null"
-                        ]
-                    },
-                    "muatan": {
-                        "type": [
-                            "integer",
-                            "null"
-                        ]
-                    },
-                    "luas": {
-                        "type": [
-                            "number",
-                            "null"
-                        ]
-                    },
-                    "created_at": {
-                        "type": [
-                            "string",
-                            "null"
-                        ],
-                        "format": "date-time"
-                    },
-                    "updated_at": {
-                        "type": [
-                            "string",
-                            "null"
-                        ],
-                        "format": "date-time"
-                    },
-                    "latitude": {
-                        "type": [
-                            "number",
-                            "null"
-                        ]
-                    },
-                    "longitude": {
-                        "type": [
-                            "number",
-                            "null"
-                        ]
-                    },
-                    "geom": {
-                        "type": [
-                            "string",
-                            "null"
-                        ]
-                    },
-                    "centroid": {
-                        "type": [
-                            "string",
-                            "null"
-                        ]
-                    },
-                    "period": {
-                        "type": "string"
-                    },
-                    "valid_from": {
-                        "type": [
-                            "string",
-                            "null"
-                        ],
-                        "format": "date"
-                    },
-                    "valid_to": {
-                        "type": [
-                            "string",
-                            "null"
-                        ],
-                        "format": "date"
-                    }
-                },
-                "required": [
-                    "id",
-                    "district_id",
-                    "village_id",
-                    "idsls",
-                    "code",
-                    "name",
-                    "kk",
-                    "muatan",
-                    "luas",
-                    "created_at",
-                    "updated_at",
-                    "latitude",
-                    "longitude",
-                    "geom",
-                    "centroid",
-                    "period",
-                    "valid_from",
-                    "valid_to"
-                ],
-                "title": "Sls"
             },
             "Village": {
                 "type": "object",

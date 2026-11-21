@@ -333,6 +333,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/regions/summary": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Ringkasan cakupan master wilayah (dihitung dari database, bukan angka tetap):
+         *     kecamatan, desa/kelurahan, sub-SLS aktif (unit terkecil), dan SLS induk
+         */
+        get: operations["regions.summary"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/v1/reference/prices/items": {
         parameters: {
             query?: never;
@@ -1534,31 +1554,6 @@ export interface components {
             /** Format: date-time */
             updated_at: string | null;
         };
-        /** Sls */
-        Sls: {
-            id: number;
-            district_id: number;
-            village_id: number;
-            idsls: string;
-            code: string;
-            name: string;
-            kk: number | null;
-            muatan: number | null;
-            luas: number | null;
-            /** Format: date-time */
-            created_at: string | null;
-            /** Format: date-time */
-            updated_at: string | null;
-            latitude: number | null;
-            longitude: number | null;
-            geom: string | null;
-            centroid: string | null;
-            period: string;
-            /** Format: date */
-            valid_from: string | null;
-            /** Format: date */
-            valid_to: string | null;
-        };
         /** Village */
         Village: {
             id: number;
@@ -2516,6 +2511,35 @@ export interface operations {
                 };
             };
             422: components["responses"]["ValidationException"];
+        };
+    };
+    "regions.summary": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @constant */
+                        status: "ok";
+                        data: {
+                            total_districts: number;
+                            total_villages: number;
+                            total_sls: number;
+                            total_sls_induk: number;
+                            period: string | null;
+                        };
+                    };
+                };
+            };
         };
     };
     "reference.prices.items": {
@@ -4741,7 +4765,9 @@ export interface operations {
                             district_id: string;
                             code: string;
                             name: string;
+                            /** @description total_sls = jumlah sub-SLS (unit terkecil Wilkerstat); total_sls_induk = idsls unik. */
                             total_sls: number;
+                            total_sls_induk: number;
                             total_villages: number;
                             total_kk: number;
                             total_muatan: number;
@@ -4778,6 +4804,8 @@ export interface operations {
                             type: "Feature";
                             properties: {
                                 idsls: string;
+                                idsubsls: string;
+                                kdsubsls: string;
                                 code: string;
                                 name: string;
                                 kk: number | null;
@@ -4831,9 +4859,10 @@ export interface operations {
                     "application/json": {
                         /** @constant */
                         status: "ok";
-                        data: components["schemas"]["Sls"][];
+                        data: Record<string, never>[];
                         summary: {
                             total_sls: number;
+                            total_sls_induk: number;
                             total_kk: number;
                             total_muatan: number;
                             total_luas_ha: number;
@@ -4869,6 +4898,8 @@ export interface operations {
                             type: "Feature";
                             properties: {
                                 idsls: string;
+                                idsubsls: string;
+                                kdsubsls: string;
                                 code: string;
                                 name: string;
                                 kk: number | null;

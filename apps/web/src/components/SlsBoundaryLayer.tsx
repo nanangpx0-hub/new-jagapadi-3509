@@ -2,7 +2,7 @@ import type { Feature, FeatureCollection, Geometry } from 'geojson';
 import L from 'leaflet';
 import { useEffect } from 'react';
 import { GeoJSON, MapContainer, TileLayer, useMap } from 'react-leaflet';
-import type { SlsGeoCollection, SlsGeoProperties } from '../lib/types';
+import { formatSlsCode, type SlsGeoCollection, type SlsGeoProperties } from '../lib/types';
 
 const JEMBER_CENTER: [number, number] = [-8.172, 113.7];
 
@@ -37,7 +37,9 @@ export function SlsBoundaryLayer({ data }: { data: SlsGeoCollection | null }) {
     const kk = p.kk != null ? p.kk.toLocaleString('id-ID') : '—';
     layer.bindPopup(
       `<div style="font-size:12px;line-height:1.5">`
-      + `<strong>${escapeHtml(p.name)}</strong><br/>`
+      + `<strong>${escapeHtml(p.name)}</strong>`
+      + (p.idsubsls ? ` <span style="color:#666">(${escapeHtml(formatSlsCode(p))})</span>` : '')
+      + `<br/>`
       + `${escapeHtml(p.village_name)}, ${escapeHtml(p.district_name)}<br/>`
       + `Luas: ${luas} · KK: ${kk}</div>`,
     );

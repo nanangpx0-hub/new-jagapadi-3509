@@ -43,13 +43,17 @@ final class ImportSlsGeometry extends Command
             return self::FAILURE;
         }
 
-        /** @var array<string, string> $rows idsls => GeoJSON geometry */
+        /** @var array<string, string> $rows idsubsls => GeoJSON geometry (unit = sub-SLS) */
         $rows = [];
         $skipped = 0;
         foreach ($data['features'] as $feature) {
             $props = is_array($feature) ? ($feature['properties'] ?? null) : null;
             $geometry = is_array($feature) ? ($feature['geometry'] ?? null) : null;
-            $idsls = is_array($props) ? ($props['idsls'] ?? null) : null;
+            $idsls = is_array($props) ? ($props['idsubsls'] ?? null) : null;
+            if ((! is_string($idsls) || trim($idsls) === '') && is_array($props) && is_string($props['idsls'] ?? null)) {
+                // Berkas lama tanpa idsubsls: anggap sub-SLS "00".
+                $idsls = $props['idsls'].str_pad((string) ($props['kdsubsls'] ?? '00'), 2, '0', STR_PAD_LEFT);
+            }
 
             if (! is_string($idsls) || trim($idsls) === '') {
                 $skipped++;
@@ -108,12 +112,12 @@ final class ImportSlsGeometry extends Command
                     centroid = ST_Centroid({$normalized}),
                     updated_at = now()
                 FROM tmp_sls_geo
-                WHERE sls.idsls = tmp_sls_geo.idsls
+                WHERE sls.idsubsls = tmp_sls_geo.idsls
                   AND ST_IsValid(ST_SetSRID(ST_GeomFromGeoJSON(tmp_sls_geo.geojson), 4326))
             SQL);
 
             $unmatched = DB::table('tmp_sls_geo')
-                ->leftJoin('sls', 'sls.idsls', '=', 'tmp_sls_geo.idsls')
+                ->leftJoin('sls', 'sls.idsubsls', '=', 'tmp_sls_geo.idsls')
                 ->whereNull('sls.id')
                 ->count();
         });

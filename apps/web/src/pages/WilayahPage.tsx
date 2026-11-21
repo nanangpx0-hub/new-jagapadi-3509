@@ -4,7 +4,10 @@ import { useQuery } from '@tanstack/react-query';
 import { CascadingRegionSelect, type DistrictItem, type VillageItem } from '../components/CascadingRegionSelect';
 import { Panel } from '../components/Panel';
 import { SlsBoundaryMap } from '../components/SlsBoundaryLayer';
-import { districtSlsStats, listVillageSls, villageSlsGeo } from '../lib/api';
+import { districtSlsStats, listVillageSls, regionSummary, villageSlsGeo } from '../lib/api';
+import { formatSlsCode } from '../lib/types';
+
+const fmt = (n: number | undefined) => (n == null ? '…' : n.toLocaleString('id-ID'));
 
 export function WilayahPage() {
   const [district, setDistrict] = useState<DistrictItem | null>(null);
@@ -16,6 +19,14 @@ export function WilayahPage() {
     const timer = window.setTimeout(() => setDebounced(slsSearch.trim()), 300);
     return () => window.clearTimeout(timer);
   }, [slsSearch]);
+
+  // Cakupan dihitung dari database (bukan angka tetap) agar ikut berubah saat master SLS diperbarui.
+  const totalsQuery = useQuery({
+    queryKey: ['region-summary'],
+    queryFn: regionSummary,
+    staleTime: 10 * 60_000,
+  });
+  const totals = totalsQuery.data;
 
   const statsQuery = useQuery({
     queryKey: ['district-sls-stats', district?.id],
@@ -44,7 +55,8 @@ export function WilayahPage() {
       <div>
         <h1 className="font-display text-2xl font-bold tracking-tight text-tinta">Master Wilayah &amp; SLS</h1>
         <p className="mt-0.5 text-xs text-tinta2">
-          31 kecamatan, 248 desa/kelurahan, dan 16.543 SLS (RT/RW/Dusun) Kabupaten Jember (BPS 3509) — terhubung PostGIS.
+          {fmt(totals?.total_districts)} kecamatan, {fmt(totals?.total_villages)} desa/kelurahan, dan {fmt(totals?.total_sls)} SLS
+          (sub-SLS RT/RW/Dusun) Kabupaten Jember (BPS 3509) — terhubung PostGIS.
         </p>
       </div>
 
@@ -64,11 +76,11 @@ export function WilayahPage() {
               </span>
               <div>
                 <p className="text-[11px] font-bold uppercase tracking-wider text-tinta3">Cakupan Wilayah</p>
-                <p className="font-display text-xl font-bold text-tinta">31 Kecamatan</p>
+                <p className="font-display text-xl font-bold text-tinta">{fmt(totals?.total_districts)} Kecamatan</p>
               </div>
             </div>
             <p className="mt-3 text-xs text-tinta2">
-              Terdiri dari 248 desa dan kelurahan di seluruh Kabupaten Jember (BPS 3509).
+              Terdiri dari {fmt(totals?.total_villages)} desa dan kelurahan di seluruh Kabupaten Jember (BPS 3509).
             </p>
           </div>
 
@@ -79,11 +91,12 @@ export function WilayahPage() {
               </span>
               <div>
                 <p className="text-[11px] font-bold uppercase tracking-wider text-tinta3">Satuan Lingkungan</p>
-                <p className="font-display text-xl font-bold text-tinta">16.543 SLS</p>
+                <p className="font-display text-xl font-bold text-tinta">{fmt(totals?.total_sls)} SLS</p>
               </div>
             </div>
             <p className="mt-3 text-xs text-tinta2">
-              Level terkecil RT, RW, dan Dusun untuk ketepatan spasial pelaporan OPT pangan.
+              Dihitung per sub-SLS (unit terkecil Wilkerstat) dari {fmt(totals?.total_sls_induk)} SLS induk
+              {totals?.period ? ` · periode ${totals.period}` : ''}.
             </p>
           </div>
 
@@ -111,7 +124,7 @@ export function WilayahPage() {
           {district.kemendagri_code ? ` · kode Kemendagri ${district.kemendagri_code}` : ''}
         </p>
         <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
-          <StatCard label="SLS di Kecamatan" value={statsQuery.data ? String(statsQuery.data.total_sls) : '—'} />
+          <StatCard label="SLS di Kecamatan" value={statsQuery.data ? statsQuery.data.total_sls.toLocaleString('id-ID') : '—'} />
           <StatCard label="Desa/Kelurahan" value={statsQuery.data ? String(statsQuery.data.total_villages) : '—'} />
           <StatCard label="Jiwa (Muatan KK)" value={statsQuery.data ? statsQuery.data.total_muatan.toLocaleString('id-ID') : '—'} />
           <StatCard label="Luas Wilayah (ha)" value={statsQuery.data ? statsQuery.data.total_luas_ha.toLocaleString('id-ID', { maximumFractionDigits: 1 }) : '—'} />
@@ -191,7 +204,7 @@ export function WilayahPage() {
                   {rows.map((sls) => (
                     <tr key={sls.id} className="transition-colors hover:bg-panel2">
                       <td className="px-4 py-2 text-tinta">{sls.name}</td>
-                      <td className="px-4 py-2 font-mono text-xs text-tinta2">{sls.code}</td>
+                      <td className="px-4 py-2 font-mono text-xs text-tinta2">{formatSlsCode(sls)}</td>
                       <td className="px-4 py-2 text-right tabular-nums text-tinta2">{sls.kk?.toLocaleString('id-ID') ?? '—'}</td>
                       <td className="px-4 py-2 text-right tabular-nums text-tinta2">{sls.muatan?.toLocaleString('id-ID') ?? '—'}</td>
                       <td className="px-4 py-2 text-right tabular-nums text-tinta2">

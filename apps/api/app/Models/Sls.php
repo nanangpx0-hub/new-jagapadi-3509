@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Models;
 
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
@@ -16,6 +17,8 @@ class Sls extends Model
         'district_id',
         'village_id',
         'idsls',
+        'idsubsls',
+        'kdsubsls',
         'period',
         'valid_from',
         'valid_to',
@@ -27,6 +30,27 @@ class Sls extends Model
         'muatan',
         'luas',
     ];
+
+    /**
+     * Satu baris = satu sub-SLS. Bila hanya idsls yang diisi, baris dianggap sub-SLS "00".
+     */
+    protected static function booted(): void
+    {
+        static::creating(static function (Sls $sls): void {
+            $sls->kdsubsls = (string) ($sls->kdsubsls ?: '00');
+            $sls->idsubsls = (string) ($sls->idsubsls ?: $sls->idsls.$sls->kdsubsls);
+        });
+    }
+
+    /** Hanya baris yang masih berlaku hari ini (belum dipensiunkan lewat valid_to). */
+    public function scopeAktif(Builder $query): Builder
+    {
+        $today = now()->toDateString();
+
+        return $query->where(static function (Builder $q) use ($today): void {
+            $q->whereNull('valid_to')->orWhere('valid_to', '>=', $today);
+        });
+    }
 
     protected function casts(): array
     {

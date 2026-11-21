@@ -24,7 +24,7 @@ adalah `apps/api/config/sdi.php`, yang disajikan read-only melalui
 | Instansi penyelenggara | Pemerintah Kabupaten Jember |
 | Pembina data | Badan Pusat Statistik Kabupaten Jember (3509) |
 | Tujuan | Mendukung konfirmasi fenomena lapangan untuk KSA, Ubinan, dan PDRB Lapangan Usaha A |
-| Cakupan wilayah | Kabupaten Jember (3509) — 31 kecamatan, 248 desa/kelurahan, 16.543 SLS |
+| Cakupan wilayah | Kabupaten Jember (3509) — 31 kecamatan, 248 desa/kelurahan, 16.775 sub-SLS (16.541 SLS induk, master Wilkerstat v3 periode 2026-S1) |
 | Periodisitas | Harian (laporan), bulanan (KSA), triwulan (PDRB) |
 | Unit observasi | SLS / segmen KSA |
 | Status rekomendasi | **Perlu rekomendasi Romantik BPS** (belum diperoleh) |

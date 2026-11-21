@@ -10,7 +10,7 @@ Platform dibangun dengan arsitektur Monorepo:
 * **Backend API (`apps/api`):** Laravel 11 (PHP 8.3 LTS), RESTful API, Spatie Permission (RBAC), Spatie Activitylog (Audit Log), Scramble OpenAPI 3.1 generator.
 * **Frontend Web & PWA (`apps/web`):** React 19, TypeScript, Vite, Tailwind CSS, React Query (@tanstack), Leaflet / React-Leaflet, Offline-first IndexedDB PWA.
 * **Shared Types (`packages/shared`):** Auto-generated TypeScript types langsung dari kontrak OpenAPI backend (`openapi-typescript`).
-* **Basis Data Spasial:** PostgreSQL 16 + PostGIS 3.4 untuk pemetaan koordinat, poligon kecamatan, desa, 16.543 SLS (Satuan Lingkungan Setempat), dan kluster spasial wabah.
+* **Basis Data Spasial:** PostgreSQL 16 + PostGIS 3.4 untuk pemetaan koordinat, poligon kecamatan, desa, 16.775 sub-SLS (16.541 SLS induk) (Satuan Lingkungan Setempat), dan kluster spasial wabah.
 * **Cache & Memory Store:** Redis 7 untuk akselerasi query spasial dan caching ringkasan fenomena.
 
 ```

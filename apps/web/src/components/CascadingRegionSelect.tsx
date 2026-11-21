@@ -2,7 +2,7 @@ import { Building2, ChevronDown, LandPlot, Loader2, Search, X } from 'lucide-rea
 import { useEffect, useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { listDistricts, listVillageSls, listVillages } from '../lib/api';
-import type { SlsItem } from '../lib/types';
+import { formatSlsCode, type SlsItem } from '../lib/types';
 
 export interface DistrictItem {
   id: number;
@@ -206,7 +206,7 @@ export function CascadingRegionSelect({
                   {selectedSls.name}
                 </p>
                 <p className="font-mono text-[11px] text-tinta3">
-                  {selectedSls.code} · {selectedSls.idsls}
+                  {formatSlsCode(selectedSls)} · {selectedSls.idsubsls ?? selectedSls.idsls}
                 </p>
               </div>
               <button
@@ -272,7 +272,7 @@ export function CascadingRegionSelect({
                             {item.name}
                           </span>
                           <span className="block font-mono text-[11px] text-tinta3">
-                            {item.code} · {item.idsls}
+                            {formatSlsCode(item)} · {item.idsubsls ?? item.idsls}
                           </span>
                         </span>
                       </button>

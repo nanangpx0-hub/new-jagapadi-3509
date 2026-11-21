@@ -8,6 +8,7 @@ use App\Http\Controllers\Controller;
 use App\Models\District;
 use App\Models\Sls;
 use App\Models\Village;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
@@ -23,7 +24,8 @@ final class SlsController extends Controller
         $search = trim((string) $request->query('search', ''));
         $perPage = min(1000, max(1, (int) $request->query('per_page', 500)));
 
-        $query = Sls::where('village_id', $village->id)->orderBy('idsls');
+        // Satu baris = satu sub-SLS aktif (periode aktif, belum dipensiunkan).
+        $query = $this->activeScope(Sls::where('village_id', $village->id))->orderBy('idsubsls');
 
         if ($search === '') {
             $items = $query->limit($perPage)->get();
@@ -58,7 +60,7 @@ final class SlsController extends Controller
 
                         return false;
                     }
-                    foreach (['name', 'code', 'idsls'] as $field) {
+                    foreach (['name', 'code', 'idsls', 'idsubsls'] as $field) {
                         $value = (string) ($item->{$field} ?? '');
                         if ($needle !== '' && str_contains(self::normalizeSearch($value), $needle)) {
                             return true;
@@ -79,6 +81,7 @@ final class SlsController extends Controller
             'data' => $items,
             'summary' => [
                 'total_sls' => $items->count(),
+                'total_sls_induk' => $items->pluck('idsls')->unique()->count(),
                 'total_kk' => (int) $items->sum('kk'),
                 'total_muatan' => (int) $items->sum('muatan'),
                 'total_luas_ha' => round((float) $items->sum('luas'), 6),
@@ -105,7 +108,7 @@ final class SlsController extends Controller
      */
     public function statsByDistrict(District $district): JsonResponse
     {
-        $base = Sls::where('district_id', $district->id);
+        $base = $this->activeScope(Sls::where('district_id', $district->id));
 
         return response()->json([
             'status' => 'ok',
@@ -113,7 +116,9 @@ final class SlsController extends Controller
                 'district_id' => $district->id,
                 'code' => $district->code,
                 'name' => $district->name,
+                // total_sls = jumlah sub-SLS (unit terkecil Wilkerstat); total_sls_induk = idsls unik.
                 'total_sls' => (int) (clone $base)->count(),
+                'total_sls_induk' => (int) (clone $base)->distinct()->count('idsls'),
                 'total_villages' => (int) (clone $base)->distinct('village_id')->count('village_id'),
                 'total_kk' => (int) (clone $base)->sum('kk'),
                 'total_muatan' => (int) (clone $base)->sum('muatan'),
@@ -173,9 +178,12 @@ final class SlsController extends Controller
         }
 
         $rows = $query
-            ->orderBy('sls.idsls')
+            ->where(static fn ($q) => $q->whereNull('sls.valid_to')->orWhere('sls.valid_to', '>=', now()->toDateString()))
+            ->orderBy('sls.idsubsls')
             ->select([
                 'sls.idsls',
+                'sls.idsubsls',
+                'sls.kdsubsls',
                 'sls.code',
                 'sls.name',
                 'sls.kk',
@@ -199,6 +207,8 @@ final class SlsController extends Controller
                 'type' => 'Feature',
                 'properties' => [
                     'idsls' => $row->idsls,
+                    'idsubsls' => $row->idsubsls,
+                    'kdsubsls' => $row->kdsubsls,
                     'code' => $row->code,
                     'name' => $row->name,
                     'kk' => $row->kk !== null ? (int) $row->kk : null,
@@ -218,5 +228,20 @@ final class SlsController extends Controller
             'features' => $features,
             'meta' => ['count' => count($features), 'simplify' => $simplify],
         ]);
+    }
+
+    /**
+     * @param  Builder<Sls>  $query
+     * @return Builder<Sls>
+     */
+    private function activeScope(Builder $query): Builder
+    {
+        $query->aktif();
+        $activePeriod = Sls::activePeriod();
+        if ($activePeriod !== null) {
+            $query->where('period', $activePeriod);
+        }
+
+        return $query;
     }
 }

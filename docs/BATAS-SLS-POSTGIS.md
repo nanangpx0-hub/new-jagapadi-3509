@@ -3,6 +3,32 @@
 > **Fitur:** Menampilkan poligon batas SLS (*Satuan Lingkungan Setempat*) di peta aplikasi JAGAPADI v3.
 > **Sumber data:** `data/poligon sls/3. kabupaten/sls_3509_Clean_final_fix.geojson` (16.543 poligon, ±40 MB).
 > **Status:** Terpasang & terverifikasi pada 2026-11-18 (WIB).
+> **Pembaruan 2026-11-21:** master diganti ke Wilkerstat **v3** (`sls_3509_Clean_final_fix_v3.geojson`) dengan unit **sub-SLS** — lihat §0. Angka 16.543 di bawah adalah catatan historis.
+
+---
+
+## 0. Master sub-SLS Wilkerstat v3 (2026-11-21)
+
+- Satu baris tabel `sls` = satu **sub-SLS**. Kunci unik: `(idsubsls, period)`; `idsubsls` = `idsls` (14 digit) + `kdsubsls` (2 digit).
+  SLS tanpa pemecahan memakai sub-SLS `00`.
+- Cakupan periode 2026-S1: **16.775 sub-SLS** dari **16.541 SLS induk**. Angka di halaman /wilayah dibaca dari
+  `GET /api/regions/summary`, tidak ditulis tetap di kode.
+- Selisih dengan master lama (16.543 SLS):
+  - 150 SLS kini terpecah menjadi sub-SLS. Baris `…00` lama diganti `…01/…02/…`.
+  - Tegal Besar `…0210` dan `…0211` digabung menjadi `35097100044042` (KAWASAN TERBANGUN PEMUKIMAN).
+  - Bintoro `…0050` menjadi sub-SLS `3509730005004702`.
+  - Ajung `3509030002 0019/0020` tukar RT sesuai v3.
+  - Semua perubahan tercatat di `sls_crosswalk` (153 baris).
+- Impor/pembaruan master (atribut + poligon sekaligus):
+
+  ```powershell
+  php -d memory_limit=3G artisan bps:import-sls "<path>\sls_3509_Clean_final_fix_v3.geojson" --period=2026-S1 --replace --dry-run
+  php -d memory_limit=3G artisan bps:import-sls "<path>\sls_3509_Clean_final_fix_v3.geojson" --period=2026-S1 --replace
+  ```
+
+  `--replace` menghapus sub-SLS yang tidak ada di berkas. Bila sub-SLS itu dirujuk laporan, baris tidak dihapus
+  tetapi dipensiunkan lewat `valid_to`. Jalankan `--dry-run` lebih dulu.
+- Cadangan sebelum impor v3: `data/backups/sls_sebelum_v3_2026-11-21.dump` (`pg_restore -t sls -t sls_crosswalk`).
 
 ---
 
