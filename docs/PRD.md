@@ -24,7 +24,7 @@ Untuk mencegah *scope creep* dan *breaking change* tersembunyi, berikut keputusa
 | 2.1 | **6 Domain Laporan Utama** (`hama`, `irigasi`, `pupuk`, `panen`, `cuaca`, `alat-sarana`) | **DIPERTAHANKAN (Inti)** | Disatukan di bawah tabel induk `reports` (*Class Table Inheritance*). Fase 2: Hama & Irigasi; Fase 4: Pupuk, Panen, Cuaca, Alat & Sarana. |
 | 2.2 | **Domain `laporan-lainnya` & `master_jenis_laporan`** | **DIHENTIKAN (Drop)** | Di DB lama hanya berisi 1 baris uji; sub-jenisnya (panen, alsintan, kerusakan cuaca, bibit) sudah tercakup secara terstruktur di 6 domain utama v3. |
 | 2.3 | **Integrasi `/api/external/*` & `honor_pelaporan` (SIMITRA)** | **DITANGGUHKAN (Opsional Fase 4+)** | Tidak masuk jalur kritis Fase 1–3. Jika SIMITRA masih membutuhkan sinkronisasi kegiatan/honor, diimplementasikan sebagai modul terpisah ber-middleware `X-API-Key` di Fase 4. |
-| 2.4 | **API Publik `/api/v1/bps/*`** | **DIUBAH KE INTERNAL** | Tidak dibuka sebagai API publik bebas; digantikan oleh endpoint analitik terautentikasi (`/api/v1/analytics/bps` & `/api/v1/analytics/ksa`) dan *queue scraper* internal. |
+| 2.4 | **API Publik `/api/v1/bps/*`** | **DIUBAH KE INTERNAL** | Tidak dibuka sebagai API publik bebas; digantikan oleh endpoint analitik terautentikasi (`/api/v1/analytics/bps` & `/api/v1/analytics/ksa`) dan *queue integrasi WebAPI BPS* internal. |
 | 2.5 | **Storytelling / Qwen AI (`/api/qwen/*`)** | **DIGANTI DETERMINISTIK** | Ketergantungan ke API LLM berbayar eksternal dihentikan. Digantikan ringkasan analitik berbasis aturan (*rule-based narrative*: deviasi estimasi vs rilis BPS & korelasi *lag-1* curah hujan/hama) di Fase 3. |
 | 2.6 | **Modul Feedback (`feedback`, `vote`)** | **DIHENTIKAN (Drop)** | Fokus aplikasi pada operasional pertanian; pelaporan kendala teknis aplikasi dilakukan melalui kanal operasional admin/helpdesk. |
 | 2.7 | **Soft Delete vs Hard Delete (`recycle-bin`)** | **SOFT DELETE + AUDIT LOG** | Tabel `reports`, `users`, dan master utama menggunakan `SoftDeletes` (`deleted_at`, `deleted_by`) + pencatatan wajib di `activity_log`. Tanpa UI *recycle bin* terpisah; hanya Admin yang dapat melihat/memulihkan data terhapus. |
@@ -38,10 +38,10 @@ Sistem menggunakan `spatie/laravel-permission` dengan **5 role eksplisit**. Kepe
 
 ### 3.1 Definisi 5 Role
 
-1. **`admin` (Administrator Sistem):** Pemilik penuh sistem; mengelola pengguna, master wilayah, master OPT, memverifikasi/menolak/mengarsipkan laporan seluruh kabupaten, memantau *queue*/scraper, dan melihat audit log.
+1. **`admin` (Administrator Sistem):** Pemilik penuh sistem; mengelola pengguna, master wilayah, master OPT, memverifikasi/menolak/mengarsipkan laporan seluruh kabupaten, memantau *queue*/integrasi WebAPI BPS, dan melihat audit log.
 2. **`operator` (Operator Data Kabupaten):** Pengelola operasional harian; memverifikasi/menolak laporan petugas yang masuk (`Submitted`), mengelola master OPT & usulan OPT, serta mengimpor/memperbarui data pendukung (KSA, BPS, harga, iklim). Tidak mengelola akun pengguna atau konfigurasi sistem.
 3. **`statistisi` (Analis & Verifikator Statistik):** Konsumen analitik & penjaga kualitas data; memiliki akses baca global ke seluruh laporan resmi (`Submitted` & `Diverifikasi`), dashboard, peta PostGIS, evaluasi akurasi panen, **hak verifikasi kualitas laporan**, serta **ekspor data penuh (XLSX/CSV/PDF)**.
-4. **`petugas` (Petugas/Mitra Pengumpul Data Lapangan):** Ujung tombak pelaporan di lahan. Pada praktiknya role ini **diisi oleh mitra statistik BPS Kabupaten Jember** dan — sesuai rencana — oleh **PPL (Penyuluh Pertanian Lapangan) / petugas pengolah data tingkat kecamatan di Dinas TPHP Kabupaten Jember**. Membuat draf laporan (online maupun offline PWA), mengambil titik GPS & foto lapangan, mengirim (`submit`) dan memperbaiki laporan miliknya yang ditolak (`resubmit`), mengajukan usulan OPT baru, serta melihat dashboard/peta/riwayat **khusus laporan miliknya sendiri**.
+4. **`petugas` (Petugas/Mitra Pengumpul Data Lapangan):** Ujung tombak pelaporan di lahan. Pada praktiknya role ini **diisi oleh mitra statistik BPS Kabupaten Jember** dan — sesuai rencana — oleh **PPL (Penyuluh Pertanian Lapangan) / petugas pengolah data tingkat kecamatan**. Membuat draf laporan (online maupun offline PWA), mengambil titik GPS & foto lapangan, mengirim (`submit`) dan memperbaiki laporan miliknya yang ditolak (`resubmit`), mengajukan usulan OPT baru, serta melihat dashboard/peta/riwayat **khusus laporan miliknya sendiri**.
 5. **`viewer` (Pimpinan / Eksekutif):** Konsumen informasi baca-saja (*read-only*); memantau KPI dashboard tingkat kabupaten/kecamatan/desa, peta sebaran interaktif, tren KSA/BPS/harga/iklim, dan mengunduh laporan ekspor resmi.
 
 ### 3.2 Matriks Permission per Modul
@@ -72,7 +72,9 @@ Keterangan:
 | **Laporan — Hapus (Soft Delete)** | `reports.delete` | **G (Semua)** | — | — | **O (Hanya `Draf` miliknya)** | — |
 | **Dashboard & Peta Sebaran** | `dashboard.view` | **G** (+ opsi `include_draft`) | **G** (Resmi) | **G** (Resmi) | **O** (Scoped miliknya + opsi `include_draft`) | **G** (Resmi) |
 | **Data Referensi (KSA, BPS, Harga, Iklim)** — Lihat | `reference-data.view` | **G (R)** | **G (R)** | **G (R)** | **G (R)** | **G (R)** |
-| **Data Referensi (KSA, BPS, Harga, Iklim)** — Impor/Input/Scraper | `reference-data.manage` | **G (CRUD)** | **G (CRU)** | **G (CRU)** | — | — |
+| **Data Referensi (KSA, BPS, Harga, Iklim)** — Impor/Input/Integrasi WebAPI | `reference-data.manage` | **G (CRUD)** | **G (CRU)** | **G (CRU)** | — | — |
+| **Impor KSA resmi** (`POST /api/v1/reference/ksa/import`, CSV) | `reference-data.manage` | **G** | **G** | **G** | — | — |
+| **Ekspor data mikro** (identitas petugas) | `exports.microdata` | **G** | **G** | **G** | — | — |
 | **Ekspor Data (XLSX, CSV, PDF)** | `exports.generate` | **G** | **G** | **G** | **O (Miliknya)** | **G** |
 
 ---
@@ -315,4 +317,4 @@ Untuk menjamin keandalan di area persawahan Kabupaten Jember yang bersinyal lema
 
 ## Amandemen 2026-11-05
 
-- **Komposisi role `petugas` diperjelas** berdasarkan klarifikasi pemilik produk: pengumpul laporan di lapangan adalah **mitra statistik BPS Kabupaten Jember**, dengan rencana perluasan ke **PPL / petugas pengolah data tingkat kecamatan di Dinas TPHP Kabupaten Jember**. Definisi peran di §3.1 diperbarui; matriks permission dan perilaku role tidak berubah.
+- **Komposisi role `petugas` diperjelas** berdasarkan klarifikasi pemilik produk: pengumpul laporan di lapangan adalah **mitra statistik BPS Kabupaten Jember**, dengan rencana perluasan ke **PPL / petugas pengolah data tingkat kecamatan**. Definisi peran di §3.1 diperbarui; matriks permission dan perilaku role tidak berubah.

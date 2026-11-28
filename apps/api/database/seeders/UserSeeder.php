@@ -48,6 +48,7 @@ class UserSeeder extends Seeder
                 'email' => 'petugas@jagapadi.test',
                 'phone' => '081234567893',
                 'nip' => '199204042016041004',
+                'mitra_code' => 'MITRA-3509-001',
                 'role' => 'petugas',
             ],
             [
@@ -63,14 +64,20 @@ class UserSeeder extends Seeder
             $role = $data['role'];
             unset($data['role']);
 
-            $user = User::updateOrCreate(
-                ['email' => $data['email']],
-                array_merge($data, [
+            // Akun yang sudah ada: perbarui profil saja tanpa menimpa kata sandi,
+            // tetapi pastikan flag wajib ganti sandi dinonaktifkan.
+            $user = User::where('email', $data['email'])->first();
+            if ($user) {
+                $user->update(array_merge($data, [
+                    'must_change_password' => false,
+                ]));
+            } else {
+                $user = User::create(array_merge($data, [
                     'password' => $defaultPassword,
                     'is_active' => true,
                     'must_change_password' => false,
-                ])
-            );
+                ]));
+            }
 
             $user->syncRoles([$role]);
         }

@@ -18,6 +18,14 @@ import { Link, useLocation, useNavigate, useParams } from 'react-router-dom';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { Panel } from '../components/Panel';
 import { StatusBadge } from '../components/StatusBadge';
+import { Alert, AlertDescription } from '@/components/ui/alert';
+import { Badge } from '@/components/ui/badge';
+import { Button } from '@/components/ui/button';
+import { Input } from '@/components/ui/input';
+import { Label } from '@/components/ui/label';
+import { SelectField } from '@/components/ui/select-field';
+import { Textarea } from '@/components/ui/textarea';
+import { cn } from '@/lib/utils';
 import {
   archiveReport,
   createFollowup,
@@ -36,6 +44,9 @@ import {
   REPORT_STATUS_LABEL,
   REPORT_TYPE_LABEL,
 } from '../lib/types';
+import { formatCropPhaseLabel } from '../lib/cropPhases';
+import { kamusLabel, kamusOpsi } from '../lib/kamus';
+import { WeatherComparisonPanel } from '../components/WeatherComparisonPanel';
 
 function formatDateTimeId(value: string): string {
   return new Intl.DateTimeFormat('id-ID', {
@@ -91,6 +102,8 @@ export function ReportDetailPage() {
     void queryClient.invalidateQueries({ queryKey: ['report', reportId] });
     void queryClient.invalidateQueries({ queryKey: ['report-followups', reportId] });
     void queryClient.invalidateQueries({ queryKey: ['reports'] });
+    void queryClient.invalidateQueries({ queryKey: ['reports-submitted-count'] });
+    void queryClient.invalidateQueries({ queryKey: ['report-metrics'] });
   };
 
   const handleSaveFollowup = async () => {
@@ -119,7 +132,7 @@ export function ReportDetailPage() {
     }
   };
 
-  const run = async (operation: () => Promise<unknown>, successMessage: string) => {
+  const run = async (operation: () => Promise<unknown>, successMessage: string): Promise<boolean> => {
     setActionError(null);
     try {
       await operation();
@@ -128,8 +141,10 @@ export function ReportDetailPage() {
       setRejectOpen(false);
       setRejectReason('');
       setVerifyNotes('');
+      return true;
     } catch (err) {
       setActionError(err instanceof Error ? err.message : 'Aksi gagal.');
+      return false;
     }
   };
 
@@ -165,9 +180,9 @@ export function ReportDetailPage() {
         <Link to="/reports" className="inline-flex min-h-11 items-center gap-1.5 text-sm font-semibold text-tinta2 hover:text-tinta">
           <ArrowLeft size={17} aria-hidden="true" /> Kembali
         </Link>
-        <p role="alert" className="rounded-md border border-chip-ditolak-bg bg-chip-ditolak-bg/40 px-4 py-3 text-sm font-semibold text-chip-ditolak-fg">
+        <Alert className="border-chip-ditolak-bg bg-chip-ditolak-bg/40 text-sm font-semibold text-chip-ditolak-fg">
           Laporan tidak ditemukan atau Anda tidak memiliki akses.
-        </p>
+        </Alert>
       </div>
     );
   }
@@ -175,14 +190,17 @@ export function ReportDetailPage() {
   const isOwner = user?.id === report.user?.id;
   const isAdmin = Boolean(user?.roles.includes('superadmin') || user?.roles.includes('admin'));
   const isEditable = report.status === 'Draf' || report.status === 'Ditolak';
-  const canVerify = hasPermission('reports.verify') && report.status === 'Submitted';
+  // J-4: four-eyes — sembunyikan aksi verifikasi pada laporan milik sendiri.
+  const canVerify = hasPermission('reports.verify')
+    && report.status === 'Submitted'
+    && !isOwner;
   const canArchive = hasPermission('reports.archive') && report.status === 'Diverifikasi';
   const canDelete =
     (user && hasPermission('reports.delete') && isAdmin) ||
     (isOwner && report.status === 'Draf');
   const canEdit = isEditable && (isOwner || isAdmin);
   const canSubmit = isEditable && (isOwner || isAdmin);
-  const canAddPhoto = isOwner || isAdmin;
+  const canAddPhoto = isEditable && (isOwner || isAdmin);
 
   return (
     <div className="space-y-4">
@@ -211,26 +229,32 @@ export function ReportDetailPage() {
       </div>
 
       {actionNotice && (
-        <p role="status" className="rounded-md border border-chip-verifikasi-bg bg-chip-verifikasi-bg/40 px-4 py-2.5 text-xs font-semibold text-chip-verifikasi-fg">
-          {actionNotice}
-        </p>
+        <Alert role="status" className="rounded-md border border-chip-verifikasi-bg bg-chip-verifikasi-bg/40 px-4 py-2.5 text-xs font-semibold text-chip-verifikasi-fg">
+          <AlertDescription className="text-xs font-semibold text-chip-verifikasi-fg">
+            {actionNotice}
+          </AlertDescription>
+        </Alert>
       )}
       {actionError && (
-        <p role="alert" className="rounded-md border border-chip-ditolak-bg bg-chip-ditolak-bg/40 px-4 py-2.5 text-xs font-semibold text-chip-ditolak-fg">
-          {actionError}
-        </p>
+        <Alert className="border-chip-ditolak-bg bg-chip-ditolak-bg/40 px-4 py-2.5 text-xs font-semibold text-chip-ditolak-fg">
+          <AlertDescription className="text-xs font-semibold text-chip-ditolak-fg">
+            {actionError}
+          </AlertDescription>
+        </Alert>
       )}
       {report.is_coordinate_mismatch && (
-        <div
+        <Alert
           role="alert"
           className="flex items-start gap-2.5 rounded-md border border-chip-warn-bg bg-chip-warn-bg/40 px-4 py-3 text-xs font-semibold text-chip-warn-fg"
         >
-          <TriangleAlert size={18} className="mt-0.5 shrink-0" aria-hidden="true" />
-          <span>
-            Titik GPS laporan ini berada <strong>di luar batas desa/kecamatan</strong> yang dipilih.
-            Verifikator akan memeriksa kesesuaian lokasi sebelum memvalidasi.
-          </span>
-        </div>
+          <AlertDescription className="flex items-start gap-2.5 text-xs font-semibold text-chip-warn-fg">
+            <TriangleAlert size={18} className="mt-0.5 shrink-0" aria-hidden="true" />
+            <span>
+              Titik GPS laporan ini berada <strong>di luar batas desa/kecamatan</strong> yang dipilih.
+              Verifikator akan memeriksa kesesuaian lokasi sebelum memvalidasi.
+            </span>
+          </AlertDescription>
+        </Alert>
       )}
 
       <div className="grid gap-5 xl:grid-cols-3">
@@ -243,8 +267,14 @@ export function ReportDetailPage() {
                 <dd className="mt-0.5 text-sm font-semibold text-tinta">{REPORT_TYPE_LABEL[report.report_type]}</dd>
               </div>
               <div>
-                <dt className="text-[11px] font-semibold uppercase tracking-wider text-tinta3">Tanggal</dt>
+                <dt className="text-[11px] font-semibold uppercase tracking-wider text-tinta3">Tanggal laporan</dt>
                 <dd className="mt-0.5 text-sm text-tinta">{formatDateTimeId(report.report_date)}</dd>
+              </div>
+              <div>
+                <dt className="text-[11px] font-semibold uppercase tracking-wider text-tinta3">Tanggal kejadian</dt>
+                <dd className="mt-0.5 text-sm text-tinta">
+                  {report.event_date ? formatDateTimeId(report.event_date) : '—'}
+                </dd>
               </div>
               <div>
                 <dt className="text-[11px] font-semibold uppercase tracking-wider text-tinta3">Kecamatan</dt>
@@ -294,6 +324,15 @@ export function ReportDetailPage() {
                 <dt className="text-[11px] font-semibold uppercase tracking-wider text-tinta3">Pelapor</dt>
                 <dd className="mt-0.5 text-sm text-tinta">{report.user?.name ?? '—'}</dd>
               </div>
+              {(report.verifiedByUser || report.verified_at) && (
+                <div className="sm:col-span-2">
+                  <dt className="text-[11px] font-semibold uppercase tracking-wider text-tinta3">Diverifikasi oleh</dt>
+                  <dd className="mt-0.5 text-sm text-tinta">
+                    {report.verifiedByUser?.name ?? '—'}
+                    {report.verified_at ? ` · ${formatDateTimeId(report.verified_at)}` : ''}
+                  </dd>
+                </div>
+              )}
               {report.verification_notes && (
                 <div className="sm:col-span-2 rounded-md border border-garis bg-panel2 p-3">
                   <dt className="text-[11px] font-semibold uppercase tracking-wider text-tinta3">Catatan Verifikasi</dt>
@@ -312,13 +351,26 @@ export function ReportDetailPage() {
                 <Detail label="Fase KSA" value={report.ksa_phase ?? '—'} />
                 <Detail
                   label="Dampak Indikator"
-                  value={report.statistical_impacts?.length ? report.statistical_impacts.join(', ') : '—'}
+                  value={report.statistical_impacts?.length ? report.statistical_impacts.map((k) => kamusLabel('statistical_impacts', k)).join(', ') : '—'}
                 />
                 <Detail label="Subround" value={report.subround ? `SR ${report.subround}` : '—'} />
                 <Detail label="Triwulan" value={report.quarter ? `Tw ${report.quarter}` : '—'} />
               </dl>
             </Panel>
           )}
+
+          {/* Pemeriksaan kewajaran otomatis (P1-6) */}
+          {(report.quality_flags?.length ?? 0) > 0 ? (
+            <Panel title="Pemeriksaan Kewajaran — Perlu Perhatian" bodyClassName="p-5">
+              <ul className="space-y-2">
+                {report.quality_flags?.map((flag, index) => (
+                  <li key={`${flag.kode}-${index}`} className="rounded-md border border-chip-warn-bg bg-chip-warn-bg/30 px-3 py-2 text-sm text-chip-warn-fg">
+                    <span className="font-mono text-[11px] font-bold">{flag.kode}</span> — {flag.pesan}
+                  </li>
+                ))}
+              </ul>
+            </Panel>
+          ) : null}
 
           {/* Detail domain */}
           <Panel
@@ -336,7 +388,7 @@ export function ReportDetailPage() {
                 <Detail label="OPT" value={report.pestDetail.opt?.name ?? `#${report.pestDetail.opt_id}`} />
                 <Detail label="Komoditas" value={report.pestDetail.crop_type ?? '—'} />
                 <Detail label="Umur tanaman" value={report.pestDetail.crop_age_days != null ? `${report.pestDetail.crop_age_days} hari` : '—'} />
-                <Detail label="Fase" value={report.pestDetail.crop_phase ?? '—'} />
+                <Detail label="Fase" value={formatCropPhaseLabel(report.pestDetail.crop_type, report.pestDetail.crop_phase)} />
                 <Detail label="Intensitas" value={report.pestDetail.intensity_level} />
                 <Detail
                   label="Populasi terukur"
@@ -358,17 +410,34 @@ export function ReportDetailPage() {
                   <dt className="text-[11px] font-semibold uppercase tracking-wider text-tinta3">Status ETL</dt>
                   <dd className="mt-1">
                     {report.pestDetail.is_above_etl ? (
-                      <span className="inline-flex items-center gap-1.5 rounded-full border border-chip-warn-bg bg-chip-warn-bg/40 px-3 py-1.5 text-xs font-bold text-chip-warn-fg">
+                      <Badge
+                        variant="outline"
+                        className={cn(
+                          'inline-flex items-center gap-1.5 rounded-full border px-3 py-1.5 text-xs font-bold',
+                          'border-chip-warn-bg bg-chip-warn-bg/40 text-chip-warn-fg',
+                        )}
+                      >
                         ⚠️ Di Atas Ambang Ekonomi (ETL) — Perlu Tindakan Segera
-                      </span>
+                      </Badge>
                     ) : report.pestDetail.population_intensity != null ? (
-                      <span className="inline-flex items-center gap-1.5 rounded-full border border-chip-verifikasi-bg bg-chip-verifikasi-bg/40 px-3 py-1.5 text-xs font-bold text-chip-verifikasi-fg">
+                      <Badge
+                        variant="outline"
+                        className={cn(
+                          'inline-flex items-center gap-1.5 rounded-full border px-3 py-1.5 text-xs font-bold',
+                          'border-chip-verifikasi-bg bg-chip-verifikasi-bg/40 text-chip-verifikasi-fg',
+                        )}
+                      >
                         Di Bawah Ambang Ekonomi (ETL)
-                      </span>
+                      </Badge>
                     ) : (
-                      <span className="inline-flex items-center rounded-full border border-garis bg-panel2 px-3 py-1.5 text-xs font-semibold text-tinta2">
+                      <Badge
+                        variant="outline"
+                        className={cn(
+                          'inline-flex items-center rounded-full border border-garis bg-panel2 px-3 py-1.5 text-xs font-semibold text-tinta2',
+                        )}
+                      >
                         Belum Dinilai (populasi tidak diisi)
-                      </span>
+                      </Badge>
                     )}
                   </dd>
                 </div>
@@ -393,9 +462,18 @@ export function ReportDetailPage() {
             ) : report.report_type === 'fertilizer' && report.fertilizerDetail ? (
               <dl className="grid grid-cols-2 gap-x-6 gap-y-3 sm:grid-cols-3">
                 <Detail label="Jenis pupuk" value={report.fertilizerDetail.fertilizer_type} />
-                <Detail label="Takaran" value={`${report.fertilizerDetail.dosage_amount} ${report.fertilizerDetail.dosage_unit}`} />
-                <Detail label="Cara aplikasi" value={report.fertilizerDetail.application_method ?? '—'} />
-                <Detail label="Ketersediaan" value={report.fertilizerDetail.availability_status ?? '—'} />
+                {report.fertilizerDetail.dosage_amount != null &&
+                  report.fertilizerDetail.dosage_amount !== '' &&
+                  report.fertilizerDetail.dosage_unit ? (
+                  <Detail
+                    label="Takaran"
+                    value={`${report.fertilizerDetail.dosage_amount} ${report.fertilizerDetail.dosage_unit}`}
+                  />
+                ) : null}
+                {report.fertilizerDetail.application_method ? (
+                  <Detail label="Cara aplikasi" value={report.fertilizerDetail.application_method} />
+                ) : null}
+                <Detail label="Ketersediaan" value={report.fertilizerDetail.availability_status ?? '-'} />
               </dl>
             ) : report.report_type === 'harvest' && report.harvestDetail ? (
               <dl className="grid grid-cols-2 gap-x-6 gap-y-3 sm:grid-cols-3">
@@ -407,6 +485,7 @@ export function ReportDetailPage() {
                 <Detail label="Harga petani" value={report.harvestDetail.farmer_price_per_kg != null ? `Rp ${Number(report.harvestDetail.farmer_price_per_kg).toLocaleString('id-ID')}/kg` : '—'} />
               </dl>
             ) : report.report_type === 'weather' && report.weatherDetail ? (
+              <>
               <dl className="grid grid-cols-2 gap-x-6 gap-y-3 sm:grid-cols-3">
                 <Detail label="Kondisi" value={report.weatherDetail.weather_condition} />
                 <Detail label="Suhu" value={report.weatherDetail.temperature_c != null ? `${report.weatherDetail.temperature_c} °C` : '—'} />
@@ -416,6 +495,8 @@ export function ReportDetailPage() {
                 <Detail label="Arah angin" value={report.weatherDetail.wind_direction ?? '—'} />
                 <Detail label="Luas terdampak" value={report.weatherDetail.impacted_area_ha != null ? `${report.weatherDetail.impacted_area_ha} ha` : '—'} />
               </dl>
+              <WeatherComparisonPanel reportId={report.id} />
+              </>
             ) : report.report_type === 'equipment' && report.equipmentDetail ? (
               <dl className="grid grid-cols-2 gap-x-6 gap-y-3 sm:grid-cols-3">
                 <Detail label="Kategori" value={report.equipmentDetail.equipment_category} />
@@ -440,14 +521,15 @@ export function ReportDetailPage() {
               title="Riwayat Pengendalian / Gerdal"
               actions={
                 (isOwner || isAdmin) ? (
-                  <button
+                  <Button
                     type="button"
+                    size="sm"
                     onClick={() => setFollowupOpen((v) => !v)}
                     className="inline-flex min-h-9 items-center gap-1.5 rounded-md bg-cta px-3 text-xs font-bold text-ctafg hover:bg-sawah800"
                   >
                     <ClipboardPlus size={14} aria-hidden="true" />
                     Catat Tindak Lanjut Gerdal
-                  </button>
+                  </Button>
                 ) : undefined
               }
               bodyClassName="p-5"
@@ -455,45 +537,40 @@ export function ReportDetailPage() {
               {followupOpen && (isOwner || isAdmin) ? (
                 <div className="mb-4 grid gap-3 rounded-md border border-garis bg-panel2 p-4">
                   <div className="grid gap-3 sm:grid-cols-2">
-                    <label className="block">
+                    <Label className="block">
                       <span className="mb-1 block text-[11px] font-semibold uppercase tracking-wider text-tinta3">Tanggal aksi</span>
-                      <input type="date" value={fogDate} onChange={(e) => setFogDate(e.target.value)} className="min-h-11 w-full rounded-md border border-garis bg-panel px-3 text-sm text-tinta" />
-                    </label>
-                    <label className="block">
+                      <Input type="date" value={fogDate} onChange={(e) => setFogDate(e.target.value)} className="min-h-11 w-full rounded-md border border-garis bg-panel px-3 text-sm text-tinta" />
+                    </Label>
+                    <Label className="block">
                       <span className="mb-1 block text-[11px] font-semibold uppercase tracking-wider text-tinta3">Metode pengendalian</span>
-                      <select value={fogMethod} onChange={(e) => setFogMethod(e.target.value)} className="min-h-11 w-full rounded-md border border-garis bg-panel px-3 text-sm text-tinta">
-                        <option>Mekanis</option>
-                        <option>Hayati</option>
-                        <option>Kimiawi</option>
-                      </select>
-                    </label>
-                    <label className="block">
+                      <SelectField value={fogMethod} onChange={(e) => setFogMethod(e.target.value)} className="min-h-11 w-full rounded-md border border-garis bg-panel px-3 text-sm text-tinta">
+                        {kamusOpsi('followup.control_method').map((o) => <option key={o.kode} value={o.kode}>{o.label}</option>)}
+                      </SelectField>
+                    </Label>
+                    <Label className="block">
                       <span className="mb-1 block text-[11px] font-semibold uppercase tracking-wider text-tinta3">Luas terkendali (ha)</span>
-                      <input type="number" min={0} step="0.01" inputMode="decimal" value={fogArea} onChange={(e) => setFogArea(e.target.value)} placeholder="1.5" className="min-h-11 w-full rounded-md border border-garis bg-panel px-3 text-sm text-tinta" />
-                    </label>
-                    <label className="block">
+                      <Input type="number" min={0} step="0.01" inputMode="decimal" value={fogArea} onChange={(e) => setFogArea(e.target.value)} placeholder="1.5" className="min-h-11 w-full rounded-md border border-garis bg-panel px-3 text-sm text-tinta" />
+                    </Label>
+                    <Label className="block">
                       <span className="mb-1 block text-[11px] font-semibold uppercase tracking-wider text-tinta3">Status hasil</span>
-                      <select value={fogOutcome} onChange={(e) => setFogOutcome(e.target.value)} className="min-h-11 w-full rounded-md border border-garis bg-panel px-3 text-sm text-tinta">
-                        <option>Terkendali</option>
-                        <option>Menurun</option>
-                        <option>Tetap</option>
-                        <option>Meluas</option>
-                      </select>
-                    </label>
-                    <label className="block sm:col-span-2">
+                      <SelectField value={fogOutcome} onChange={(e) => setFogOutcome(e.target.value)} className="min-h-11 w-full rounded-md border border-garis bg-panel px-3 text-sm text-tinta">
+                        {kamusOpsi('followup.outcome_status').map((o) => <option key={o.kode} value={o.kode}>{o.label}</option>)}
+                      </SelectField>
+                    </Label>
+                    <Label className="block sm:col-span-2">
                       <span className="mb-1 block text-[11px] font-semibold uppercase tracking-wider text-tinta3">Bahan aktif (agens hayati / pestisida)</span>
-                      <input value={fogChemicals} onChange={(e) => setFogChemicals(e.target.value)} placeholder="Beauveria bassiana / Pimetrozen…" className="min-h-11 w-full rounded-md border border-garis bg-panel px-3 text-sm text-tinta" />
-                    </label>
-                    <label className="block sm:col-span-2">
+                      <Input value={fogChemicals} onChange={(e) => setFogChemicals(e.target.value)} placeholder="Beauveria bassiana / Pimetrozen…" className="min-h-11 w-full rounded-md border border-garis bg-panel px-3 text-sm text-tinta" />
+                    </Label>
+                    <Label className="block sm:col-span-2">
                       <span className="mb-1 block text-[11px] font-semibold uppercase tracking-wider text-tinta3">Catatan</span>
-                      <textarea value={fogNotes} onChange={(e) => setFogNotes(e.target.value)} className="min-h-20 w-full rounded-md border border-garis bg-panel px-3 py-2 text-sm text-tinta" placeholder="Ket. pelaksanaan Gerdal…" />
-                    </label>
+                      <Textarea value={fogNotes} onChange={(e) => setFogNotes(e.target.value)} className="min-h-20 w-full rounded-md border border-garis bg-panel px-3 py-2 text-sm text-tinta" placeholder="Ket. pelaksanaan Gerdal…" />
+                    </Label>
                   </div>
                   <div className="flex justify-end gap-2">
-                    <button type="button" onClick={() => setFollowupOpen(false)} className="min-h-11 rounded-md border border-garis px-4 text-sm font-semibold text-tinta2">Batal</button>
-                    <button type="button" disabled={followupBusy} onClick={() => void handleSaveFollowup()} className="min-h-11 rounded-md bg-cta px-4 text-sm font-bold text-ctafg disabled:opacity-60">
+                    <Button type="button" variant="outline" onClick={() => setFollowupOpen(false)} className="min-h-11 rounded-md border border-garis px-4 text-sm font-semibold text-tinta2">Batal</Button>
+                    <Button type="button" disabled={followupBusy} onClick={() => void handleSaveFollowup()} className="min-h-11 rounded-md bg-cta px-4 text-sm font-bold text-ctafg disabled:opacity-60">
                       {followupBusy ? 'Menyimpan…' : 'Simpan'}
-                    </button>
+                    </Button>
                   </div>
                 </div>
               ) : null}
@@ -520,7 +597,7 @@ export function ReportDetailPage() {
                         <p className="text-sm font-bold text-tinta">
                           Sesudah Gerdal — {item.outcome_status} · {item.control_method}
                         </p>
-                        <span className="rounded-full bg-chip-verifikasi-bg px-2 py-0.5 text-[11px] font-bold text-chip-verifikasi-fg">{item.control_method}</span>
+                        <Badge variant="outline" className="rounded-full bg-chip-verifikasi-bg px-2 py-0.5 text-[11px] font-bold text-chip-verifikasi-fg">{item.control_method}</Badge>
                       </div>
                       <p className="mt-0.5 text-xs text-tinta2">
                         {item.action_date}
@@ -542,7 +619,7 @@ export function ReportDetailPage() {
             actions={
               canAddPhoto && (report.photos?.length ?? 0) < 5 ? (
                 <>
-                  <input
+                  <Input
                     ref={photoInputRef}
                     type="file"
                     accept="image/jpeg,image/png"
@@ -550,15 +627,17 @@ export function ReportDetailPage() {
                     onChange={(e) => void handleAddPhoto(e)}
                     aria-label="Unggah foto"
                   />
-                  <button
+                  <Button
                     type="button"
+                    variant="outline"
+                    size="sm"
                     onClick={() => photoInputRef.current?.click()}
                     disabled={uploadingPhoto}
                     className="inline-flex min-h-9 items-center gap-1.5 rounded-md border border-garis px-3 text-xs font-bold text-cta hover:border-cta disabled:opacity-60"
                   >
                     {uploadingPhoto ? <Loader2 size={14} className="animate-spin" aria-hidden="true" /> : <Camera size={14} aria-hidden="true" />}
                     Unggah
-                  </button>
+                  </Button>
                 </>
               ) : undefined
             }
@@ -594,22 +673,22 @@ export function ReportDetailPage() {
           <Panel title="Aksi" bodyClassName="p-5">
             <div className="space-y-2">
               {canSubmit && (
-                <button
+                <Button
                   type="button"
                   onClick={() => void run(() => submitReport(report.id), 'Laporan terkirim untuk verifikasi.')}
                   className="inline-flex min-h-12 w-full items-center justify-center gap-2 rounded-md bg-cta px-4 text-sm font-bold text-ctafg transition-colors hover:bg-sawah800"
                 >
                   <Send size={18} aria-hidden="true" />
                   {report.status === 'Ditolak' ? 'Kirim Ulang' : 'Kirim untuk Verifikasi'}
-                </button>
+                </Button>
               )}
               {canVerify && (
                 <>
                   <div className="rounded-md border border-garis bg-panel2 p-3">
-                    <label className="mb-1 block text-[11px] font-semibold text-tinta2" htmlFor="verify_notes">
+                    <Label className="mb-1 block text-[11px] font-semibold text-tinta2" htmlFor="verify_notes">
                       Catatan verifikasi (opsional)
-                    </label>
-                    <textarea
+                    </Label>
+                    <Textarea
                       id="verify_notes"
                       className="min-h-16 w-full rounded-md border border-garis bg-panel px-3 py-2 text-sm text-tinta focus:outline-none focus:ring-2 focus:ring-cta"
                       value={verifyNotes}
@@ -617,29 +696,30 @@ export function ReportDetailPage() {
                       placeholder="Sesuai sampel lapangan…"
                     />
                   </div>
-                  <button
+                  <Button
                     type="button"
                     onClick={() => void run(() => verifyReport(report.id, verifyNotes || undefined), 'Laporan terverifikasi.')}
                     className="inline-flex min-h-12 w-full items-center justify-center gap-2 rounded-md bg-cta px-4 text-sm font-bold text-ctafg transition-colors hover:bg-sawah800"
                   >
                     <BadgeCheck size={18} aria-hidden="true" />
                     Verifikasi Laporan
-                  </button>
+                  </Button>
                   {!rejectOpen ? (
-                    <button
+                    <Button
                       type="button"
+                      variant="outline"
                       onClick={() => setRejectOpen(true)}
                       className="inline-flex min-h-12 w-full items-center justify-center gap-2 rounded-md border border-chip-ditolak-fg/40 bg-transparent px-4 text-sm font-bold text-chip-ditolak-fg transition-colors hover:bg-chip-ditolak-bg/30"
                     >
                       <X size={18} aria-hidden="true" />
                       Tolak…
-                    </button>
+                    </Button>
                   ) : (
                     <div className="rounded-md border border-chip-ditolak-bg bg-chip-ditolak-bg/20 p-3">
-                      <label className="mb-1 block text-[11px] font-semibold text-chip-ditolak-fg" htmlFor="reject_reason">
+                      <Label className="mb-1 block text-[11px] font-semibold text-chip-ditolak-fg" htmlFor="reject_reason">
                         Alasan penolakan (min. 5 karakter) *
-                      </label>
-                      <textarea
+                      </Label>
+                      <Textarea
                         id="reject_reason"
                         className="min-h-20 w-full rounded-md border border-garis bg-panel px-3 py-2 text-sm text-tinta focus:outline-none focus:ring-2 focus:ring-cta"
                         value={rejectReason}
@@ -647,43 +727,46 @@ export function ReportDetailPage() {
                         placeholder="Foto tidak jelas, koordinat di luar lokasi…"
                       />
                       <div className="mt-2 flex gap-2">
-                        <button
+                        <Button
                           type="button"
+                          variant="outline"
                           onClick={() => setRejectOpen(false)}
                           className="min-h-11 flex-1 rounded-md border border-garis px-3 text-xs font-bold text-tinta2"
                         >
                           Batal
-                        </button>
-                        <button
+                        </Button>
+                        <Button
                           type="button"
                           onClick={() => void run(() => rejectReport(report.id, rejectReason), 'Laporan ditolak.')}
                           disabled={rejectReason.trim().length < 5}
                           className="min-h-11 flex-1 rounded-md bg-chip-ditolak-fg px-3 text-xs font-bold text-white disabled:opacity-50"
                         >
                           Tolak Laporan
-                        </button>
+                        </Button>
                       </div>
                     </div>
                   )}
                 </>
               )}
               {canArchive && (
-                <button
+                <Button
                   type="button"
+                  variant="outline"
                   onClick={() => void run(() => archiveReport(report.id), 'Laporan diarsipkan.')}
                   className="inline-flex min-h-12 w-full items-center justify-center gap-2 rounded-md border border-garis bg-panel2 px-4 text-sm font-bold text-tinta transition-colors hover:border-cta hover:text-cta"
                 >
                   <Archive size={18} aria-hidden="true" />
                   Arsipkan Laporan
-                </button>
+                </Button>
               )}
               {canDelete && (
-                <button
+                <Button
                   type="button"
+                  variant="ghost"
                   onClick={() => {
                     if (window.confirm('Hapus laporan ini (soft delete)?')) {
-                      void run(() => deleteReport(report.id), 'Laporan dihapus.').then(() => {
-                        navigate('/reports', { replace: true });
+                      void run(() => deleteReport(report.id), 'Laporan dihapus.').then((ok) => {
+                        if (ok) navigate('/reports', { replace: true });
                       });
                     }
                   }}
@@ -691,7 +774,7 @@ export function ReportDetailPage() {
                 >
                   <Trash2 size={17} aria-hidden="true" />
                   Hapus Laporan
-                </button>
+                </Button>
               )}
               {!canSubmit && !canVerify && !canArchive && !canDelete && !canEdit && (
                 <p className="text-xs text-tinta2">Tidak ada aksi tersedia untuk Anda pada status {REPORT_STATUS_LABEL[report.status]}.</p>

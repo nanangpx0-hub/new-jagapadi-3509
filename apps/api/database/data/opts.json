@@ -7,10 +7,15 @@
         "category": "hama",
         "danger_level": "Tinggi",
         "target_crop": "padi",
-        "description": "Serangga pengisap cairan batang padi (Ordo Hemiptera), vektor virus Kerdil Hampa (grassy stunt) dan Kerdil Rumput (ragged stunt). Virus menular secara persistent propagatif dari wereng ke tanaman selama masa hidupnya.",
+        "description": "Serangga pengisap cairan batang padi (Ordo Hemiptera), vektor virus Kerdil Rumput (grassy stunt) dan Kerdil Hampa (ragged stunt). Virus menular secara persistent propagatif dari wereng ke tanaman selama masa hidupnya.",
         "attack_signs": "Daun menguning mulai dari pangkal batang (hopperburn), tanaman tampak layu seperti terbakar dan kering pada tingkat serangan berat; sering diketemukan kelompok wereng cokelat menggerombol di pangkal batang di atas permukaan air.",
         "management": "Varietas tahan (Inpari 33, Inpari 42); pengeringan berkala sawah untuk menekan populasi; pelestarian musuh alami seperti laba-laba Lycosa dan kumbang Paederus; aplikasi Beauveria bassiana; bila populasi di atas ambang kendali, insektisida selektif (Pimetrozen/Imidakloprid) pagi atau sore hari.",
-        "photo_url": "/opt/wereng-batang-coklat.svg"
+        "photo_url": "/opt/foto/opt-padi-wbc.webp",
+        "illustration_url": "/opt/wereng-batang-coklat.svg",
+        "photo_credit": "portioid",
+        "photo_license": "CC BY 4.0",
+        "photo_license_url": "https://creativecommons.org/licenses/by/4.0",
+        "photo_source_url": "https://commons.wikimedia.org/wiki/File:Nilaparvata_lugens_439634058.jpg"
     },
     {
         "code": "OPT-PADI-PBP",
@@ -23,7 +28,12 @@
         "description": "Ngengat nokturnal (Lepidoptera: Pyralidae), hama utama penggerek batang padi di Indonesia. Larva menggerek bagian dalam batang anakan padi.",
         "attack_signs": "Fase vegetatif: mati pucuk (sundep), titik tumbuh kering dan mudah tercabut; fase generatif: malai hampa putih dan mudah dicabut (beluk), banyak ulat mati tercerai di pangkal batang.",
         "management": "Pengumpulan kelompok telur di pelepah daun dan dimusnahkan; pelepasan parasitoid telur Trichogramma; penanaman serempak satu hamparan; perangkap lampu untuk menekan populasi ngengat; insektisida sistemik (Dimehipo/Karbofuran) hanya saat serangan kritis; hindari padi ratun sebagai sumber inokulu ulat.",
-        "photo_url": "/opt/penggerek-batang-padi-kuning.svg"
+        "photo_url": "/opt/foto/opt-padi-pbp.webp",
+        "illustration_url": "/opt/penggerek-batang-padi-kuning.svg",
+        "photo_credit": "Donald Hobern",
+        "photo_license": "CC BY 2.0",
+        "photo_license_url": "https://creativecommons.org/licenses/by/2.0",
+        "photo_source_url": "https://commons.wikimedia.org/wiki/File:Scirpophaga_incertulas.jpg"
     },
     {
         "code": "OPT-PADI-TIK",
@@ -36,7 +46,12 @@
         "description": "Rodentia nokturnal, hama utama tanaman padi di lahan sawah; berkembang biak sangat cepat dan menjadi sumber kerugian panen terbesar setiap musim.",
         "attack_signs": "Batang padi terpotong miring membentuk sudut 45 derajat di malam hari; kerusakan melingkar dari tengah petak; jejak lari di pematang; liang aktif di sekitar pematang sawah.",
         "management": "Gropyokan massal awal musim tanam; Trap Barrier System (TBS/LTBS) di pematang sawah sebagai perangkap dan tempat pemberian umpan; pemanfaatan burung hantu (Tyto alba) dengan pemasangan pos-pos pager hantu; sanitasi pematang dari gulma; rodentisida antikoagulan hanya di liang yang terbukti aktif, jauh dari sumber air.",
-        "photo_url": "/opt/tikus-sawah.svg"
+        "photo_url": "/opt/foto/opt-padi-tik.webp",
+        "illustration_url": "/opt/tikus-sawah.svg",
+        "photo_credit": "IRRI Photos",
+        "photo_license": "CC BY 2.0",
+        "photo_license_url": "https://creativecommons.org/licenses/by/2.0",
+        "photo_source_url": "https://commons.wikimedia.org/wiki/File:Field_rats_infesting_rice_plants_(11058917815).jpg"
     },
     {
         "code": "OPT-PADI-WS",
@@ -49,7 +64,12 @@
         "description": "Kepik hijau-cokelat (Hemiptera: Alydidae), serangga pengisap bulir padi pada fase masak susu dan mendekati panen.",
         "attack_signs": "Bulir padi hampa atau berbintik cokelat kehitaman karena bekas tusukan saat masak susu; gabah beraroma menyengat (bau busuk khas walang sangit); serangan berat pada fase masak susu menurunkan mutu beras.",
         "management": "Umpan kepiting/keong mas bakar diletakkan di pematang; pembersihan rumput liar teki-tekian di pematang; penggenangan sawah saat fase rawan; semprot insektisida BPMC/MIPcin pada pagi/sore hari bila populasi tinggi; lakukan panen serempak untuk menghindari serangan lanjutan.",
-        "photo_url": "/opt/walang-sangit.svg"
+        "photo_url": "/opt/foto/opt-padi-ws.webp",
+        "illustration_url": "/opt/walang-sangit.svg",
+        "photo_credit": "Jeevan Jose, Kerala, India",
+        "photo_license": "CC BY-SA 4.0",
+        "photo_license_url": "https://creativecommons.org/licenses/by-sa/4.0",
+        "photo_source_url": "https://commons.wikimedia.org/wiki/File:Leptocorisa_oratorius-Kadavoor-2016-02-07-001.jpg"
     },
     {
         "code": "OPT-PADI-BLAS",
@@ -62,7 +82,12 @@
         "description": "Jamur patogen (Ascomycota: Magnaporthaceae), penyebab penyakit blas; menginfeksi daun pada fase vegetatif dan leher malai pada fase generatif.",
         "attack_signs": "Blas daun: bercak belah ketupat runcing pada daun dengan tepi kemerahan; blas leher: pembusukan warna cokelat kehitaman pada pangkal leher malai sehingga malai patah dan membusuk saat matang susu.",
         "management": "Perlakuan benih (seed treatment) dengan fungisida pelapis; jangan memupuk nitrogen (Urea) berlebihan; beri unsur Kalium dan Silika untuk menguatkan jaringan; varietas toleran/tahan (mis. Inpari 42/48); fungisida Trisiklazol atau Difenokonazol pada fase rawan; rotasi tanaman dengan palawija.",
-        "photo_url": "/opt/penyakit-blas-padi.svg"
+        "photo_url": "/opt/foto/opt-padi-blas.webp",
+        "illustration_url": "/opt/penyakit-blas-padi.svg",
+        "photo_credit": "Miquel Pujol Palol",
+        "photo_license": "CC BY-SA 3.0",
+        "photo_license_url": "https://creativecommons.org/licenses/by-sa/3.0",
+        "photo_source_url": "https://commons.wikimedia.org/wiki/File:LPCC-747-Arr%C3%B2s_amb_piriculariosi.jpg"
     },
     {
         "code": "OPT-PADI-HDB",
@@ -75,7 +100,12 @@
         "description": "Bakteri gram negatif penyebab hawar daun bakteri (bacterial leaf blight); menyerang daun padi dari fase bibit hingga pengisian bulir.",
         "attack_signs": "Daun mengering mulai dari ujung dan tepi daun dengan pola bergelombang khas (kresek saat bibit muda tanaman layu rebah); di pagi hari tepi daun tampak berair/berlendir bakteri.",
         "management": "Pengaturan jarak tanam jajar legowo untuk sirkulasi udara; hindari penggenangan sawah tinggi secara terus-menerus; benih sehat dan perlakuan benih; aplikasi bakterisida tembaga hidroksida pada gejala awal; varietas tahan; drainase yang baik dan keseimbangan pupuk NPK.",
-        "photo_url": "/opt/hawar-daun-bakteri.svg"
+        "photo_url": "/opt/foto/opt-padi-hdb.webp",
+        "illustration_url": "/opt/hawar-daun-bakteri.svg",
+        "photo_credit": "Donald Groth, Louisiana State University AgCenter, Bugwood.org",
+        "photo_license": "CC BY 3.0 us",
+        "photo_license_url": "https://creativecommons.org/licenses/by/3.0/us/deed.en",
+        "photo_source_url": "https://commons.wikimedia.org/wiki/File:Bacterial_blight_of_rice.jpeg"
     },
     {
         "code": "OPT-PADI-KM",
@@ -88,7 +118,12 @@
         "description": "Siput air tawar besar (Mollusca: Ampullariidae), hama bibit padi muda yang mampu menghabiskan lahan tanam dalam hitungan hari.",
         "attack_signs": "Bibit padi usia 1-15 hari setelah tanam dimakan habis rata dengan permukaan air; keong terlihat bergerombol di pinggir sawah dan pintu masuk air; kelompok telur merah muda terlihat di atas permukaan air/batang.",
         "management": "Pemasangan saringan/kasa di pintu masuk air; pemasangan tonggak bambu sebagai tempat bertelur lalu dimusnahkan; umpan dedau papaya atau sisa sayuran; penggenangan intermittent; moluskisida niklosamida pada titik berkumpul bila serangan berat; pembuangan kelompok telur secara rutin.",
-        "photo_url": "/opt/keong-mas.svg"
+        "photo_url": "/opt/foto/opt-padi-km.webp",
+        "illustration_url": "/opt/keong-mas.svg",
+        "photo_credit": "H. Zell",
+        "photo_license": "CC BY-SA 3.0",
+        "photo_license_url": "https://creativecommons.org/licenses/by-sa/3.0",
+        "photo_source_url": "https://commons.wikimedia.org/wiki/File:Pomacea_canaliculata_01.JPG"
     },
     {
         "code": "OPT-JAG-FAW",
@@ -101,7 +136,12 @@
         "description": "Ngengat invasif (Lepidoptera: Noctuidae) dari Amerika, kini menjadi hama utama jagung di Indonesia; larva menyerang titik tumbuh dan pucuk daun.",
         "attack_signs": "Lubang-lubang besar pada daun pucuk usia muda; daun terkoyak compang-camping dengan kotoran seperti serbuk gergaji basah di ketiak/jiung pupus; larva besar bersembunyi di pangkal daun muda.",
         "management": "Monitoring kelompok telur berbulu sutra di bawah daun; aplikasi agens hayati Bacillus thuringiensis (Bt) atau Metarhizium rileyi; insektisida Emamektin Benzoat atau Klorantraniliprol diarahkan ke pupus/jiung daun saat larva kecil; bongkar dan musnahkan sisa tanaman; tanam serempak.",
-        "photo_url": "/opt/ulat-grayak-jagung.svg"
+        "photo_url": "/opt/foto/opt-jag-faw.webp",
+        "illustration_url": "/opt/ulat-grayak-jagung.svg",
+        "photo_credit": "Wee Hong",
+        "photo_license": "CC BY-SA 4.0",
+        "photo_license_url": "https://creativecommons.org/licenses/by-sa/4.0",
+        "photo_source_url": "https://commons.wikimedia.org/wiki/File:Spodoptera_frugiperda_in_stalk_of_Zea_mays.jpg"
     },
     {
         "code": "OPT-JAG-BLB",
@@ -111,10 +151,15 @@
         "category": "penyakit",
         "danger_level": "Tinggi",
         "target_crop": "jagung",
-        "description": "Jamur patogen (Oomycota: Peronosporaceae), penyakit bulai sistemik yang membuat tanaman jagung gagal membentuk tongkol.",
+        "description": "Patogen mirip jamur (Oomycota: Peronosporaceae), penyakit bulai sistemik yang membuat tanaman jagung gagal membentuk tongkol.",
         "attack_signs": "Daun bergaris-garis klorotik putih kekuningan sejajar tulang daun; lapisan serbuk spora putih di bawah daun pagi hari; tanaman kerdil, daun sempit, tongkol tidak terbentuk atau lemah.",
         "management": "Perlakuan benih (seed treatment) dengan Metalaksil sebelum tanam; penanaman serentak dalam satu hamparan; varietas toleran (mis. Pioneer 21, NASA`19); pemusnahan (roguing) tanaman terinfeksi sedini mungkin; sanitasi lahan dari sisa tanaman terinfeksi.",
-        "photo_url": "/opt/penyakit-bulai-jagung.svg"
+        "photo_url": "/opt/foto/opt-jag-blb.webp",
+        "illustration_url": "/opt/penyakit-bulai-jagung.svg",
+        "photo_credit": "Kembangraps",
+        "photo_license": "CC BY-SA 4.0",
+        "photo_license_url": "https://creativecommons.org/licenses/by-sa/4.0",
+        "photo_source_url": "https://commons.wikimedia.org/wiki/File:Typical_symptom_of_maize_downy_mildew_(Peronosclerospora_maydis)_Pj_DSC_0774.jpg"
     },
     {
         "code": "OPT-JAG-PTJ",
@@ -127,7 +172,12 @@
         "description": "Ngengat nokturnal (Lepidoptera: Noctuidae), larva masuk ke ujung tongkol jagung dan memakan biji-bijian muda.",
         "attack_signs": "Ulat masuk dari ujung tongkol memakan rambut jagung dan biji muda; terdapat kotoran frass di dalam tongkol; biji tongkol berlubang dan sering infeksi sekunder jamur mikotoksin.",
         "management": "Pemasangan perangkap feromon (Helicoverpa); pelestarian predator Eocanthecona furcellata; semprot ekstrak mimba atau insektisida Spinetoram saat rambut tongkol mulai muncul; tanam serempak untuk menekan populasi; panen tepat waktu.",
-        "photo_url": "/opt/penggerek-tongkol-jagung.svg"
+        "photo_url": "/opt/foto/opt-jag-ptj.webp",
+        "illustration_url": "/opt/penggerek-tongkol-jagung.svg",
+        "photo_credit": "LiCheng Shih",
+        "photo_license": "CC BY 2.0",
+        "photo_license_url": "https://creativecommons.org/licenses/by/2.0",
+        "photo_source_url": "https://commons.wikimedia.org/wiki/File:Helicoverpa_armigera_(33200309833).jpg"
     },
     {
         "code": "OPT-KED-LGK",
@@ -140,7 +190,12 @@
         "description": "Ngengat polifag (Lepidoptera: Noctuidae), larva menyerang daun kedelai mulai dari tingkat benih hingga fase pengisian polong.",
         "attack_signs": "Larva memakan epidermis daun muda hingga tersisa tulang daun menyerupai jala transparan; daun rontok sepenuhnya pada serangan berat; ulat bergerombol di pucuk tanaman.",
         "management": "Pemasangan perangkap feromonoid Spodoptera; virus hayati SlNPV (Spodoptera litura Nuclear Polyhedrosis Virus) disemprotkan pada malam hari; insektisida fisiologis (Lufenuron) atau Bacillus thuringiensis pada larva kecil; rotasi tanaman; sanitasi gulma sebagai inang alternatif.",
-        "photo_url": "/opt/ulat-grayak-kedelai.svg"
+        "photo_url": "/opt/foto/opt-ked-lgk.webp",
+        "illustration_url": "/opt/ulat-grayak-kedelai.svg",
+        "photo_credit": "M. de Lisle",
+        "photo_license": "CC BY-SA 4.0",
+        "photo_license_url": "https://creativecommons.org/licenses/by-sa/4.0",
+        "photo_source_url": "https://commons.wikimedia.org/wiki/File:Spodoptera_litura_larva.jpg"
     },
     {
         "code": "OPT-KED-PPK",
@@ -153,7 +208,12 @@
         "description": "Ngengat kecil (Lepidoptera: Pyralidae), larva melubangi polong dan memakan biji di dalamnya.",
         "attack_signs": "Lubang kecil di kulit polong, biji di dalamnya dimakan/kaput dan berlubang; kotoran ulat terlihat di dalam polong; polong tampak kering prematur dengan bintik cokelat.",
         "management": "Tanam serempak dalam hamparan; tumpang sari dengan jagung sebagai penolak; pelestarian parasitoid Trichogrammatoidea bactrae; penyemprotan insektisida selektif saat fase pembentukan polong muda; panen segera setelah matang fisiologis; sanitasi sisa tanaman.",
-        "photo_url": "/opt/penggerek-polong-kedelai.svg"
+        "photo_url": "/opt/foto/opt-ked-ppk.webp",
+        "illustration_url": "/opt/penggerek-polong-kedelai.svg",
+        "photo_credit": "Ben Sale from UK",
+        "photo_license": "CC BY 2.0",
+        "photo_license_url": "https://creativecommons.org/licenses/by/2.0",
+        "photo_source_url": "https://commons.wikimedia.org/wiki/File:(1451a)_Etiella_zinckenella_(29001964763).jpg"
     },
     {
         "code": "OPT-UBI-TMK",
@@ -166,7 +226,12 @@
         "description": "Tungau kecil (Acari: Tetranychidae), hama pengisap cairan bawah permukaan daun singkong; berkembang pesat pada cuaca panas dan kering.",
         "attack_signs": "Bercak kuning-karat di permukaan bawah daun; daun melengkung, menggulung dan rontok prematur; pada serangan berat tampak debu-debu halus (koloni tungau + sabut halus) di bawah daun.",
         "management": "Pelepasan predator Phytoseiidae (Phytoseiulus persimilis, Amblyseius californicus); semprotan air bertekanan ke bawah daun; menjaga kelembaban dengan irigasi/ mulsa; akarisida (abamektin) selektif hanya bila populasi tinggi; hindari insektisida broad-spectrum yang membunuh predator.",
-        "photo_url": "/opt/tungau-merah-singkong.svg"
+        "photo_url": "/opt/foto/opt-ubi-tmk.webp",
+        "illustration_url": "/opt/tungau-merah-singkong.svg",
+        "photo_credit": "Gilles San Martin",
+        "photo_license": "CC BY-SA 2.0",
+        "photo_license_url": "https://creativecommons.org/licenses/by-sa/2.0",
+        "photo_source_url": "https://commons.wikimedia.org/wiki/File:Tetranychus_urticae_with_silk_threads.jpg"
     },
     {
         "code": "OPT-UBI-BLNG",
@@ -179,6 +244,11 @@
         "description": "Kumbang moncong (Coleoptera: Brentidae/Curculionidae), hama utama ubi jalar di seluruh Indonesia; merusak umbi cadangan pangan.",
         "attack_signs": "Kumbang moncong hitam berkilau meletakkan telur pada umbi/tanaman; umbi berlubang, berbau busuk, berasa pahit (racun terpenoid); larva dan pupa terlihat di dalam umbi terinfestasi.",
         "management": "Pembumbunan tanah agar umbi tidak terbuka di permukaan; rotasi tanaman dengan padi/jagung; perangkap feromon Cylas untuk monitoring dan trapping; penggunaan bibit stek sehat bebas boleng; panen tepat waktu; musnahkan umbi terinfestasi; hindari penyimpanan umbi terinfeksi.",
-        "photo_url": "/opt/hama-boleng-ubi-jalar.svg"
+        "photo_url": "/opt/foto/opt-ubi-blng.webp",
+        "illustration_url": "/opt/hama-boleng-ubi-jalar.svg",
+        "photo_credit": "Graham Wise from Brisbane, Australia",
+        "photo_license": "CC BY 2.0",
+        "photo_license_url": "https://creativecommons.org/licenses/by/2.0",
+        "photo_source_url": "https://commons.wikimedia.org/wiki/File:Cylas_formicarius_(14576849194).jpg"
     }
 ]

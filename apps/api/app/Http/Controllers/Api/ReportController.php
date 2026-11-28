@@ -5,16 +5,24 @@ declare(strict_types=1);
 namespace App\Http\Controllers\Api;
 
 use App\Http\Controllers\Controller;
+use App\Models\Commodity;
+use App\Models\CropPhase;
+use App\Models\KsaPhase;
 use App\Models\Report;
 use App\Models\ReportPestFollowup;
 use App\Models\ReportPhoto;
 use App\Models\User;
 use App\Services\ImageProcessor;
+use App\Services\PrivacyService;
 use App\Services\ReportService;
+use App\Services\WeatherComparisonService;
+use App\Support\Kamus;
+use Closure;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Http\UploadedFile;
+use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\Rule;
 use Illuminate\Validation\ValidationException;
@@ -26,6 +34,7 @@ final class ReportController extends Controller
     public function __construct(
         private readonly ReportService $reportService,
         private readonly ImageProcessor $imageProcessor,
+        private readonly PrivacyService $privacyService,
     ) {}
 
     /**
@@ -75,14 +84,30 @@ final class ReportController extends Controller
         if ($request->filled('village_id')) {
             $query->where('village_id', $request->query('village_id'));
         }
+        if ($request->boolean('has_quality_flags')) {
+            $query->whereJsonLength('quality_flags', '>', 0);
+        }
+
+        // Peta sebaran: hanya laporan yang punya titik GPS.
+        if ($request->boolean('has_coordinates')) {
+            $query->whereNotNull('latitude')->whereNotNull('longitude');
+        }
+
+        if ($request->filled('intensity_level')) {
+            $intensity = (string) $request->query('intensity_level');
+            $query->whereHas('pestDetail', fn (Builder $q) => $q->where('intensity_level', $intensity));
+        }
 
         $this->applyPeriodFilters($query, $request);
 
         $reports = $query->paginate(15);
+        $items = $user->hasRole('viewer')
+            ? array_map(fn (Report $report): array => $this->privacyService->sanitizeReport($report->toArray()), $reports->items())
+            : $reports->items();
 
         return response()->json([
             'status' => 'ok',
-            'data' => $reports->items(),
+            'data' => $items,
             'meta' => [
                 'current_page' => $reports->currentPage(),
                 'last_page' => $reports->lastPage(),
@@ -112,10 +137,9 @@ final class ReportController extends Controller
             return $query;
         };
 
-        $affected = (float) DB::table('report_pest_details')
-            ->join('reports', 'reports.id', '=', 'report_pest_details.report_id')
+        $affected = (float) $scoped()
             ->whereIn('reports.status', ['Submitted', 'Diverifikasi'])
-            ->when($request->filled('district_id'), fn ($q) => $q->where('reports.district_id', $request->query('district_id')))
+            ->join('report_pest_details', 'reports.id', '=', 'report_pest_details.report_id')
             ->sum('report_pest_details.affected_area_ha');
 
         return response()->json([
@@ -136,37 +160,46 @@ final class ReportController extends Controller
      */
     private function applyPeriodFilters(Builder $query, Request $request): void
     {
-        if ($request->filled('year')) {
-            $query->whereYear('report_date', (int) $request->query('year'));
-        }
+        $year = $request->filled('year') ? (int) $request->query('year') : (int) now()->year;
+        $months = range(1, 12);
         if ($request->filled('month')) {
-            $query->whereMonth('report_date', (int) $request->query('month'));
+            $month = (int) $request->query('month');
+            if ($month < 1 || $month > 12) {
+                $query->whereRaw('1 = 0');
+
+                return;
+            }
+            $months = [$month];
+        } else {
+            $subroundMonths = match ((int) $request->query('subround', 0)) {
+                1 => [1, 2, 3, 4],
+                2 => [5, 6, 7, 8],
+                3 => [9, 10, 11, 12],
+                default => null,
+            };
+            $quarter = (int) $request->query('quarter', 0);
+            $quarterMonths = $quarter >= 1 && $quarter <= 4
+                ? range(($quarter - 1) * 3 + 1, $quarter * 3)
+                : null;
+            if ($subroundMonths !== null && $quarterMonths !== null) {
+                $months = array_values(array_intersect($subroundMonths, $quarterMonths));
+                if ($months === []) {
+                    $query->whereRaw('1 = 0');
+
+                    return;
+                }
+            } elseif ($subroundMonths !== null || $quarterMonths !== null) {
+                $months = $subroundMonths ?? $quarterMonths;
+            }
         }
+        // J-10: rentang tanggal pada kolom referensi (event_date) agar index terpakai.
+        if ($request->filled('year') || $request->filled('month')
+            || $request->filled('subround') || $request->filled('quarter')) {
+            Report::applyReferencePeriod($query, $year, $months);
+        }
+
         if ($request->filled('commodity')) {
             $query->where('commodity', (string) $request->query('commodity'));
-        }
-
-        $subroundMonths = match ((int) $request->query('subround', 0)) {
-            1 => [1, 2, 3, 4],
-            2 => [5, 6, 7, 8],
-            3 => [9, 10, 11, 12],
-            default => [],
-        };
-        if ($subroundMonths !== []) {
-            $query->where(function (Builder $q) use ($subroundMonths): void {
-                foreach ($subroundMonths as $month) {
-                    $q->orWhereMonth('report_date', $month);
-                }
-            });
-        }
-
-        $quarter = (int) $request->query('quarter', 0);
-        if ($quarter >= 1 && $quarter <= 4) {
-            $query->where(function (Builder $q) use ($quarter): void {
-                foreach (range(($quarter - 1) * 3 + 1, $quarter * 3) as $month) {
-                    $q->orWhereMonth('report_date', $month);
-                }
-            });
         }
 
         if ($request->filled('statistical_impact')) {
@@ -180,6 +213,36 @@ final class ReportController extends Controller
     }
 
     /**
+     * Pembanding laporan cuaca dengan data cuaca eksternal (prakiraan BMKG, estimasi
+     * CHIRPS & ERA5) pada wilayah dan tanggal kejadian. Akses sama dengan detail laporan.
+     */
+    public function weatherComparison(Request $request, Report $report, WeatherComparisonService $comparison): JsonResponse
+    {
+        /** @var User $user */
+        $user = $request->user();
+        if ($user->hasRole('petugas') && $report->user_id !== $user->id) {
+            return response()->json(['message' => 'Anda tidak memiliki akses ke laporan ini.'], 403);
+        }
+        if ($user->hasRole('viewer')
+            && ! in_array($report->status, [Report::STATUS_SUBMITTED, Report::STATUS_VERIFIED], true)) {
+            return response()->json(['message' => 'Anda tidak memiliki akses ke laporan ini.'], 403);
+        }
+        if ($report->report_type !== 'weather') {
+            return response()->json(['message' => 'Pembanding cuaca hanya untuk laporan cuaca.'], 422);
+        }
+
+        $report->loadMissing('weatherDetail');
+
+        return response()->json([
+            'status' => 'ok',
+            'data' => $comparison->compare($report),
+            'meta' => [
+                'catatan' => 'Data eksternal adalah prakiraan/estimasi tingkat desa atau kecamatan, bukan pengamatan di lokasi laporan. Hanya sebagai bahan verifikasi.',
+            ],
+        ]);
+    }
+
+    /**
      * Detail satu laporan.
      */
     public function show(Request $request, Report $report): JsonResponse
@@ -189,6 +252,12 @@ final class ReportController extends Controller
 
         // Cek kepemilikan jika pengguna adalah petugas
         if ($user->hasRole('petugas') && $report->user_id !== $user->id) {
+            return response()->json(['message' => 'Anda tidak memiliki akses ke laporan ini.'], 403);
+        }
+
+        // Viewer (pimpinan) hanya boleh melihat laporan resmi — selaras dengan scoping index().
+        if ($user->hasRole('viewer')
+            && ! in_array($report->status, [Report::STATUS_SUBMITTED, Report::STATUS_VERIFIED], true)) {
             return response()->json(['message' => 'Anda tidak memiliki akses ke laporan ini.'], 403);
         }
 
@@ -211,7 +280,9 @@ final class ReportController extends Controller
 
         return response()->json([
             'status' => 'ok',
-            'data' => $report,
+            'data' => $user->hasRole('viewer')
+                ? $this->privacyService->sanitizeReport($report->toArray())
+                : $report,
         ]);
     }
 
@@ -241,6 +312,11 @@ final class ReportController extends Controller
         if (is_string($clientUuid) && $clientUuid !== '') {
             $existing = Report::where('client_uuid', $clientUuid)->first();
             if ($existing) {
+                if (! $this->isOwnerOrAdmin($user, $existing)) {
+                    return response()->json([
+                        'message' => 'UUID klien sudah digunakan oleh laporan pengguna lain.',
+                    ], 403);
+                }
                 $existing->load(['pestDetail.opt', 'irrigationDetail', 'fertilizerDetail', 'harvestDetail', 'weatherDetail', 'equipmentDetail', 'photos', 'district', 'village', 'sls']);
 
                 return response()->json([
@@ -261,9 +337,10 @@ final class ReportController extends Controller
         $validated = $request->validate([
             'client_uuid' => ['nullable', 'uuid'],
             'payload' => ['nullable', 'string'],
-            'report_type' => ['required', 'string', 'in:pest,irrigation,fertilizer,harvest,weather,equipment'],
+            'report_type' => ['required', 'string', Kamus::in('report_type')],
             'action' => ['nullable', 'string', 'in:draft,submit'],
             'report_date' => ['nullable', 'date'],
+            'event_date' => $this->eventDateRules(false, $request),
             'district_id' => ['required', 'exists:districts,id'],
             'village_id' => ['nullable', 'exists:villages,id'],
             'sls_id' => ['nullable', 'exists:sls,id'],
@@ -274,11 +351,11 @@ final class ReportController extends Controller
             'notes' => ['nullable', 'string', 'max:5000'],
 
             // Konteks Statistik BPS (KSA / Ubinan / PDRB)
-            'commodity' => ['nullable', 'string', 'max:100', 'in:padi,jagung,kedelai,tembakau,tebu,edamame,cabai,hortikultura,lainnya,non_komoditas'],
-            'ksa_segment_code' => ['nullable', 'string', 'max:20'],
-            'ksa_phase' => ['nullable', 'string', 'max:40', 'in:Vegetatif 1,Vegetatif 2,Generatif,Panen,Persiapan Lahan,Bera,Puso,Bukan Sawah'],
+            'commodity' => $this->commodityRules(false),
+            'ksa_segment_code' => ['nullable', 'string', 'max:20', 'regex:'.(string) config('bps.ksa.segment_regex')],
+            'ksa_phase' => $this->ksaPhaseRules($request, false),
             'statistical_impacts' => ['nullable', 'array', 'max:5'],
-            'statistical_impacts.*' => ['string', 'max:50', 'in:luas_panen,produktivitas,jadwal_tanam,harga_petani,alih_fungsi_lahan'],
+            'statistical_impacts.*' => ['string', 'max:50', Kamus::in('statistical_impacts')],
 
             // Foto lampiran (opsional untuk draf; wajib minimal 1 saat submit)
             'photos' => [Rule::requiredIf(fn (): bool => $request->input('action') === 'submit'), 'array', 'max:'.self::MAX_PHOTOS_PER_REPORT],
@@ -288,11 +365,11 @@ final class ReportController extends Controller
             'pest_detail' => [Rule::requiredIf($pestReq), 'array'],
             'pest_detail.opt_id' => [Rule::requiredIf($pestReq), 'exists:opts,id'],
             'pest_detail.crop_type' => ['sometimes', 'nullable', 'string', 'max:100'],
-            'pest_detail.crop_age_days' => ['sometimes', 'nullable', 'integer', 'min:1'],
-            'pest_detail.crop_phase' => ['sometimes', 'nullable', 'string', 'max:50'],
-            'pest_detail.intensity_level' => [Rule::requiredIf($pestReq), 'string', 'in:Ringan,Sedang,Berat,Puso'],
-            'pest_detail.affected_area_ha' => [Rule::requiredIf($pestReq), 'numeric', 'min:0'],
-            'pest_detail.threatened_area_ha' => ['sometimes', 'nullable', 'numeric', 'min:0'],
+            'pest_detail.crop_age_days' => ['sometimes', 'nullable', 'integer', 'min:1', 'max:36500'],
+            'pest_detail.crop_phase' => $this->cropPhaseRules($request),
+            'pest_detail.intensity_level' => [Rule::requiredIf($pestReq), 'string', Kamus::in('pest_detail.intensity_level')],
+            'pest_detail.affected_area_ha' => [Rule::requiredIf($pestReq), 'numeric', 'min:0', 'max:999999.99'],
+            'pest_detail.threatened_area_ha' => ['sometimes', 'nullable', 'numeric', 'min:0', 'max:999999.99'],
             'pest_detail.population_intensity' => ['sometimes', 'nullable', 'numeric', 'min:0', 'max:999999.99'],
             'pest_detail.etl_unit' => ['sometimes', 'nullable', 'string', 'max:50'],
             'pest_detail.control_recommendation' => ['sometimes', 'nullable', 'string'],
@@ -300,47 +377,70 @@ final class ReportController extends Controller
             // Detail Irrigation — wajib hanya saat submit
             'irrigation_detail' => [Rule::requiredIf($irrigationReq), 'array'],
             'irrigation_detail.irrigation_area_name' => ['sometimes', 'nullable', 'string', 'max:200'],
-            'irrigation_detail.channel_type' => [Rule::requiredIf($irrigationReq), 'string', 'in:Primer,Sekunder,Tersier'],
-            'irrigation_detail.physical_condition' => [Rule::requiredIf($irrigationReq), 'string', 'in:Bagus,Sedang,Tidak Bagus,Rusak'],
-            'irrigation_detail.water_discharge_status' => [Rule::requiredIf($irrigationReq), 'string', 'in:Cukup,Kurang,Kering'],
-            'irrigation_detail.service_area_ha' => ['sometimes', 'nullable', 'numeric', 'min:0'],
-            'irrigation_detail.repair_status' => ['sometimes', 'nullable', 'string', 'in:Normal,Belum Ditangani,Dalam Perbaikan,Selesai Diperbaiki'],
+            'irrigation_detail.channel_type' => [Rule::requiredIf($irrigationReq), 'string', Kamus::in('irrigation_detail.channel_type')],
+            'irrigation_detail.physical_condition' => [Rule::requiredIf($irrigationReq), 'string', Kamus::in('irrigation_detail.physical_condition')],
+            'irrigation_detail.water_discharge_status' => [Rule::requiredIf($irrigationReq), 'string', Kamus::in('irrigation_detail.water_discharge_status')],
+            'irrigation_detail.service_area_ha' => ['sometimes', 'nullable', 'numeric', 'min:0', 'max:999999.99'],
+            'irrigation_detail.repair_status' => ['sometimes', 'nullable', 'string', Kamus::in('irrigation_detail.repair_status')],
             'irrigation_detail.action_taken' => ['sometimes', 'nullable', 'string'],
 
             // §5.4 Pupuk
             'fertilizer_detail' => [Rule::requiredIf($fertilizerReq), 'array'],
-            'fertilizer_detail.fertilizer_type' => [Rule::requiredIf($fertilizerReq), 'string', 'max:100', 'in:Urea,NPK Phonska,ZA,SP-36,Organik,Lainnya'],
-            'fertilizer_detail.dosage_amount' => [Rule::requiredIf($fertilizerReq), 'numeric', 'min:0'],
-            'fertilizer_detail.dosage_unit' => [Rule::requiredIf($fertilizerReq), 'string', 'max:50', 'in:kg/ha,liter/ha,kuintal/ha,kg'],
-            'fertilizer_detail.application_method' => ['nullable', 'string', 'max:100', 'in:Tebar,Kocor,Semprot,Benam'],
-            'fertilizer_detail.availability_status' => ['nullable', 'string', 'max:50', 'in:Tersedia,Langka,Terlambat,Harga Tinggi'],
+            'fertilizer_detail.fertilizer_type' => [Rule::requiredIf($fertilizerReq), 'string', 'max:100', Kamus::in('fertilizer_detail.fertilizer_type')],
+            'fertilizer_detail.dosage_amount' => ['sometimes', 'nullable', 'numeric', 'min:0', 'max:99999999.99'],
+            'fertilizer_detail.dosage_unit' => ['sometimes', 'nullable', 'string', 'max:50', Kamus::in('fertilizer_detail.dosage_unit')],
+            'fertilizer_detail.application_method' => ['sometimes', 'nullable', 'string', 'max:100', Kamus::in('fertilizer_detail.application_method')],
+            'fertilizer_detail.availability_status' => ['nullable', 'string', 'max:50', Kamus::in('fertilizer_detail.availability_status')],
             'fertilizer_detail.related_opt_id' => ['nullable', 'exists:opts,id'],
 
             // §5.5 Panen
             'harvest_detail' => [Rule::requiredIf($harvestReq), 'array'],
-            'harvest_detail.commodity' => [Rule::requiredIf($harvestReq), 'string', 'max:150'],
+            'harvest_detail.commodity' => [
+                Rule::requiredIf($harvestReq),
+                ...array_slice($this->commodityRules(false), 1),
+                $this->commodityConsistencyRule($request),
+            ],
             'harvest_detail.variety' => ['nullable', 'string', 'max:100'],
             'harvest_detail.harvest_area_ha' => [Rule::requiredIf($harvestReq), 'numeric', 'min:0', 'max:9999.99'],
-            'harvest_detail.harvest_volume' => [Rule::requiredIf($harvestReq), 'numeric', 'min:0'],
-            'harvest_detail.volume_unit' => [Rule::requiredIf($harvestReq), 'string', 'max:20', 'in:ton,kuintal,kg'],
-            'harvest_detail.farmer_price_per_kg' => ['nullable', 'numeric', 'min:0'],
+            'harvest_detail.harvest_volume' => [Rule::requiredIf($harvestReq), 'numeric', 'min:0', 'max:99999999.99'],
+            'harvest_detail.volume_unit' => [Rule::requiredIf($harvestReq), 'string', 'max:20', Kamus::in('harvest_detail.volume_unit')],
+            'harvest_detail.farmer_price_per_kg' => ['nullable', 'numeric', 'min:0', 'max:999999999.99'],
+
+            // Panen versi Ubinan (P1-1); padi wajib mencantumkan jenis hasil & metode.
+            'harvest_detail.yield_type' => [
+                Rule::requiredIf(fn (): bool => $harvestReq() && $this->isPadiHarvest($request)),
+                'nullable', 'string', 'max:30',
+                Kamus::in('harvest_detail.yield_type'),
+            ],
+            'harvest_detail.price_quality' => ['nullable', 'string', 'max:30', Kamus::in('harvest_detail.price_quality')],
+            'harvest_detail.buyer_type' => ['nullable', 'string', 'max:30', Kamus::in('harvest_detail.buyer_type')],
+            'harvest_detail.measurement_method' => [
+                Rule::requiredIf(fn (): bool => $harvestReq() && $this->isPadiHarvest($request)),
+                'nullable', 'string', 'max:30',
+                Kamus::in('harvest_detail.measurement_method'),
+            ],
+            'harvest_detail.plot_weight_kg' => [
+                Rule::requiredIf(fn (): bool => $request->input('harvest_detail.measurement_method') === 'ubinan_2_5x2_5'),
+                'nullable', 'numeric', 'min:0', 'max:999999.99',
+            ],
+            'harvest_detail.plot_size_m2' => ['nullable', 'numeric', 'min:0.01', 'max:100000'],
 
             // §5.6 Cuaca
             'weather_detail' => [Rule::requiredIf($weatherReq), 'array'],
-            'weather_detail.weather_condition' => [Rule::requiredIf($weatherReq), 'string', 'max:100', 'in:Cerah,Berawan,Hujan Ringan,Hujan Lebat,Angin Kencang,Banjir,Kekeringan'],
+            'weather_detail.weather_condition' => [Rule::requiredIf($weatherReq), 'string', 'max:100', Kamus::in('weather_detail.weather_condition')],
             'weather_detail.temperature_c' => ['nullable', 'numeric', 'between:10,45'],
             'weather_detail.humidity_pct' => ['nullable', 'numeric', 'min:0', 'max:100'],
-            'weather_detail.rainfall_mm' => ['nullable', 'numeric', 'min:0'],
-            'weather_detail.wind_speed_kmh' => ['nullable', 'numeric', 'min:0'],
+            'weather_detail.rainfall_mm' => ['nullable', 'numeric', 'min:0', 'max:9999.99'],
+            'weather_detail.wind_speed_kmh' => ['nullable', 'numeric', 'min:0', 'max:9999.9'],
             'weather_detail.wind_direction' => ['nullable', 'string', 'max:50'],
-            'weather_detail.impacted_area_ha' => ['nullable', 'numeric', 'min:0'],
+            'weather_detail.impacted_area_ha' => ['nullable', 'numeric', 'min:0', 'max:999999.99'],
 
             // §5.7 Alsintan
             'equipment_detail' => [Rule::requiredIf($equipmentReq), 'array'],
-            'equipment_detail.equipment_category' => [Rule::requiredIf($equipmentReq), 'string', 'max:100', 'in:Traktor Roda 2,Traktor Roda 4,Pompa Air,Combine Harvester,Transplanter,Sprayer,Lainnya'],
+            'equipment_detail.equipment_category' => [Rule::requiredIf($equipmentReq), 'string', 'max:100', Kamus::in('equipment_detail.equipment_category')],
             'equipment_detail.equipment_name' => [Rule::requiredIf($equipmentReq), 'string', 'max:200'],
-            'equipment_detail.unit_count' => [Rule::requiredIf($equipmentReq), 'integer', 'min:1'],
-            'equipment_detail.condition_status' => [Rule::requiredIf($equipmentReq), 'string', 'max:50', 'in:Baik,Rusak Ringan,Rusak Berat,Hilang/Tidak Aktif'],
+            'equipment_detail.unit_count' => [Rule::requiredIf($equipmentReq), 'integer', 'min:1', 'max:1000000'],
+            'equipment_detail.condition_status' => [Rule::requiredIf($equipmentReq), 'string', 'max:50', Kamus::in('equipment_detail.condition_status')],
             'equipment_detail.ownership_group' => ['nullable', 'string', 'max:150'],
         ]);
 
@@ -349,17 +449,23 @@ final class ReportController extends Controller
         $payload = $validated;
         unset($payload['photos'], $payload['action'], $payload['payload']);
 
-        $report = $this->reportService->createReport($payload, $user, $request->ip());
-
-        if (count($photoFiles) > 0) {
-            $this->attachPhotos($report, $photoFiles);
-        }
-
         $wantsSubmit = $request->input('action') === 'submit';
-        if ($wantsSubmit) {
-            // submitReport() menegakkan minimal 1 foto & re-check spasial
-            $report = $this->reportService->submitReport($report, $user);
-        }
+
+        /** @var Report $report */
+        $report = DB::transaction(function () use ($payload, $user, $request, $photoFiles, $wantsSubmit): Report {
+            $created = $this->reportService->createReport($payload, $user, $request->ip());
+
+            if (count($photoFiles) > 0) {
+                $this->attachPhotos($created, $photoFiles);
+            }
+
+            if ($wantsSubmit) {
+                // submitReport() menegakkan minimal 1 foto & re-check spasial
+                $created = $this->reportService->submitReport($created, $user);
+            }
+
+            return $created;
+        });
 
         $report->load(['pestDetail.opt', 'irrigationDetail', 'fertilizerDetail', 'harvestDetail', 'weatherDetail', 'equipmentDetail', 'photos', 'district', 'village', 'sls']);
 
@@ -386,8 +492,9 @@ final class ReportController extends Controller
         }
 
         $validated = $request->validate([
-            'report_type' => ['sometimes', 'string', 'in:pest,irrigation,fertilizer,harvest,weather,equipment'],
+            'report_type' => ['sometimes', 'string', Kamus::in('report_type')],
             'report_date' => ['sometimes', 'date'],
+            'event_date' => $this->eventDateRules(true, $request),
             'district_id' => ['sometimes', 'exists:districts,id'],
             'village_id' => ['sometimes', 'nullable', 'exists:villages,id'],
             'sls_id' => ['sometimes', 'nullable', 'exists:sls,id'],
@@ -397,63 +504,73 @@ final class ReportController extends Controller
             'longitude' => ['sometimes', 'nullable', 'numeric', 'between:-180,180'],
             'notes' => ['sometimes', 'nullable', 'string', 'max:5000'],
 
-            'commodity' => ['sometimes', 'nullable', 'string', 'max:100', 'in:padi,jagung,kedelai,tembakau,tebu,edamame,cabai,hortikultura,lainnya,non_komoditas'],
-            'ksa_segment_code' => ['sometimes', 'nullable', 'string', 'max:20'],
-            'ksa_phase' => ['sometimes', 'nullable', 'string', 'max:40', 'in:Vegetatif 1,Vegetatif 2,Generatif,Panen,Persiapan Lahan,Bera,Puso,Bukan Sawah'],
+            'commodity' => $this->commodityRules(true),
+            'ksa_segment_code' => ['sometimes', 'nullable', 'string', 'max:20', 'regex:'.(string) config('bps.ksa.segment_regex')],
+            'ksa_phase' => $this->ksaPhaseRules($request, true),
             'statistical_impacts' => ['sometimes', 'nullable', 'array', 'max:5'],
-            'statistical_impacts.*' => ['string', 'max:50', 'in:luas_panen,produktivitas,jadwal_tanam,harga_petani,alih_fungsi_lahan'],
+            'statistical_impacts.*' => ['string', 'max:50', Kamus::in('statistical_impacts')],
 
             'pest_detail' => ['sometimes', 'array'],
             'pest_detail.opt_id' => ['required_with:pest_detail', 'exists:opts,id'],
             'pest_detail.crop_type' => ['sometimes', 'nullable', 'string', 'max:100'],
-            'pest_detail.crop_age_days' => ['sometimes', 'nullable', 'integer', 'min:1'],
-            'pest_detail.crop_phase' => ['sometimes', 'nullable', 'string', 'max:50'],
-            'pest_detail.intensity_level' => ['required_with:pest_detail', 'string', 'in:Ringan,Sedang,Berat,Puso'],
-            'pest_detail.affected_area_ha' => ['required_with:pest_detail', 'numeric', 'min:0'],
-            'pest_detail.threatened_area_ha' => ['sometimes', 'nullable', 'numeric', 'min:0'],
+            'pest_detail.crop_age_days' => ['sometimes', 'nullable', 'integer', 'min:1', 'max:36500'],
+            'pest_detail.crop_phase' => $this->cropPhaseRules($request, $report),
+            'pest_detail.intensity_level' => ['required_with:pest_detail', 'string', Kamus::in('pest_detail.intensity_level')],
+            'pest_detail.affected_area_ha' => ['required_with:pest_detail', 'numeric', 'min:0', 'max:999999.99'],
+            'pest_detail.threatened_area_ha' => ['sometimes', 'nullable', 'numeric', 'min:0', 'max:999999.99'],
             'pest_detail.population_intensity' => ['sometimes', 'nullable', 'numeric', 'min:0', 'max:999999.99'],
             'pest_detail.etl_unit' => ['sometimes', 'nullable', 'string', 'max:50'],
             'pest_detail.control_recommendation' => ['sometimes', 'nullable', 'string'],
 
             'irrigation_detail' => ['sometimes', 'array'],
             'irrigation_detail.irrigation_area_name' => ['sometimes', 'nullable', 'string', 'max:200'],
-            'irrigation_detail.channel_type' => ['required_with:irrigation_detail', 'string', 'in:Primer,Sekunder,Tersier'],
-            'irrigation_detail.physical_condition' => ['required_with:irrigation_detail', 'string', 'in:Bagus,Sedang,Tidak Bagus,Rusak'],
-            'irrigation_detail.water_discharge_status' => ['required_with:irrigation_detail', 'string', 'in:Cukup,Kurang,Kering'],
-            'irrigation_detail.service_area_ha' => ['sometimes', 'nullable', 'numeric', 'min:0'],
-            'irrigation_detail.repair_status' => ['sometimes', 'nullable', 'string', 'in:Normal,Belum Ditangani,Dalam Perbaikan,Selesai Diperbaiki'],
+            'irrigation_detail.channel_type' => ['required_with:irrigation_detail', 'string', Kamus::in('irrigation_detail.channel_type')],
+            'irrigation_detail.physical_condition' => ['required_with:irrigation_detail', 'string', Kamus::in('irrigation_detail.physical_condition')],
+            'irrigation_detail.water_discharge_status' => ['required_with:irrigation_detail', 'string', Kamus::in('irrigation_detail.water_discharge_status')],
+            'irrigation_detail.service_area_ha' => ['sometimes', 'nullable', 'numeric', 'min:0', 'max:999999.99'],
+            'irrigation_detail.repair_status' => ['sometimes', 'nullable', 'string', Kamus::in('irrigation_detail.repair_status')],
             'irrigation_detail.action_taken' => ['sometimes', 'nullable', 'string'],
 
             'fertilizer_detail' => ['sometimes', 'array'],
-            'fertilizer_detail.fertilizer_type' => ['sometimes', 'nullable', 'string', 'max:100'],
-            'fertilizer_detail.dosage_amount' => ['sometimes', 'nullable', 'numeric', 'min:0'],
-            'fertilizer_detail.dosage_unit' => ['sometimes', 'nullable', 'string', 'max:50'],
-            'fertilizer_detail.application_method' => ['nullable', 'string', 'max:100'],
-            'fertilizer_detail.availability_status' => ['nullable', 'string', 'max:50'],
+            'fertilizer_detail.fertilizer_type' => ['sometimes', 'nullable', 'string', 'max:100', Kamus::in('fertilizer_detail.fertilizer_type')],
+            'fertilizer_detail.dosage_amount' => ['sometimes', 'nullable', 'numeric', 'min:0', 'max:99999999.99'],
+            'fertilizer_detail.dosage_unit' => ['sometimes', 'nullable', 'string', 'max:50', Kamus::in('fertilizer_detail.dosage_unit')],
+            'fertilizer_detail.application_method' => ['sometimes', 'nullable', 'string', 'max:100', Kamus::in('fertilizer_detail.application_method')],
+            'fertilizer_detail.availability_status' => ['nullable', 'string', 'max:50', Kamus::in('fertilizer_detail.availability_status')],
             'fertilizer_detail.related_opt_id' => ['nullable', 'exists:opts,id'],
 
             'harvest_detail' => ['sometimes', 'array'],
-            'harvest_detail.commodity' => ['sometimes', 'nullable', 'string', 'max:150'],
+            'harvest_detail.commodity' => [
+                'sometimes',
+                ...array_slice($this->commodityRules(false), 1),
+                $this->commodityConsistencyRule($request),
+            ],
             'harvest_detail.variety' => ['nullable', 'string', 'max:100'],
-            'harvest_detail.harvest_area_ha' => ['sometimes', 'nullable', 'numeric', 'min:0'],
-            'harvest_detail.harvest_volume' => ['sometimes', 'nullable', 'numeric', 'min:0'],
-            'harvest_detail.volume_unit' => ['sometimes', 'nullable', 'string', 'max:20'],
-            'harvest_detail.farmer_price_per_kg' => ['nullable', 'numeric', 'min:0'],
+            'harvest_detail.harvest_area_ha' => ['sometimes', 'nullable', 'numeric', 'min:0', 'max:9999.99'],
+            'harvest_detail.harvest_volume' => ['sometimes', 'nullable', 'numeric', 'min:0', 'max:99999999.99'],
+            'harvest_detail.volume_unit' => ['sometimes', 'nullable', 'string', 'max:20', Kamus::in('harvest_detail.volume_unit')],
+            'harvest_detail.farmer_price_per_kg' => ['nullable', 'numeric', 'min:0', 'max:999999999.99'],
+            'harvest_detail.yield_type' => ['sometimes', 'nullable', 'string', 'max:30', Kamus::in('harvest_detail.yield_type')],
+            'harvest_detail.price_quality' => ['sometimes', 'nullable', 'string', 'max:30', Kamus::in('harvest_detail.price_quality')],
+            'harvest_detail.buyer_type' => ['sometimes', 'nullable', 'string', 'max:30', Kamus::in('harvest_detail.buyer_type')],
+            'harvest_detail.measurement_method' => ['sometimes', 'nullable', 'string', 'max:30', Kamus::in('harvest_detail.measurement_method')],
+            'harvest_detail.plot_weight_kg' => ['sometimes', 'nullable', 'numeric', 'min:0', 'max:999999.99'],
+            'harvest_detail.plot_size_m2' => ['sometimes', 'nullable', 'numeric', 'min:0.01', 'max:100000'],
 
             'weather_detail' => ['sometimes', 'array'],
-            'weather_detail.weather_condition' => ['sometimes', 'nullable', 'string', 'max:100'],
+            'weather_detail.weather_condition' => ['sometimes', 'nullable', 'string', 'max:100', Kamus::in('weather_detail.weather_condition')],
             'weather_detail.temperature_c' => ['nullable', 'numeric', 'between:10,45'],
             'weather_detail.humidity_pct' => ['nullable', 'numeric', 'min:0', 'max:100'],
-            'weather_detail.rainfall_mm' => ['nullable', 'numeric', 'min:0'],
-            'weather_detail.wind_speed_kmh' => ['nullable', 'numeric', 'min:0'],
+            'weather_detail.rainfall_mm' => ['nullable', 'numeric', 'min:0', 'max:9999.99'],
+            'weather_detail.wind_speed_kmh' => ['nullable', 'numeric', 'min:0', 'max:9999.9'],
             'weather_detail.wind_direction' => ['nullable', 'string', 'max:50'],
-            'weather_detail.impacted_area_ha' => ['nullable', 'numeric', 'min:0'],
+            'weather_detail.impacted_area_ha' => ['nullable', 'numeric', 'min:0', 'max:999999.99'],
 
             'equipment_detail' => ['sometimes', 'array'],
-            'equipment_detail.equipment_category' => ['sometimes', 'nullable', 'string', 'max:100'],
+            'equipment_detail.equipment_category' => ['sometimes', 'nullable', 'string', 'max:100', Kamus::in('equipment_detail.equipment_category')],
             'equipment_detail.equipment_name' => ['sometimes', 'nullable', 'string', 'max:200'],
-            'equipment_detail.unit_count' => ['sometimes', 'nullable', 'integer', 'min:1'],
-            'equipment_detail.condition_status' => ['sometimes', 'nullable', 'string', 'max:50'],
+            'equipment_detail.unit_count' => ['sometimes', 'nullable', 'integer', 'min:1', 'max:1000000'],
+            'equipment_detail.condition_status' => ['sometimes', 'nullable', 'string', 'max:50', Kamus::in('equipment_detail.condition_status')],
             'equipment_detail.ownership_group' => ['nullable', 'string', 'max:150'],
         ]);
 
@@ -507,7 +624,9 @@ final class ReportController extends Controller
         /** @var User $user */
         $user = $request->user();
 
-        if ($user->hasRole('petugas') && $report->user_id !== $user->id) {
+        // Hanya pemilik laporan atau Admin yang boleh mengajukan (permission reports.submit
+        // ditegakkan di middleware rute).
+        if (! $this->isOwnerOrAdmin($user, $report)) {
             return response()->json(['message' => 'Anda tidak memiliki hak akses mengirim laporan ini.'], 403);
         }
 
@@ -570,6 +689,10 @@ final class ReportController extends Controller
         /** @var User $user */
         $user = $request->user();
 
+        if ($user->hasRole('viewer')) {
+            return response()->json(['message' => 'Anda tidak memiliki akses ke tindak lanjut laporan ini.'], 403);
+        }
+
         if ($user->hasRole('petugas') && $report->user_id !== $user->id) {
             return response()->json(['message' => 'Anda tidak memiliki akses ke laporan ini.'], 403);
         }
@@ -595,17 +718,18 @@ final class ReportController extends Controller
         /** @var User $user */
         $user = $request->user();
 
-        $isOwner = $user->hasRole('petugas') && $report->user_id === $user->id;
-        if (! $user->hasAnyRole(['superadmin', 'admin']) && ! $isOwner && ! $user->can('reports.update')) {
+        $canRecord = $user->hasAnyRole(['superadmin', 'admin'])
+            || ($report->user_id === $user->id && $user->can('reports.update'));
+        if (! $canRecord) {
             return response()->json(['message' => 'Anda tidak memiliki hak mencatat tindak lanjut laporan ini.'], 403);
         }
 
         $validated = $request->validate([
             'action_date' => ['required', 'date'],
-            'control_method' => ['required', 'string', 'in:Mekanis,Hayati,Kimiawi'],
+            'control_method' => ['required', 'string', Kamus::in('followup.control_method')],
             'controlled_area_ha' => ['sometimes', 'nullable', 'numeric', 'min:0', 'max:9999.99'],
             'chemicals_or_agents_used' => ['sometimes', 'nullable', 'string', 'max:255'],
-            'outcome_status' => ['required', 'string', 'in:Terkendali,Menurun,Tetap,Meluas'],
+            'outcome_status' => ['required', 'string', Kamus::in('followup.outcome_status')],
             'notes' => ['sometimes', 'nullable', 'string', 'max:5000'],
         ]);
 
@@ -627,8 +751,16 @@ final class ReportController extends Controller
         /** @var User $user */
         $user = $request->user();
 
-        if ($user->hasRole('petugas') && $report->user_id !== $user->id) {
+        // Hanya pemilik laporan atau Admin, dan hanya selama laporan masih dapat diedit
+        // (Draf/Ditolak) — bukti lapangan tidak boleh berubah setelah diajukan/diverifikasi.
+        if (! $this->isOwnerOrAdmin($user, $report)) {
             return response()->json(['message' => 'Anda tidak memiliki hak mengunggah foto ke laporan ini.'], 403);
+        }
+
+        if (! in_array($report->status, [Report::STATUS_DRAFT, Report::STATUS_REJECTED], true)) {
+            throw ValidationException::withMessages([
+                'photos' => ["Foto hanya dapat ditambahkan pada laporan berstatus 'Draf' atau 'Ditolak'."],
+            ]);
         }
 
         $validated = $request->validate([
@@ -644,6 +776,210 @@ final class ReportController extends Controller
             'message' => 'Foto berhasil diunggah.',
             'data' => $photo,
         ], 201);
+    }
+
+    /** Aturan tanggal kejadian (J-2): <= tanggal laporan & tidak terlalu lama. */
+    private function eventDateRules(bool $sometimes, Request $request): array
+    {
+        $rules = ['bail'];
+        if ($sometimes) {
+            $rules[] = 'sometimes';
+        }
+        $rules[] = 'nullable';
+        $rules[] = 'date';
+        if ($request->filled('report_date')) {
+            $rules[] = 'before_or_equal:report_date';
+        }
+        $rules[] = function (string $attribute, mixed $value, Closure $fail) use ($request): void {
+            if (! is_string($value) || $value === '') {
+                return;
+            }
+            try {
+                $eventCarbon = Carbon::parse($value);
+                $reportDate = $request->filled('report_date')
+                    ? (string) $request->input('report_date')
+                    : now()->toDateString();
+                $reportCarbon = Carbon::parse($reportDate);
+            } catch (\Throwable) {
+                $fail('Format tanggal kejadian tidak valid.');
+
+                return;
+            }
+            if ($eventCarbon->gt($reportCarbon)) {
+                $fail('Tanggal kejadian tidak boleh melewati tanggal laporan.');
+
+                return;
+            }
+            $batas = $reportCarbon->copy()->subDays((int) config('bps.period.max_event_lag_days'));
+            if ($eventCarbon->lt($batas)) {
+                $fail('Tanggal kejadian tidak boleh lebih lama dari '
+                    .config('bps.period.max_event_lag_days').' hari sebelum tanggal laporan.');
+            }
+        };
+
+        return $rules;
+    }
+
+    /** Komoditas padi (dari laporan atau detail panen) — P1-1. */
+    private function isPadiHarvest(Request $request): bool
+    {
+        return $this->commodityForKsa($request) === 'padi';
+    }
+
+    /** Komoditas yang dipakai untuk validasi konteks KSA (default padi). */
+    private function commodityForKsa(Request $request): string
+    {
+        $commodity = $request->input('commodity');
+        if (! is_string($commodity) || trim($commodity) === '') {
+            $commodity = $request->input('harvest_detail.commodity');
+        }
+
+        return is_string($commodity) && trim($commodity) !== ''
+            ? strtolower(trim($commodity))
+            : 'padi';
+    }
+
+    /**
+     * Aturan komoditas berbasis tabel referensi (P1-5), menggantikan `in:`.
+     *
+     * @return array<int, mixed>
+     */
+    private function commodityRules(bool $sometimes): array
+    {
+        // Saat update tetap nullable: form mengirim null untuk field kosong
+        // (mis. laporan hama yang tidak menampilkan Konteks Statistik BPS).
+        return [
+            ...($sometimes ? ['sometimes'] : []),
+            'nullable',
+            'string',
+            'max:100',
+            static function (string $attribute, mixed $value, Closure $fail): void {
+                if (! is_string($value) || trim($value) === '') {
+                    return;
+                }
+                $code = strtolower(trim($value));
+                if (! Commodity::where('code', $code)->where('is_active', true)->exists()) {
+                    $fail('Komoditas '.$value.' tidak dikenal dalam tabel referensi.');
+                }
+            },
+        ];
+    }
+
+    /** Kesesuaian komoditas detail panen dengan komoditas laporan (P1-5). */
+    private function commodityConsistencyRule(Request $request): Closure
+    {
+        return static function (string $attribute, mixed $value, Closure $fail) use ($request): void {
+            $reportCommodity = $request->input('commodity');
+            if (! is_string($reportCommodity) || trim($reportCommodity) === '') {
+                return;
+            }
+            if (! is_string($value) || trim($value) === '') {
+                return;
+            }
+            if (strtolower(trim($value)) !== strtolower(trim($reportCommodity))) {
+                $fail('Komoditas detail panen harus sama dengan komoditas laporan.');
+            }
+        };
+    }
+
+    /**
+     * Aturan fase KSA berbasis tabel referensi (P1-2). Label lama tetap diterima
+     * agar laporan lama tidak gagal saat diedit (backward compatible).
+     *
+     * @return array<int, mixed>
+     */
+    private function ksaPhaseRules(Request $request, bool $sometimes): array
+    {
+        $rules = [...($sometimes ? ['sometimes'] : []), 'nullable', 'string', 'max:40'];
+        $rules[] = function (string $attribute, mixed $value, Closure $fail) use ($request): void {
+            if (! is_string($value) || $value === '') {
+                return;
+            }
+
+            $legacy = ['Vegetatif 1', 'Vegetatif 2', 'Generatif', 'Panen', 'Persiapan Lahan', 'Bera', 'Puso', 'Bukan Sawah'];
+            if (in_array($value, $legacy, true)) {
+                return;
+            }
+
+            $commodity = $this->commodityForKsa($request);
+            $exists = KsaPhase::where('commodity', $commodity)
+                ->where(static function ($query) use ($value): void {
+                    $query->where('label', $value);
+                    if (is_numeric($value)) {
+                        $query->orWhere('code', (int) $value);
+                    }
+                })
+                ->where('is_active', true)
+                ->exists();
+
+            if (! $exists) {
+                $fail('Fase KSA '.$value.' tidak dikenal untuk komoditas '.$commodity.'.');
+            }
+        };
+
+        return $rules;
+    }
+
+    /**
+     * Aturan fase tanaman pengamatan OPT berbasis tabel referensi crop_phases.
+     * Nilai lama vegetatif, generatif, panen tetap diterima (backward compatible).
+     *
+     * @return array<int, mixed>
+     */
+    private function cropPhaseRules(Request $request, ?Report $report = null): array
+    {
+        return [
+            'sometimes',
+            'nullable',
+            'string',
+            'max:50',
+            function (string $attribute, mixed $value, Closure $fail) use ($request, $report): void {
+                if (! is_string($value) || trim($value) === '') {
+                    return;
+                }
+
+                $legacy = ['vegetatif', 'generatif', 'panen'];
+                if (in_array(strtolower(trim($value)), $legacy, true)) {
+                    return;
+                }
+
+                $pestCropType = $request->input('pest_detail.crop_type');
+                if (! is_string($pestCropType) || trim($pestCropType) === '') {
+                    if ($report !== null) {
+                        $report->loadMissing('pestDetail');
+                        $pestCropType = $report->pestDetail?->crop_type;
+                    }
+                }
+
+                $commodity = is_string($pestCropType) && trim($pestCropType) !== ''
+                    ? strtolower(trim($pestCropType))
+                    : 'padi';
+
+                $hasPhases = CropPhase::where('commodity', $commodity)
+                    ->where('is_active', true)
+                    ->exists();
+
+                $targetCommodity = $hasPhases ? $commodity : 'lainnya';
+
+                $exists = CropPhase::where('commodity', $targetCommodity)
+                    ->where('code', $value)
+                    ->where('is_active', true)
+                    ->exists();
+
+                if (! $exists) {
+                    $fail('Fase tanaman '.$value.' tidak dikenal untuk komoditas '.$commodity.'.');
+                }
+            },
+        ];
+    }
+
+    /**
+     * Pemilik laporan atau Admin/Superadmin — pihak yang boleh mengubah isi/bukti laporan
+     * dan mengajukannya ke verifikasi.
+     */
+    private function isOwnerOrAdmin(User $user, Report $report): bool
+    {
+        return $user->hasAnyRole(['superadmin', 'admin']) || $report->user_id === $user->id;
     }
 
     /**

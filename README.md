@@ -10,8 +10,12 @@ Platform ini mengintegrasikan pelaporan lapangan multi-domain pertanian dengan p
 
 - **6 Domain Laporan Pertanian:** Hama/OPT, Irigasi, Ketersediaan Pupuk, Panen & Ubinan, Cuaca/Iklim, Alat & Mesin Pertanian (Alsintan).
 - **Pengumpulan Fenomena Statistik BPS:** Dilengkapi atribut komoditas, kode segmen KSA, fase tumbuh KSA, klasifikasi dampak statistik, serta generator narasi fenomena otomatis dan ekspor CSV berstandar BPS.
-- **Validasi Silang KSA & Anomali Blank-Spot:** Perbandingan data luas panen & puso KSA bulanan (341 data amatan se-Jember) dengan laporan lapangan untuk mendeteksi wilayah terdampak yang belum terlaporkan.
-- **Sistem Geospasial PostGIS & Deteksi Kluster Outbreak:** Reverse-geocoding koordinat GPS otomatis ke 31 Kecamatan, 248 Desa, dan 16.543 SLS (Satuan Lingkungan Setempat), disertai algoritma *spatial clustering* untuk peringatan dini ledakan hama.
+- **Impor & Penandaan Data KSA:** Data KSA dapat diimpor dari CSV BPS (`POST /api/v1/reference/ksa/import`) dengan metadata `source`, `release_status`, dan `versi`. Data dari seeder ditandai **SIMULASI** dan ditampilkan dengan banner peringatan merah — **bukan angka resmi BPS**. Angka KSA tingkat kecamatan bersifat indikatif.
+- **Metodologi BPS (P1–P3):** Panen versi Ubinan (GKP/GKG, ku/ha GKG), tabel fase/segmen KSA & komoditas, validasi silang dua arah, deduplikasi luas, pemeriksaan kewajaran otomatis, harga produsen gabah vs HPP, serta ambang agregasi & pembulatan koordinat untuk `viewer`.
+- **Output BPS Siap Pakai:** Template fenomena PDRB Lapangan Usaha A, narasi komparatif q-to-q/y-on-y, ekspor **XLSX 6 sheet** (Metadata, Matriks Kecamatan, Data Mikro anonim, Narasi, Anomali KSA, Fenomena PDRB), dan panel evaluasi akurasi estimasi vs rilis BPS (ARAM/ATAP).
+- **Tata Kelola Data:** Metadata Satu Data Indonesia (`GET /api/v1/reference/metadata`), rekomendasi Romantik BPS, versi master SLS + snapshot + crosswalk, kode mitra & rekap beban kerja, serta integrasi **WebAPI BPS** (bukan scraping) melalui queue job.
+- **Validasi Silang KSA & Anomali Blank-Spot:** Perbandingan data luas panen & puso KSA bulanan dengan laporan lapangan untuk mendeteksi wilayah terdampak yang belum terlaporkan.
+- **Sistem Geospasial PostGIS & Deteksi Kluster Outbreak:** Reverse-geocoding koordinat GPS otomatis ke 31 Kecamatan, 248 Desa, dan 16.775 sub-SLS (16.541 SLS induk; Satuan Lingkungan Setempat), disertai algoritma *spatial clustering* untuk peringatan dini ledakan hama.
 - **Matriks Peran Berjenjang (RBAC 6 Peran):** `superadmin`, `admin`, `operator`, `statistisi`, `petugas` (mitra statistik), dan `viewer`.
 - **Sistem Audit Log & Keamanan:** Pencatatan otomatis seluruh aktivitas (login, kelola pengguna, siklus laporan), *first-login password enforcement* (`must_change_password`), dan notifikasi in-app siklus laporan.
 - **Alur Usulan Master OPT:** Alur pengajuan spesies OPT baru dari lapangan hingga verifikasi dan penerbitan kode master OPT aktif oleh operator/admin.
@@ -110,6 +114,7 @@ Sistem mematuhi standar *quality gate* yang ketat:
 ## Dokumentasi Lengkap
 
 Lihat panduan terinci pada folder `docs/`:
+- **[`docs/bps/DOKUMENTASI-IMPLEMENTASI.md`](docs/bps/DOKUMENTASI-IMPLEMENTASI.md)** — **Panduan terpadu implementasi rekomendasi BPS 3509** (arsitektur, config, skema, API, alur kerja, operator)
 - **[`docs/DOKUMENTASI_SISTEM_V3.md`](docs/DOKUMENTASI_SISTEM_V3.md)** — **Dokumentasi Utama Sistem & Integrasi BPS Jember**
 - [`docs/BLUEPRINT.md`](docs/BLUEPRINT.md) — Arsitektur & model data terpadu
 - [`docs/PRD.md`](docs/PRD.md) — Matriks RBAC & spesifikasi 6 domain laporan

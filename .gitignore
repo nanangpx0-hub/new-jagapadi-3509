@@ -45,3 +45,12 @@ npm-debug.log*
 .idea/
 .DS_Store
 Thumbs.db
+
+# Orkestra multi-agent (tasks, run, hasil worker)
+.orchestra/
+
+
+# Runtime orkestra multi-agent (output & log sementara)
+.orchestra/runs/
+.orchestra/results/
+.orchestra/tasks.json

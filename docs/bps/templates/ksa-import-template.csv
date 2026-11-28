@@ -1,0 +1,4 @@
+kode_kecamatan,tahun,bulan,komoditas,luas_panen_ha,luas_puso_ha,luas_bera_ha,luas_tanam_ha,produksi_ton,status_rilis,tanggal_rilis,versi
+350901,2026,1,padi,1250.50,0,120.00,1370.50,6252.50,sementara,2026-02-15,2026-01
+350901,2026,2,padi,1310.00,0,125.00,1435.00,6550.00,sementara,2026-02-15,2026-01
+350901,2026,3,padi,1298.75,12.50,118.00,1429.25,6493.75,tetap,2026-03-20,2026-02
