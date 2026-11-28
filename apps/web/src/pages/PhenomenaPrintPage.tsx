@@ -2,6 +2,9 @@ import React, { useEffect, useState, useMemo } from 'react';
 import { useSearchParams } from 'react-router-dom';
 import { useQuery } from '@tanstack/react-query';
 import { Printer, ArrowLeft, AlertTriangle, ShieldCheck, Loader2 } from 'lucide-react';
+import { Alert, AlertDescription } from '@/components/ui/alert';
+import { Button } from '@/components/ui/button';
+import { Card } from '@/components/ui/card';
 import {
   getPhenomenaSummary,
   downloadPhenomenaCsvUrl,
@@ -75,16 +78,17 @@ export const PhenomenaPrintPage: React.FC = () => {
   return (
     <div className="min-h-screen bg-white text-zinc-900 p-6 print:p-0 print-page text-xs font-sans">
       {/* Top Action Bar (Screen Only) */}
-      <div className="no-print mb-6 flex flex-wrap items-center justify-between gap-3 rounded-xl border border-zinc-200 bg-zinc-50 p-4 shadow-sm">
+      <Card className="no-print mb-6 flex flex-wrap items-center justify-between gap-3 rounded-xl border border-zinc-200 bg-zinc-50 p-4 shadow-card">
         <div className="flex items-center gap-3">
-          <button
+          <Button
             type="button"
+            variant="outline"
             onClick={() => window.history.back()}
-            className="inline-flex items-center gap-1.5 rounded-lg border border-zinc-300 bg-white px-3 py-1.5 text-xs font-semibold text-zinc-700 hover:bg-zinc-100"
+            className="h-auto gap-1.5 rounded-lg border-zinc-300 bg-white px-3 py-1.5 text-xs font-semibold text-zinc-700 hover:bg-zinc-100 [&_svg]:size-3.5"
           >
             <ArrowLeft size={14} />
             <span>Kembali ke Dashboard</span>
-          </button>
+          </Button>
           <div>
             <h1 className="text-sm font-bold text-zinc-900">Mode Cetak Laporan BPS</h1>
             <p className="text-[11px] text-zinc-500">
@@ -94,16 +98,16 @@ export const PhenomenaPrintPage: React.FC = () => {
         </div>
 
         <div className="flex items-center gap-2">
-          <button
+          <Button
             type="button"
             onClick={() => window.print()}
-            className="inline-flex items-center gap-2 rounded-lg bg-emerald-600 px-4 py-2 text-xs font-bold text-white shadow-sm hover:bg-emerald-700"
+            className="h-auto gap-2 rounded-lg bg-emerald-600 px-4 py-2 text-xs font-bold text-white shadow-sm hover:bg-emerald-700 [&_svg]:size-[15px]"
           >
             <Printer size={15} />
             <span>Cetak / Simpan PDF</span>
-          </button>
+          </Button>
         </div>
-      </div>
+      </Card>
 
       {/* Loading indicator (Screen only) */}
       {summaryQuery.isLoading && (
@@ -160,21 +164,21 @@ export const PhenomenaPrintPage: React.FC = () => {
 
         {/* Warning Banner KSA Simulasi */}
         {isSimulated && (
-          <div className="mt-3 flex items-center gap-2 rounded border border-red-300 bg-red-50 px-3 py-1.5 text-[11px] font-semibold text-red-800">
-            <AlertTriangle size={14} className="text-red-600 shrink-0" />
-            <span>
+          <Alert className="mt-3 flex items-center gap-2 rounded border border-red-300 bg-red-50 px-3 py-1.5 text-[11px] font-semibold text-red-800 [&>svg]:left-3 [&>svg]:top-1/2 [&>svg]:-translate-y-1/2">
+            <AlertTriangle size={14} className="text-red-600" />
+            <AlertDescription className="pl-6 text-[11px] font-semibold text-red-800">
               PERINGATAN: Data KSA yang ditampilkan adalah DATA SIMULASI dan belum dapat dijadikan dasar rilis resmi BPS.
-            </span>
-          </div>
+            </AlertDescription>
+          </Alert>
         )}
 
         {summary?.period_closed && (
-          <div className="mt-2 flex items-center gap-2 rounded border border-blue-300 bg-blue-50 px-3 py-1.5 text-[11px] font-semibold text-blue-800">
-            <ShieldCheck size={14} className="text-blue-600 shrink-0" />
-            <span>
+          <Alert className="mt-2 flex items-center gap-2 rounded border border-blue-300 bg-blue-50 px-3 py-1.5 text-[11px] font-semibold text-blue-800 [&>svg]:left-3 [&>svg]:top-1/2 [&>svg]:-translate-y-1/2">
+            <ShieldCheck size={14} className="text-blue-600" />
+            <AlertDescription className="pl-6 text-[11px] font-semibold text-blue-800">
               Periode ini telah DITUTUP &amp; DIBEKUKAN sebagai snapshot resmi BPS ({summary.closed_at ? new Date(summary.closed_at).toLocaleDateString('id-ID') : '—'}).
-            </span>
-          </div>
+            </AlertDescription>
+          </Alert>
         )}
       </header>
 

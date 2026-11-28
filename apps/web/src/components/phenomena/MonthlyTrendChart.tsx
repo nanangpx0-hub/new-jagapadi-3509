@@ -12,9 +12,25 @@ import {
   Legend,
   ReferenceLine,
 } from 'recharts';
-import { Table, LineChart as ChartIcon, Info } from 'lucide-react';
+import { Table as TableIcon, LineChart as ChartIcon, Info } from 'lucide-react';
 import { getPhenomenaTrend, type PhenomenonTrend, type PhenomenaParams } from '../../lib/api';
 import { isSuppressed, safeNum, useChartColors } from '../../lib/phenomenaCharts';
+import { Button } from '@/components/ui/button';
+import {
+  Card,
+  CardHeader,
+  CardTitle,
+  CardDescription,
+  CardContent,
+} from '@/components/ui/card';
+import {
+  Table,
+  TableHeader,
+  TableBody,
+  TableRow,
+  TableHead,
+  TableCell,
+} from '@/components/ui/table';
 
 interface MonthlyTrendChartProps {
   params: PhenomenaParams;
@@ -67,34 +83,38 @@ export function MonthlyTrendChart({ params, selectedMonth, isPrint = false }: Mo
   const selectedMonthName = selectedMonth ? MONTH_LABELS[Number(selectedMonth) - 1] : undefined;
 
   return (
-    <figure
-      className="flex flex-col rounded-xl border border-garis bg-panel shadow-sm"
+    <Card
       role="img"
       aria-label="Grafik Tren Bulanan Jumlah Laporan per Domain"
+      className="flex flex-col rounded-xl border-garis bg-panel text-foreground shadow-sm"
     >
-      <figcaption className="flex items-center justify-between border-b border-garis p-3.5">
-        <div>
-          <h2 className="text-sm font-bold text-tinta">
-            Tren Bulanan Laporan per Domain ({params.year ?? new Date().getFullYear()})
-          </h2>
-          <p className="text-[11px] text-tinta3">
-            Jumlah laporan per domain Jan–Des bertumpuk vs garis tipis tahun lalu sebagai pembanding.
-          </p>
+      <CardHeader className="flex flex-col space-y-0 border-b border-garis p-3.5">
+        <div className="flex items-center justify-between gap-2">
+          <div>
+            <CardTitle className="text-sm font-bold leading-normal text-foreground">
+              Tren Bulanan Laporan per Domain ({params.year ?? new Date().getFullYear()})
+            </CardTitle>
+            <CardDescription className="text-[11px] text-muted-foreground">
+              Jumlah laporan per domain Jan–Des bertumpuk vs garis tipis tahun lalu sebagai pembanding.
+            </CardDescription>
+          </div>
+          <Button
+            type="button"
+            variant="outline"
+            size="sm"
+            onClick={() => setShowTable((prev) => !prev)}
+            title="Alihkan tampilan grafik / tabel data"
+            className="h-auto gap-1.5 rounded-lg border-garis bg-panel2 px-2.5 py-1 text-xs font-semibold text-tinta3 hover:bg-panel2 hover:text-tinta"
+          >
+            {showTable ? <ChartIcon size={13} aria-hidden="true" /> : <TableIcon size={13} aria-hidden="true" />}
+            <span>{showTable ? 'Grafik' : 'Tabel'}</span>
+          </Button>
         </div>
-        <button
-          type="button"
-          onClick={() => setShowTable((prev) => !prev)}
-          className="inline-flex items-center gap-1.5 rounded-lg border border-garis bg-panel2 px-2.5 py-1 text-xs font-semibold text-tinta3 hover:text-tinta"
-          title="Alihkan tampilan grafik / tabel data"
-        >
-          {showTable ? <ChartIcon size={13} aria-hidden="true" /> : <Table size={13} aria-hidden="true" />}
-          <span>{showTable ? 'Grafik' : 'Tabel'}</span>
-        </button>
-      </figcaption>
+      </CardHeader>
 
-      <div className="p-4">
+      <CardContent className="p-4">
         {isLoading ? (
-          <div className="flex h-72 items-center justify-center text-xs text-tinta3">
+          <div className="flex h-72 items-center justify-center text-xs text-muted-foreground">
             Memuat tren data bulanan...
           </div>
         ) : isError ? (
@@ -102,49 +122,47 @@ export function MonthlyTrendChart({ params, selectedMonth, isPrint = false }: Mo
             Gagal memuat data tren.
           </div>
         ) : !hasData ? (
-          <div className="flex h-72 flex-col items-center justify-center rounded-lg border border-dashed border-garis bg-panel2/40 text-center p-4">
-            <Info size={28} className="text-tinta3 mb-2" aria-hidden="true" />
-            <p className="text-xs font-semibold text-tinta">Belum Ada Riwayat Laporan untuk Tahun Ini</p>
-            <p className="text-[11px] text-tinta3 max-w-xs mt-1">
+          <div className="flex h-72 flex-col items-center justify-center rounded-lg border border-dashed border-border bg-muted/40 p-4 text-center">
+            <Info size={28} className="mb-2 text-muted-foreground" aria-hidden="true" />
+            <p className="text-xs font-semibold text-foreground">Belum Ada Riwayat Laporan untuk Tahun Ini</p>
+            <p className="mt-1 max-w-xs text-[11px] text-muted-foreground">
               Data tren bulanan akan muncul secara otomatis ketika laporan lapangan diverifikasi.
             </p>
           </div>
         ) : showTable ? (
-          <div className="overflow-x-auto">
-            <table className="w-full min-w-[600px] text-left text-xs">
-              <thead className="bg-panel2 text-[10px] font-bold uppercase tracking-wider text-tinta3">
-                <tr>
-                  <th className="px-3 py-2">Bulan</th>
-                  <th className="px-2 py-2 text-right">Total</th>
-                  <th className="px-2 py-2 text-right">OPT</th>
-                  <th className="px-2 py-2 text-right">Irigasi</th>
-                  <th className="px-2 py-2 text-right">Pupuk</th>
-                  <th className="px-2 py-2 text-right">Panen</th>
-                  <th className="px-2 py-2 text-right">Cuaca</th>
-                  <th className="px-2 py-2 text-right">Alsintan</th>
-                  <th className="px-2 py-2 text-right">Thn Lalu</th>
-                </tr>
-              </thead>
-              <tbody className="divide-y divide-garis">
-                {chartData.map((d) => (
-                  <tr
-                    key={d.month}
-                    className={`hover:bg-panel2/60 ${selectedMonthName === d.monthName ? 'bg-cta/10 font-bold' : ''}`}
-                  >
-                    <td className="px-3 py-2 font-medium">{d.monthName}</td>
-                    <td className="px-2 py-2 text-right font-mono tabular-nums">{d.isSuppressedMonth ? '<3' : d.total}</td>
-                    <td className="px-2 py-2 text-right font-mono tabular-nums">{d.pest}</td>
-                    <td className="px-2 py-2 text-right font-mono tabular-nums">{d.irrigation}</td>
-                    <td className="px-2 py-2 text-right font-mono tabular-nums">{d.fertilizer}</td>
-                    <td className="px-2 py-2 text-right font-mono tabular-nums">{d.harvest}</td>
-                    <td className="px-2 py-2 text-right font-mono tabular-nums">{d.weather}</td>
-                    <td className="px-2 py-2 text-right font-mono tabular-nums">{d.equipment}</td>
-                    <td className="px-2 py-2 text-right font-mono tabular-nums text-tinta3">{d.previousTotal}</td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
+          <Table className="w-full min-w-[600px] text-left text-xs">
+            <TableHeader className="bg-panel2 text-[10px] font-bold uppercase tracking-wider text-tinta3 [&_tr]:border-0">
+              <TableRow className="border-0 hover:bg-transparent">
+                <TableHead className="h-auto px-3 py-2">Bulan</TableHead>
+                <TableHead className="h-auto px-2 py-2 text-right">Total</TableHead>
+                <TableHead className="h-auto px-2 py-2 text-right">OPT</TableHead>
+                <TableHead className="h-auto px-2 py-2 text-right">Irigasi</TableHead>
+                <TableHead className="h-auto px-2 py-2 text-right">Pupuk</TableHead>
+                <TableHead className="h-auto px-2 py-2 text-right">Panen</TableHead>
+                <TableHead className="h-auto px-2 py-2 text-right">Cuaca</TableHead>
+                <TableHead className="h-auto px-2 py-2 text-right">Alsintan</TableHead>
+                <TableHead className="h-auto px-2 py-2 text-right">Thn Lalu</TableHead>
+              </TableRow>
+            </TableHeader>
+            <TableBody className="divide-y divide-garis [&_tr]:border-0">
+              {chartData.map((d) => (
+                <TableRow
+                  key={d.month}
+                  className={`border-0 hover:bg-muted/50 ${selectedMonthName === d.monthName ? 'bg-cta/10 font-bold' : ''}`}
+                >
+                  <TableCell className="px-3 py-2 font-medium">{d.monthName}</TableCell>
+                  <TableCell className="px-2 py-2 text-right font-mono tabular-nums">{d.isSuppressedMonth ? '<3' : d.total}</TableCell>
+                  <TableCell className="px-2 py-2 text-right font-mono tabular-nums">{d.pest}</TableCell>
+                  <TableCell className="px-2 py-2 text-right font-mono tabular-nums">{d.irrigation}</TableCell>
+                  <TableCell className="px-2 py-2 text-right font-mono tabular-nums">{d.fertilizer}</TableCell>
+                  <TableCell className="px-2 py-2 text-right font-mono tabular-nums">{d.harvest}</TableCell>
+                  <TableCell className="px-2 py-2 text-right font-mono tabular-nums">{d.weather}</TableCell>
+                  <TableCell className="px-2 py-2 text-right font-mono tabular-nums">{d.equipment}</TableCell>
+                  <TableCell className="px-2 py-2 text-right font-mono tabular-nums text-muted-foreground">{d.previousTotal}</TableCell>
+                </TableRow>
+              ))}
+            </TableBody>
+          </Table>
         ) : (
           <div className="h-72 w-full">
             <ResponsiveContainer width="100%" height="100%">
@@ -279,7 +297,7 @@ export function MonthlyTrendChart({ params, selectedMonth, isPrint = false }: Mo
             </ResponsiveContainer>
           </div>
         )}
-      </div>
-    </figure>
+      </CardContent>
+    </Card>
   );
 }

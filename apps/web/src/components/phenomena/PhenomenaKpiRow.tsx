@@ -1,4 +1,6 @@
 import { FileText, ShieldCheck, MapPin, Layers, TriangleAlert, CheckCircle2, TrendingUp, TrendingDown, Minus } from 'lucide-react';
+import { Badge } from '@/components/ui/badge';
+import { Card } from '@/components/ui/card';
 import type { PhenomenonSummary } from '../../lib/api';
 import { calculatePercentChange, formatMetric, isSuppressed } from '../../lib/phenomenaCharts';
 
@@ -20,9 +22,9 @@ function DeltaBadge({
   if (previous === undefined || previous === null) return null;
   if (isSuppressed(current) || isSuppressed(previous)) {
     return (
-      <span className="inline-flex items-center gap-0.5 rounded-full bg-panel2 px-1.5 py-0.5 text-[9px] font-semibold text-tinta3">
+      <Badge variant="outline" className="gap-0.5 rounded-full border-transparent bg-panel2 px-1.5 py-0.5 text-[9px] font-semibold text-tinta3">
         {label}: <span className="italic">tersupresi</span>
-      </span>
+      </Badge>
     );
   }
 
@@ -33,8 +35,9 @@ function DeltaBadge({
   const isDown = change.direction === 'down';
 
   return (
-    <span
-      className={`inline-flex items-center gap-0.5 rounded-md px-1.5 py-0.5 text-[10px] font-bold ${
+    <Badge
+      variant="outline"
+      className={`gap-0.5 rounded-md border-transparent px-1.5 py-0.5 text-[10px] font-bold ${
         isUp
           ? 'bg-chip-verifikasi-bg/50 text-chip-verifikasi-fg'
           : isDown
@@ -54,7 +57,7 @@ function DeltaBadge({
       <span>
         {change.pct !== null ? `${change.pct > 0 ? '+' : ''}${change.pct}%` : `${change.diff > 0 ? '+' : ''}${change.diff}`}
       </span>
-    </span>
+    </Badge>
   );
 }
 
@@ -123,7 +126,7 @@ export function PhenomenaKpiRow({ summary }: KpiRowProps) {
   return (
     <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-5">
       {/* 1. Total Laporan */}
-      <div className="rounded-xl border border-garis bg-panel p-3.5 shadow-2xs">
+      <Card className="border-garis bg-panel p-3.5 shadow-2xs">
         <div className="flex items-center justify-between">
           <span className="text-[10px] font-bold uppercase tracking-wider text-tinta3">Total Laporan</span>
           <div className="rounded-lg bg-panel2 p-1.5 text-cta">
@@ -135,10 +138,10 @@ export function PhenomenaKpiRow({ summary }: KpiRowProps) {
           <DeltaBadge label="vs lalu" current={total} previous={prev?.total_reports} />
           <DeltaBadge label="y-on-y" current={total} previous={yearAgo?.total_reports} />
         </div>
-      </div>
+      </Card>
 
       {/* 2. % Terverifikasi */}
-      <div className="rounded-xl border border-garis bg-panel p-3.5 shadow-2xs">
+      <Card className="border-garis bg-panel p-3.5 shadow-2xs">
         <div className="flex items-center justify-between">
           <span className="text-[10px] font-bold uppercase tracking-wider text-tinta3">% Terverifikasi</span>
           <div className="rounded-lg bg-chip-verifikasi-bg/40 p-1.5 text-chip-verifikasi-fg">
@@ -152,10 +155,10 @@ export function PhenomenaKpiRow({ summary }: KpiRowProps) {
           <DeltaBadge label="vs lalu" current={verifiedPct} previous={prevVerifiedPct} isPct />
           <DeltaBadge label="y-on-y" current={verifiedPct} previous={yearAgoVerifiedPct} isPct />
         </div>
-      </div>
+      </Card>
 
       {/* 3. Kecamatan Melapor */}
-      <div className="rounded-xl border border-garis bg-panel p-3.5 shadow-2xs">
+      <Card className="border-garis bg-panel p-3.5 shadow-2xs">
         <div className="flex items-center justify-between">
           <span className="text-[10px] font-bold uppercase tracking-wider text-tinta3">Kecamatan Melapor</span>
           <div className="rounded-lg bg-panel2 p-1.5 text-tinta3">
@@ -177,10 +180,10 @@ export function PhenomenaKpiRow({ summary }: KpiRowProps) {
             total={summary.coverage.total_districts}
           />
         </div>
-      </div>
+      </Card>
 
       {/* 4. Luas Terdampak Dedup */}
-      <div className="rounded-xl border border-garis bg-panel p-3.5 shadow-2xs">
+      <Card className="border-garis bg-panel p-3.5 shadow-2xs">
         <div className="flex items-center justify-between">
           <span className="text-[10px] font-bold uppercase tracking-wider text-tinta3">Luas Terdampak (Dedup)</span>
           <div className="rounded-lg bg-panel2 p-1.5 text-cta">
@@ -194,11 +197,11 @@ export function PhenomenaKpiRow({ summary }: KpiRowProps) {
           <DeltaBadge label="vs lalu" current={summary.dedup_ha} previous={prev?.dedup_ha} />
           <DeltaBadge label="y-on-y" current={summary.dedup_ha} previous={yearAgo?.dedup_ha} />
         </div>
-      </div>
+      </Card>
 
       {/* 5. Jumlah Anomali KSA */}
-      <div
-        className={`col-span-2 sm:col-span-1 rounded-xl border p-3.5 shadow-2xs transition-colors ${
+      <Card
+        className={`col-span-2 rounded-xl border p-3.5 shadow-2xs transition-colors sm:col-span-1 ${
           isAnomaly
             ? 'border-red-300 bg-red-50/50 dark:border-red-900/60 dark:bg-red-950/20'
             : 'border-garis bg-panel'
@@ -218,7 +221,7 @@ export function PhenomenaKpiRow({ summary }: KpiRowProps) {
         <p className={`mt-2 text-[10px] ${isAnomaly ? 'font-bold text-red-600 dark:text-red-400' : 'text-tinta3'}`}>
           {isAnomaly ? 'Perlu konfirmasi lapangan' : 'Tidak ada anomali terdeteksi'}
         </p>
-      </div>
+      </Card>
     </div>
   );
 }

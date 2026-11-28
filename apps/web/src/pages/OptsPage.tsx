@@ -2,6 +2,13 @@ import { Bug, Check, Loader2, Pencil, Plus, Search, Trash2, X, XCircle, External
 import { useEffect, useState } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { EmptyState } from '../components/EmptyState';
+import { Alert } from '@/components/ui/alert';
+import { Badge } from '@/components/ui/badge';
+import { Button } from '@/components/ui/button';
+import { Input } from '@/components/ui/input';
+import { Label } from '@/components/ui/label';
+import { SelectField } from '@/components/ui/select-field';
+import { Textarea } from '@/components/ui/textarea';
 import { OptFormModal, type OptEditorState } from '../components/OptFormModal';
 import { Panel } from '../components/Panel';
 import {
@@ -131,36 +138,36 @@ export function OptsPage() {
             Organisme Pengganggu Tanaman komoditas pangan — padi, jagung, kedelai, ubi kayu &amp; ubi jalar
           </p>
         </div>
-        <label className="relative block w-full sm:w-auto">
+        <Label className="relative block w-full sm:w-auto">
           <span className="sr-only">Cari OPT</span>
           <Search size={16} className="absolute left-3 top-1/2 -translate-y-1/2 text-tinta3" aria-hidden="true" />
-          <input
+          <Input
             type="search"
             value={search}
             onChange={(e) => setSearch(e.target.value)}
             placeholder="Cari nama / kode / gejala OPT…"
             className="min-h-11 w-full rounded-md sm:w-64 border border-garis bg-panel py-2 pl-9 pr-3 text-sm text-tinta placeholder:text-tinta3 focus:outline-none focus:ring-2 focus:ring-cta"
           />
-        </label>
+        </Label>
         <div className="flex flex-wrap gap-2">
           {canManage && (
-            <button
+            <Button
               type="button"
               onClick={() => setEditor({ mode: 'create' })}
               className="inline-flex min-h-11 items-center gap-1.5 rounded-md bg-cta px-3 py-2 text-xs font-bold text-ctafg transition-colors hover:bg-sawah800"
             >
               <Plus size={15} aria-hidden="true" /> Tambah OPT
-            </button>
+            </Button>
           )}
           {/* Pengelola menambah langsung lewat "Tambah OPT"; usulan hanya untuk petugas lapangan. */}
           {hasPermission('opt-proposals.create') && !canManage && (
-            <button
+            <Button
               type="button"
               onClick={() => { setFormError(null); setProposalOpen(true); }}
               className="inline-flex min-h-11 items-center gap-1.5 rounded-md border border-garis bg-panel px-3 py-2 text-xs font-bold text-tinta2 transition-colors hover:border-cta hover:text-cta"
             >
               <Plus size={15} aria-hidden="true" /> Usulkan OPT Baru
-            </button>
+            </Button>
           )}
         </div>
       </div>
@@ -171,7 +178,7 @@ export function OptsPage() {
           {COMMODITY_TABS.map(({ value, label }) => {
             const active = tab === value;
             return (
-              <button
+              <Button
                 key={value}
                 role="tab"
                 aria-selected={active}
@@ -181,13 +188,13 @@ export function OptsPage() {
                 }`}
               >
                 {label}
-              </button>
+              </Button>
             );
           })}
         </div>
         <div className="flex flex-wrap items-center gap-1 xl:border-l xl:border-garis xl:pl-2" role="group" aria-label="Filter kategori">
           {(['all', 'hama', 'penyakit', 'gulma'] as const).map((value) => (
-            <button
+            <Button
               key={value}
               type="button"
               aria-pressed={category === value}
@@ -197,7 +204,7 @@ export function OptsPage() {
               }`}
             >
               {value === 'all' ? 'Semua' : value}
-            </button>
+            </Button>
           ))}
         </div>
       </div>
@@ -207,9 +214,9 @@ export function OptsPage() {
           <Loader2 size={26} className="animate-spin text-tinta3" aria-hidden="true" />
         </div>
       ) : query.isError ? (
-        <p role="alert" className="rounded-md border border-chip-ditolak-bg bg-chip-ditolak-bg/40 px-4 py-3 text-sm font-semibold text-chip-ditolak-fg">
+        <Alert variant="destructive" className="rounded-md border border-chip-ditolak-bg bg-chip-ditolak-bg/40 px-4 py-3 text-sm font-semibold text-chip-ditolak-fg">
           Gagal memuat katalog OPT.
-        </p>
+        </Alert>
       ) : filtered.length === 0 ? (
         <EmptyState
           icon={Bug}
@@ -230,13 +237,14 @@ export function OptsPage() {
                     {opt.photo_license} · Foto: {opt.photo_credit}
                   </span>
                 )}
-                <span
+                <Badge
+                  variant="outline"
                   className={`absolute left-3 top-3 rounded-full px-2.5 py-1 text-[10px] font-bold uppercase tracking-wider text-white ${
                     opt.danger_level === 'Tinggi' ? 'bg-chip-ditolak-fg' : 'bg-chip-warn-fg'
                   }`}
                 >
                   {opt.danger_level}
-                </span>
+                </Badge>
                 <span className="absolute right-3 top-3 rounded-full bg-black/60 px-2.5 py-1 text-[10px] font-bold text-white">
                   {CROP_LABEL[opt.target_crop] ?? opt.target_crop}
                 </span>
@@ -257,17 +265,17 @@ export function OptsPage() {
                   </p>
                 )}
                 <div className="mt-auto flex flex-wrap items-center gap-2 pt-1">
-                  <button
+                  <Button
                     type="button"
                     onClick={() => setSelected(opt)}
                     className="inline-flex min-h-10 items-center gap-1.5 rounded-md border border-garis px-3 text-xs font-bold text-cta transition-colors hover:border-cta"
                   >
                     Lihat Panduan Pengendalian (PHT)
                     <ExternalLink size={13} aria-hidden="true" />
-                  </button>
+                  </Button>
                   {canManage && (
                     <>
-                      <button
+                      <Button
                         type="button"
                         onClick={() => setEditor({ mode: 'edit', opt })}
                         aria-label={`Edit ${opt.name}`}
@@ -275,8 +283,8 @@ export function OptsPage() {
                         className="inline-flex h-10 w-10 items-center justify-center rounded-md border border-garis text-tinta2 transition-colors hover:border-cta hover:text-cta"
                       >
                         <Pencil size={15} aria-hidden="true" />
-                      </button>
-                      <button
+                      </Button>
+                      <Button
                         type="button"
                         onClick={() => setDeleteTarget(opt)}
                         aria-label={`Hapus ${opt.name}`}
@@ -284,7 +292,7 @@ export function OptsPage() {
                         className="inline-flex h-10 w-10 items-center justify-center rounded-md border border-garis text-tinta2 transition-colors hover:border-chip-ditolak-fg hover:text-chip-ditolak-fg"
                       >
                         <Trash2 size={15} aria-hidden="true" />
-                      </button>
+                      </Button>
                     </>
                   )}
                 </div>
@@ -321,20 +329,20 @@ export function OptsPage() {
                   </div>
                   {hasPermission('opt-proposals.review') && proposal.status === 'Menunggu' && (
                     <div className="flex flex-wrap gap-2">
-                      <button
+                      <Button
                         type="button"
                         onClick={() => setEditor({ mode: 'approve', proposal })}
                         className="inline-flex min-h-10 items-center gap-1 rounded-md bg-cta px-3 py-2 text-xs font-bold text-ctafg disabled:opacity-60"
                       >
                         <Check size={14} aria-hidden="true" /> Tinjau &amp; Setujui
-                      </button>
-                      <button
+                      </Button>
+                      <Button
                         type="button"
                         onClick={() => { setRejectTarget(proposal); setRejectNotes(''); }}
                         className="inline-flex min-h-10 items-center gap-1 rounded-md border border-chip-ditolak-fg/40 px-3 py-2 text-xs font-bold text-chip-ditolak-fg"
                       >
                         <XCircle size={14} aria-hidden="true" /> Tolak
-                      </button>
+                      </Button>
                     </div>
                   )}
                 </li>
@@ -370,15 +378,15 @@ export function OptsPage() {
               OPT ini tetap tersimpan. Data bisa dipulihkan oleh admin dari database.
             </p>
             {deleteMutation.isError && (
-              <p role="alert" className="mt-3 text-xs font-semibold text-chip-ditolak-fg">
+              <Alert variant="destructive" className="mt-3 text-xs font-semibold text-chip-ditolak-fg">
                 {deleteMutation.error instanceof Error ? deleteMutation.error.message : 'Gagal menghapus OPT.'}
-              </p>
+              </Alert>
             )}
             <div className="mt-5 flex justify-end gap-2">
-              <button type="button" onClick={() => setDeleteTarget(null)} className="min-h-10 rounded-md border border-garis px-4 text-sm font-semibold text-tinta2">
+              <Button type="button" onClick={() => setDeleteTarget(null)} className="min-h-10 rounded-md border border-garis px-4 text-sm font-semibold text-tinta2">
                 Batal
-              </button>
-              <button
+              </Button>
+              <Button
                 type="button"
                 autoFocus
                 disabled={deleteMutation.isPending}
@@ -386,7 +394,7 @@ export function OptsPage() {
                 className="inline-flex min-h-10 items-center gap-1.5 rounded-md bg-chip-ditolak-fg px-4 text-sm font-bold text-white disabled:opacity-60"
               >
                 <Trash2 size={15} aria-hidden="true" /> Hapus
-              </button>
+              </Button>
             </div>
           </div>
         </div>
@@ -402,47 +410,47 @@ export function OptsPage() {
           >
             <div className="mb-4 flex items-center justify-between">
               <h2 className="font-display text-lg font-bold text-tinta">Usulkan OPT Baru</h2>
-              <button type="button" onClick={() => setProposalOpen(false)} aria-label="Tutup">
+              <Button type="button" onClick={() => setProposalOpen(false)} aria-label="Tutup">
                 <X size={20} aria-hidden="true" />
-              </button>
+              </Button>
             </div>
-            {formError && <p role="alert" className="mb-3 rounded-md border border-chip-ditolak-bg bg-chip-ditolak-bg/40 px-3 py-2 text-xs font-semibold text-chip-ditolak-fg">{formError}</p>}
+            {formError && <Alert variant="destructive" className="mb-3 rounded-md border border-chip-ditolak-bg bg-chip-ditolak-bg/40 px-3 py-2 text-xs font-semibold text-chip-ditolak-fg">{formError}</Alert>}
             <div className="grid gap-3 sm:grid-cols-2">
-              <label className="block sm:col-span-2">
+              <Label className="block sm:col-span-2">
                 <span className="mb-1 block text-xs font-semibold text-tinta2">Nama OPT yang ditemukan *</span>
-                <input required value={proposalForm.name} onChange={(e) => setProposalForm({ ...proposalForm, name: e.target.value })} className="w-full rounded-md border border-garis bg-panel2 px-3 py-2.5 text-sm text-tinta" />
-              </label>
-              <label className="block sm:col-span-2">
+                <Input required value={proposalForm.name} onChange={(e) => setProposalForm({ ...proposalForm, name: e.target.value })} className="w-full rounded-md border border-garis bg-panel2 px-3 py-2.5 text-sm text-tinta" />
+              </Label>
+              <Label className="block sm:col-span-2">
                 <span className="mb-1 block text-xs font-semibold text-tinta2">Nama ilmiah</span>
-                <input value={proposalForm.scientific_name} onChange={(e) => setProposalForm({ ...proposalForm, scientific_name: e.target.value })} placeholder="Bila diketahui" className="w-full rounded-md border border-garis bg-panel2 px-3 py-2.5 text-sm text-tinta" />
-              </label>
-              <label className="block sm:col-span-2">
+                <Input value={proposalForm.scientific_name} onChange={(e) => setProposalForm({ ...proposalForm, scientific_name: e.target.value })} placeholder="Bila diketahui" className="w-full rounded-md border border-garis bg-panel2 px-3 py-2.5 text-sm text-tinta" />
+              </Label>
+              <Label className="block sm:col-span-2">
                 <span className="mb-1 block text-xs font-semibold text-tinta2">Nama lokal</span>
-                <input value={proposalForm.local_name} onChange={(e) => setProposalForm({ ...proposalForm, local_name: e.target.value })} placeholder="Sebutan petani setempat" className="w-full rounded-md border border-garis bg-panel2 px-3 py-2.5 text-sm text-tinta" />
-              </label>
-              <label className="block">
+                <Input value={proposalForm.local_name} onChange={(e) => setProposalForm({ ...proposalForm, local_name: e.target.value })} placeholder="Sebutan petani setempat" className="w-full rounded-md border border-garis bg-panel2 px-3 py-2.5 text-sm text-tinta" />
+              </Label>
+              <Label className="block">
                 <span className="mb-1 block text-xs font-semibold text-tinta2">Kategori</span>
-                <select value={proposalForm.category} onChange={(e) => setProposalForm({ ...proposalForm, category: e.target.value })} className="w-full rounded-md border border-garis bg-panel2 px-3 py-2.5 text-sm text-tinta">
+                <SelectField value={proposalForm.category} onChange={(e) => setProposalForm({ ...proposalForm, category: e.target.value })} className="w-full rounded-md border border-garis bg-panel2 px-3 py-2.5 text-sm text-tinta">
                   {OPT_CATEGORIES.map(({ value, label }) => <option key={value} value={value}>{label}</option>)}
-                </select>
-              </label>
-              <label className="block">
+                </SelectField>
+              </Label>
+              <Label className="block">
                 <span className="mb-1 block text-xs font-semibold text-tinta2">Komoditas sasaran</span>
-                <select value={proposalForm.target_crop} onChange={(e) => setProposalForm({ ...proposalForm, target_crop: e.target.value })} className="w-full rounded-md border border-garis bg-panel2 px-3 py-2.5 text-sm text-tinta">
+                <SelectField value={proposalForm.target_crop} onChange={(e) => setProposalForm({ ...proposalForm, target_crop: e.target.value })} className="w-full rounded-md border border-garis bg-panel2 px-3 py-2.5 text-sm text-tinta">
                   {OPT_TARGET_CROPS.map(({ value, label }) => <option key={value} value={value}>{label}</option>)}
-                </select>
-              </label>
-              <label className="block sm:col-span-2">
+                </SelectField>
+              </Label>
+              <Label className="block sm:col-span-2">
                 <span className="mb-1 block text-xs font-semibold text-tinta2">Gejala serangan</span>
-                <textarea value={proposalForm.attack_signs} onChange={(e) => setProposalForm({ ...proposalForm, attack_signs: e.target.value })} className="w-full rounded-md border border-garis bg-panel2 px-3 py-2.5 text-sm text-tinta" />
-              </label>
-              <label className="block sm:col-span-2">
+                <Textarea value={proposalForm.attack_signs} onChange={(e) => setProposalForm({ ...proposalForm, attack_signs: e.target.value })} className="w-full rounded-md border border-garis bg-panel2 px-3 py-2.5 text-sm text-tinta" />
+              </Label>
+              <Label className="block sm:col-span-2">
                 <span className="mb-1 block text-xs font-semibold text-tinta2">Deskripsi</span>
-                <textarea value={proposalForm.description} onChange={(e) => setProposalForm({ ...proposalForm, description: e.target.value })} className="w-full rounded-md border border-garis bg-panel2 px-3 py-2.5 text-sm text-tinta" />
-              </label>
-              <button type="submit" disabled={saving} className="sm:col-span-2 inline-flex min-h-11 items-center justify-center rounded-md bg-cta px-4 text-sm font-bold text-ctafg disabled:opacity-60">
+                <Textarea value={proposalForm.description} onChange={(e) => setProposalForm({ ...proposalForm, description: e.target.value })} className="w-full rounded-md border border-garis bg-panel2 px-3 py-2.5 text-sm text-tinta" />
+              </Label>
+              <Button type="submit" disabled={saving} className="sm:col-span-2 inline-flex min-h-11 items-center justify-center rounded-md bg-cta px-4 text-sm font-bold text-ctafg disabled:opacity-60">
                 {saving ? <Loader2 size={17} className="animate-spin" aria-hidden="true" /> : 'Kirim Usulan'}
-              </button>
+              </Button>
             </div>
           </form>
         </div>
@@ -461,17 +469,17 @@ export function OptsPage() {
           >
             <div className="mb-4 flex items-center justify-between">
               <h2 className="font-display text-lg font-bold text-tinta">Tolak Usulan OPT</h2>
-              <button type="button" onClick={() => setRejectTarget(null)} aria-label="Tutup">
+              <Button type="button" onClick={() => setRejectTarget(null)} aria-label="Tutup">
                 <X size={20} aria-hidden="true" />
-              </button>
+              </Button>
             </div>
-            <label className="block">
+            <Label className="block">
               <span className="mb-1 block text-xs font-semibold text-tinta2">Catatan penolakan *</span>
-              <textarea required minLength={5} value={rejectNotes} onChange={(e) => setRejectNotes(e.target.value)} className="w-full rounded-md border border-garis bg-panel2 px-3 py-2.5 text-sm text-tinta" placeholder="Alasan penolakan (minimal 5 karakter)" />
-            </label>
-            <button type="submit" disabled={rejectMutation.isPending} className="mt-4 inline-flex min-h-11 w-full items-center justify-center rounded-md bg-chip-ditolak-fg px-4 text-sm font-bold text-white disabled:opacity-60">
+              <Textarea required minLength={5} value={rejectNotes} onChange={(e) => setRejectNotes(e.target.value)} className="w-full rounded-md border border-garis bg-panel2 px-3 py-2.5 text-sm text-tinta" placeholder="Alasan penolakan (minimal 5 karakter)" />
+            </Label>
+            <Button type="submit" disabled={rejectMutation.isPending} className="mt-4 inline-flex min-h-11 w-full items-center justify-center rounded-md bg-chip-ditolak-fg px-4 text-sm font-bold text-white disabled:opacity-60">
               Kirim Penolakan
-            </button>
+            </Button>
           </form>
         </div>
       )}
@@ -501,7 +509,7 @@ export function OptsPage() {
                   <p className="text-xs italic text-tinta3">{selected.scientific_name}</p>
                 )}
               </div>
-              <button
+              <Button
                 type="button"
                 onClick={() => setSelected(null)}
                 autoFocus
@@ -509,7 +517,7 @@ export function OptsPage() {
                 className="flex h-11 w-11 shrink-0 items-center justify-center rounded-md text-tinta3 transition-colors hover:bg-panel2 hover:text-tinta"
               >
                 <X size={22} aria-hidden="true" />
-              </button>
+              </Button>
             </div>
             <div className="px-6 py-5">
               {(selected.photo_url || selected.illustration_url) && (

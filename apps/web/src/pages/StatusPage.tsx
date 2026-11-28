@@ -13,6 +13,9 @@ import { useQuery } from '@tanstack/react-query';
 import { Link } from 'react-router-dom';
 import { getHealth } from '../lib/api';
 import { REPORT_TYPE_LABEL, type ReportType } from '../lib/types';
+import { Badge } from '@/components/ui/badge';
+import { Button } from '@/components/ui/button';
+import { Card } from '@/components/ui/card';
 
 const REPORT_DOMAINS = Object.keys(REPORT_TYPE_LABEL) as ReportType[];
 
@@ -33,18 +36,19 @@ export function StatusPage() {
           <h1 className="font-display text-2xl font-bold tracking-tight text-tinta">Status Sistem</h1>
           <p className="mt-0.5 text-xs text-tinta2">Kesehatan infrastruktur JAGAPADI v3 — diperbarui tiap 30 detik</p>
         </div>
-        <button
+        <Button
           type="button"
+          variant="outline"
           onClick={() => void health.refetch()}
           disabled={health.isFetching}
-          className="inline-flex min-h-11 items-center gap-2 rounded-md border border-garis bg-panel px-4 text-sm font-semibold text-tinta2 transition-colors hover:text-tinta disabled:opacity-60"
+          className="min-h-11 gap-2 border-garis bg-panel px-4 text-sm font-semibold text-tinta2 hover:text-tinta disabled:opacity-60"
         >
           <RefreshCw size={16} className={health.isFetching ? 'animate-spin' : ''} aria-hidden="true" />
           Periksa ulang
-        </button>
+        </Button>
       </div>
 
-      <section className="rounded-lg border border-garis bg-panel p-5 shadow-card">
+      <Card className="p-5 shadow-card">
         <p role="status" className="flex items-center gap-2 text-sm font-semibold text-tinta">
           {health.isPending ? (
             <>
@@ -74,7 +78,7 @@ export function StatusPage() {
             const check = health.data?.checks[key];
             const ok = check?.status === 'ok';
             return (
-              <div key={key} className="rounded-md border border-garis bg-panel2 p-3">
+              <Card key={key} className="border-garis bg-panel2 p-3 shadow-none">
                 <Icon size={18} className={ok ? 'text-ok' : check ? 'text-err' : 'text-tinta3'} aria-hidden="true" />
                 <p className="mt-1.5 text-[11px] font-semibold uppercase tracking-wider text-tinta3">{label}</p>
                 <p className={`mt-0.5 text-xs font-bold ${ok ? 'text-ok' : check ? 'text-err' : 'text-tinta3'}`}>
@@ -83,29 +87,33 @@ export function StatusPage() {
                 <p className="mt-0.5 truncate font-mono text-[10px] text-tinta3">
                   {check?.version ?? check?.driver ?? check?.response ?? (check?.writable === true ? 'writable' : '')}
                 </p>
-              </div>
+              </Card>
             );
           })}
         </div>
-      </section>
+      </Card>
 
       <div className="grid gap-4 sm:grid-cols-2">
-        <section className="rounded-lg border border-garis bg-panel p-5 shadow-card">
+        <Card className="p-5 shadow-card">
           <h2 className="font-display text-sm font-bold text-tinta">Enam Peran Pengguna</h2>
           <ul className="mt-2 flex flex-wrap gap-1.5">
             {['superadmin', 'admin', 'operator', 'statistisi', 'petugas', 'viewer'].map((role) => (
-              <li key={role} className="rounded-full bg-chip-draf-bg px-3 py-1 text-xs font-semibold capitalize text-chip-draf-fg">
-                {role}
+              <li key={role}>
+                <Badge variant="outline" className="rounded-full bg-chip-draf-bg px-3 py-1 text-xs font-semibold capitalize text-chip-draf-fg">
+                  {role}
+                </Badge>
               </li>
             ))}
           </ul>
-        </section>
-        <section className="rounded-lg border border-garis bg-panel p-5 shadow-card">
+        </Card>
+        <Card className="p-5 shadow-card">
           <h2 className="font-display text-sm font-bold text-tinta">Domain Laporan</h2>
           <ul className="mt-2 flex flex-wrap gap-1.5">
             {REPORT_DOMAINS.map((type) => (
-              <li key={type} className="rounded-full bg-kpi-green-bg px-3 py-1 text-xs font-semibold text-kpi-green-fg">
-                {REPORT_TYPE_LABEL[type]}
+              <li key={type}>
+                <Badge variant="outline" className="rounded-full bg-kpi-green-bg px-3 py-1 text-xs font-semibold text-kpi-green-fg">
+                  {REPORT_TYPE_LABEL[type]}
+                </Badge>
               </li>
             ))}
           </ul>
@@ -113,7 +121,7 @@ export function StatusPage() {
             <Wifi size={12} aria-hidden="true" />
             Seluruh 6 domain laporan fenomena pertanian aktif.
           </p>
-        </section>
+        </Card>
       </div>
 
       <p className="text-center text-[11px] text-tinta3">

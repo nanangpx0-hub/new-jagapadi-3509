@@ -2,6 +2,7 @@ import { useEffect, useMemo } from 'react';
 import L from 'leaflet';
 import { MapContainer, Marker, TileLayer, useMap, useMapEvents } from 'react-leaflet';
 import { MapPin } from 'lucide-react';
+import { Card } from '@/components/ui/card';
 import { SlsBoundaryLayer } from './SlsBoundaryLayer';
 import type { SlsGeoCollection } from '../lib/types';
 
@@ -60,7 +61,7 @@ export function GpsMapPicker({
   const hasPoint = Number.isFinite(parsedLat) && parsedLat !== 0 && Number.isFinite(parsedLng) && parsedLng !== 0;
 
   return (
-    <div className="relative z-0 isolate overflow-hidden rounded-md border border-garis">
+    <Card className="relative z-0 isolate overflow-hidden rounded-md border border-garis">
       <MapContainer center={center} zoom={hasPoint ? 15 : 10} scrollWheelZoom={false} className="h-[280px] w-full">
         <TileLayer
           url="https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png"
@@ -75,6 +76,6 @@ export function GpsMapPicker({
         <MapPin size={12} aria-hidden="true" />
         Klik pada peta untuk menempatkan titik laporan. Marker merah mengikuti klik Anda.
       </p>
-    </div>
+    </Card>
   );
 }

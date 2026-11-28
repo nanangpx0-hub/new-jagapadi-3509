@@ -4,6 +4,11 @@ import { useAuth } from '../lib/auth';
 import { changePasswordRequest } from '../lib/api';
 import { useTheme, type ThemePreference } from '../lib/theme';
 import { Panel } from '../components/Panel';
+import { Alert, AlertDescription } from '@/components/ui/alert';
+import { Badge } from '@/components/ui/badge';
+import { Button } from '@/components/ui/button';
+import { Input } from '@/components/ui/input';
+import { Label } from '@/components/ui/label';
 
 const THEME_OPTIONS: Array<{ value: ThemePreference; label: string; Icon: typeof Sun }> = [
   { value: 'sawah', label: 'Tampilan Sekarang (Sawah)', Icon: Leaf },
@@ -78,12 +83,13 @@ export function AkunPage() {
             <p className="text-sm text-tinta2">{user.email}</p>
             <div className="mt-1.5 flex flex-wrap gap-1.5">
               {user.roles.map((role) => (
-                <span
+                <Badge
                   key={role}
+                  variant="outline"
                   className="rounded-full bg-kpi-blue-bg px-2.5 py-0.5 text-[11px] font-bold capitalize text-kpi-blue-fg"
                 >
                   {role}
-                </span>
+                </Badge>
               ))}
             </div>
           </div>
@@ -110,61 +116,61 @@ export function AkunPage() {
 
       <Panel title="Ubah Kata Sandi" subtitle="Gunakan minimal 8 karakter" bodyClassName="p-5">
         <form onSubmit={(e) => void submitPassword(e)} className="grid gap-3 sm:grid-cols-2">
-          <label className="block sm:col-span-2">
+          <Label className="block sm:col-span-2">
             <span className="mb-1 block text-xs font-semibold text-tinta2">Kata sandi saat ini</span>
-            <input
+            <Input
               type="password"
               required
               autoComplete="current-password"
               value={currentPassword}
               onChange={(e) => setCurrentPassword(e.target.value)}
-              className="w-full rounded-md border border-garis bg-panel2 px-3 py-2.5 text-sm text-tinta focus:outline-none focus:ring-2 focus:ring-cta"
+              className="border-garis bg-panel2 text-tinta focus:ring-cta"
             />
-          </label>
-          <label className="block">
+          </Label>
+          <Label className="block">
             <span className="mb-1 block text-xs font-semibold text-tinta2">Kata sandi baru</span>
-            <input
+            <Input
               type="password"
               required
               minLength={8}
               autoComplete="new-password"
               value={newPassword}
               onChange={(e) => setNewPassword(e.target.value)}
-              className="w-full rounded-md border border-garis bg-panel2 px-3 py-2.5 text-sm text-tinta focus:outline-none focus:ring-2 focus:ring-cta"
+              className="border-garis bg-panel2 text-tinta focus:ring-cta"
             />
-          </label>
-          <label className="block">
+          </Label>
+          <Label className="block">
             <span className="mb-1 block text-xs font-semibold text-tinta2">Konfirmasi kata sandi baru</span>
-            <input
+            <Input
               type="password"
               required
               minLength={8}
               autoComplete="new-password"
               value={confirmPassword}
               onChange={(e) => setConfirmPassword(e.target.value)}
-              className="w-full rounded-md border border-garis bg-panel2 px-3 py-2.5 text-sm text-tinta focus:outline-none focus:ring-2 focus:ring-cta"
+              className="border-garis bg-panel2 text-tinta focus:ring-cta"
             />
-          </label>
+          </Label>
           {passwordError && (
-            <p role="alert" className="sm:col-span-2 rounded-md border border-chip-ditolak-bg bg-chip-ditolak-bg/40 px-3 py-2 text-xs font-semibold text-chip-ditolak-fg">
-              {passwordError}
-            </p>
+            <Alert variant="destructive" role="alert" className="sm:col-span-2 border-chip-ditolak-bg bg-chip-ditolak-bg/40 text-chip-ditolak-fg">
+              <AlertDescription className="text-xs font-semibold">{passwordError}</AlertDescription>
+            </Alert>
           )}
           {passwordNotice && (
-            <p role="status" className="sm:col-span-2 rounded-md border border-chip-verifikasi-bg bg-chip-verifikasi-bg/40 px-3 py-2 text-xs font-semibold text-chip-verifikasi-fg">
-              {passwordNotice}
-            </p>
+            <Alert role="status" className="sm:col-span-2 border-chip-verifikasi-bg bg-chip-verifikasi-bg/40 text-chip-verifikasi-fg">
+              <AlertDescription className="text-xs font-semibold">{passwordNotice}</AlertDescription>
+            </Alert>
           )}
-          <button
+          <Button
             type="submit"
             disabled={passwordBusy}
-            className="inline-flex min-h-11 items-center justify-center gap-2 rounded-md bg-cta px-4 text-sm font-bold text-ctafg transition-colors hover:bg-sawah800 disabled:opacity-60 sm:col-span-2"
+            className="min-h-11 gap-2 bg-cta text-sm font-bold text-ctafg hover:bg-sawah800 disabled:opacity-60 sm:col-span-2"
           >
             {passwordBusy
               ? <Loader2 size={17} className="animate-spin" aria-hidden="true" />
               : <KeyRound size={17} aria-hidden="true" />}
             Simpan Kata Sandi Baru
-          </button>
+          </Button>
         </form>
       </Panel>
 
@@ -173,11 +179,12 @@ export function AkunPage() {
           {THEME_OPTIONS.map(({ value, label, Icon }) => {
             const active = preference === value;
             return (
-              <button
+              <Button
                 key={value}
                 role="radio"
                 aria-checked={active}
                 onClick={() => setPreference(value)}
+                variant="outline"
                 className={`flex min-h-16 flex-col items-center justify-center gap-1 rounded-md border px-3 py-3 text-xs font-bold transition-colors ${
                   active
                     ? 'border-cta bg-cta text-ctafg'
@@ -186,7 +193,7 @@ export function AkunPage() {
               >
                 <Icon size={20} aria-hidden="true" />
                 {label}
-              </button>
+              </Button>
             );
           })}
         </div>
@@ -203,14 +210,15 @@ export function AkunPage() {
             <dd className="mt-0.5 text-tinta">Kabupaten Jember (3509)</dd>
           </div>
         </dl>
-        <button
+        <Button
           type="button"
           onClick={logout}
-          className="mt-5 inline-flex min-h-12 w-full items-center justify-center gap-2 rounded-md border border-chip-ditolak-fg/40 px-4 text-sm font-bold text-chip-ditolak-fg transition-colors hover:bg-chip-ditolak-bg/30 sm:w-auto"
+          variant="outline"
+          className="mt-5 min-h-12 w-full gap-2 border-chip-ditolak-fg/40 px-4 text-sm font-bold text-chip-ditolak-fg hover:bg-chip-ditolak-bg/30 sm:w-auto"
         >
           <LogOut size={18} aria-hidden="true" />
           Keluar dari aplikasi
-        </button>
+        </Button>
       </Panel>
     </div>
   );

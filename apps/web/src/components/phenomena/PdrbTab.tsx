@@ -1,5 +1,8 @@
 import React from 'react';
 import { Loader2, ArrowUpRight, ArrowDownRight, Minus } from 'lucide-react';
+import { Alert, AlertDescription } from '@/components/ui/alert';
+import { Badge } from '@/components/ui/badge';
+import { Card } from '@/components/ui/card';
 import { Panel } from '../Panel';
 import { safeNum, formatMetric } from '../../lib/phenomenaCharts';
 import type { PdrbPhenomena, PdrbSubkategori, PdrbChange } from '../../lib/api';
@@ -26,9 +29,11 @@ export const PdrbTab: React.FC<PdrbTabProps> = ({
   if (isError || !data) {
     return (
       <Panel title="Fenomena Pendukung PDRB Lapangan Usaha A" bodyClassName="p-5">
-        <p role="alert" className="text-sm font-semibold text-chip-ditolak-fg">
-          Gagal memuat template fenomena PDRB.
-        </p>
+        <Alert variant="destructive" className="rounded-md border-0 bg-transparent p-0 text-sm font-semibold text-chip-ditolak-fg">
+          <AlertDescription className="text-sm font-semibold text-chip-ditolak-fg">
+            Gagal memuat template fenomena PDRB.
+          </AlertDescription>
+        </Alert>
       </Panel>
     );
   }
@@ -39,11 +44,11 @@ export const PdrbTab: React.FC<PdrbTabProps> = ({
       bodyClassName="p-5"
     >
       <div className="space-y-5">
-        <div className="rounded-lg border border-garis bg-panel2/50 p-3 text-xs text-tinta2">
+        <Card className="rounded-lg border border-garis bg-panel2/50 p-3 text-xs text-tinta2 shadow-none">
           <p>
             <strong>Periode:</strong> {data.period_label} · <strong>Sumber:</strong> Laporan terverifikasi &amp; Kerangka Sampel Area (KSA) · {data.catatan}
           </p>
-        </div>
+        </Card>
 
         {data.subkategori.map((item: PdrbSubkategori) => {
           // Find max luas_ha in penyebab_rinci to scale mini bars
@@ -52,35 +57,35 @@ export const PdrbTab: React.FC<PdrbTabProps> = ({
             : 1;
 
           return (
-            <div
+            <Card
               key={item.kode}
-              className="rounded-xl border border-garis bg-panel2/40 p-4 transition hover:bg-panel2/60 space-y-3"
+              className="space-y-3 rounded-xl border border-garis bg-panel2/40 p-4 shadow-sm transition hover:bg-panel2/60"
             >
               {/* Header */}
               <div className="flex flex-wrap items-center justify-between gap-2 border-b border-garis pb-2.5">
                 <div className="flex items-center gap-2">
-                  <span className="rounded bg-panel2 px-2 py-0.5 font-mono text-xs font-bold text-tinta">
+                  <Badge variant="outline" className="rounded bg-panel2 px-2 py-0.5 font-mono text-xs font-bold text-tinta">
                     {item.kode}
-                  </span>
+                  </Badge>
                   <h3 className="text-sm font-bold text-tinta">{item.nama}</h3>
                 </div>
                 <div className="flex flex-wrap items-center gap-2">
                   {item.cakupan === 'tidak_tercakup' ? (
-                    <span className="rounded-full bg-amber-100 dark:bg-amber-950/70 px-2.5 py-0.5 text-[10px] font-bold text-amber-800 dark:text-amber-300">
+                    <Badge variant="outline" className="rounded-full bg-amber-100 px-2.5 py-0.5 text-[10px] font-bold text-amber-800 dark:bg-amber-950/70 dark:text-amber-300">
                       {item.catatan}
-                    </span>
+                    </Badge>
                   ) : null}
                   {item.ksa_simulasi ? (
-                    <span className="rounded-full bg-red-100 dark:bg-red-950/80 px-2.5 py-0.5 text-[10px] font-bold text-red-700 dark:text-red-300">
+                    <Badge variant="outline" className="rounded-full bg-red-100 px-2.5 py-0.5 text-[10px] font-bold text-red-700 dark:bg-red-950/80 dark:text-red-300">
                       KSA SIMULASI
-                    </span>
+                    </Badge>
                   ) : null}
                 </div>
               </div>
 
               {/* Main Indicator & Stats */}
               <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">
-                <div className="rounded-lg border border-garis bg-panel p-2.5">
+                <Card className="rounded-lg border border-garis bg-panel p-2.5 shadow-none">
                   <span className="text-[10px] font-bold uppercase tracking-wider text-tinta3">
                     {item.indikator_utama.nama}
                   </span>
@@ -89,11 +94,11 @@ export const PdrbTab: React.FC<PdrbTabProps> = ({
                     <span className="text-xs font-normal text-tinta3">{item.indikator_utama.satuan}</span>
                   </p>
                   <span className="text-[10px] text-tinta3">Sumber: {item.indikator_utama.sumber_nilai}</span>
-                </div>
+                </Card>
 
                 {item.cakupan !== 'tidak_tercakup' ? (
                   <>
-                    <div className="rounded-lg border border-garis bg-panel p-2.5">
+                    <Card className="rounded-lg border border-garis bg-panel p-2.5 shadow-none">
                       <span className="text-[10px] font-bold uppercase tracking-wider text-tinta3">
                         Produksi Estimasi
                       </span>
@@ -106,9 +111,9 @@ export const PdrbTab: React.FC<PdrbTabProps> = ({
                           Bukti: {item.kekuatan_bukti.label}
                         </span>
                       ) : null}
-                    </div>
+                    </Card>
 
-                    <div className="rounded-lg border border-garis bg-panel p-2.5">
+                    <Card className="rounded-lg border border-garis bg-panel p-2.5 shadow-none">
                       <span className="text-[10px] font-bold uppercase tracking-wider text-tinta3">
                         Harga Produsen
                       </span>
@@ -116,16 +121,16 @@ export const PdrbTab: React.FC<PdrbTabProps> = ({
                         {item.harga_produsen_rata2 ? `Rp${formatMetric(item.harga_produsen_rata2, 0)}` : '—'}
                         <span className="text-xs font-normal text-tinta3"> / kg</span>
                       </p>
-                    </div>
+                    </Card>
                   </>
                 ) : null}
               </div>
 
               {/* Narasi */}
               {item.narasi ? (
-                <div className="rounded-md bg-panel p-3 text-xs text-tinta2 italic leading-relaxed border-l-2 border-cta">
+                <Card className="rounded-md border-0 border-l-2 border-cta bg-panel p-3 text-xs italic leading-relaxed text-tinta2 shadow-none">
                   "{item.narasi}"
-                </div>
+                </Card>
               ) : null}
 
               {/* Perubahan Chips (q-to-q, y-on-y, etc.) */}
@@ -142,8 +147,9 @@ export const PdrbTab: React.FC<PdrbTabProps> = ({
                       const isDown = abs < 0;
 
                       return (
-                        <div
+                        <Badge
                           key={kode}
+                          variant="outline"
                           className={`inline-flex items-center gap-1.5 rounded-lg border px-2.5 py-1 text-xs font-semibold ${
                             isUp
                               ? 'border-emerald-200 bg-emerald-50 text-emerald-800 dark:border-emerald-900/60 dark:bg-emerald-950/60 dark:text-emerald-300'
@@ -166,7 +172,7 @@ export const PdrbTab: React.FC<PdrbTabProps> = ({
                             {isUp ? '+' : ''}{formatMetric(abs, 2)}
                             {pct !== null ? ` (${pct > 0 ? '+' : ''}${formatMetric(pct, 2)}%)` : ''}
                           </span>
-                        </div>
+                        </Badge>
                       );
                     })}
                   </div>
@@ -215,7 +221,7 @@ export const PdrbTab: React.FC<PdrbTabProps> = ({
                   Sumber data: {item.sumber.join(', ')}
                 </p>
               ) : null}
-            </div>
+            </Card>
           );
         })}
       </div>

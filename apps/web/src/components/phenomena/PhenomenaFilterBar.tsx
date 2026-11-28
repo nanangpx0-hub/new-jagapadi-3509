@@ -1,5 +1,10 @@
 import { useState } from 'react';
 import { Filter, ChevronDown, ChevronUp, RotateCcw, X } from 'lucide-react';
+import { Badge } from '@/components/ui/badge';
+import { Button } from '@/components/ui/button';
+import { Card } from '@/components/ui/card';
+import { Label } from '@/components/ui/label';
+import { SelectField } from '@/components/ui/select-field';
 
 interface DistrictOption {
   id: number;
@@ -31,7 +36,7 @@ const MONTHS = [
 const COMMODITIES = ['Jagung', 'Kedelai', 'Tembakau', 'Tebu', 'Edamame', 'Cabai', 'Hortikultura', 'Lainnya'];
 
 const selectClass =
-  'min-h-10 w-full rounded-lg border border-garis bg-panel2 px-2.5 py-1.5 text-xs text-tinta font-medium focus:outline-none focus:ring-2 focus:ring-cta transition-colors';
+  'h-auto min-h-10 w-full rounded-lg border-garis bg-panel2 px-2.5 py-1.5 pr-9 text-xs font-medium text-tinta transition-colors md:text-xs focus:outline-none focus:ring-2 focus:ring-cta focus-visible:ring-cta';
 const labelClass = 'block text-[10px] font-bold uppercase tracking-wider text-tinta3 mb-1';
 
 export function PhenomenaFilterBar({
@@ -86,33 +91,36 @@ export function PhenomenaFilterBar({
   };
 
   return (
-    <div className="sticky top-14 z-20 rounded-xl border border-garis bg-panel shadow-sm backdrop-blur-md transition-all">
+    <Card className="sticky top-14 z-20 border-garis bg-panel shadow-sm backdrop-blur-md transition-all">
       {/* Mobile toggle button */}
       <div className="flex items-center justify-between p-3 lg:hidden">
-        <button
+        <Button
           type="button"
+          variant="ghost"
+          size="sm"
           onClick={() => setIsOpenMobile((prev) => !prev)}
-          className="inline-flex items-center gap-2 rounded-lg bg-panel2 px-3 py-1.5 text-xs font-bold text-tinta"
+          className="h-auto gap-2 rounded-lg bg-panel2 px-3 py-1.5 text-xs font-bold text-tinta [&_svg]:size-3.5"
         >
           <Filter size={14} className="text-cta" aria-hidden="true" />
           <span>Filter &amp; Parameter</span>
-          <span className="rounded-full bg-cta px-1.5 py-0.2 text-[10px] text-ctafg font-bold">
+          <span className="rounded-full bg-cta px-1.5 py-0.2 text-[10px] font-bold text-ctafg">
             {activeChips.length}
           </span>
           {isOpenMobile ? <ChevronUp size={14} /> : <ChevronDown size={14} />}
-        </button>
+        </Button>
 
-        <div className="flex items-center gap-1.5 overflow-x-auto text-xs py-1">
+        <div className="flex items-center gap-1.5 overflow-x-auto py-1 text-xs">
           {activeChips.slice(0, 2).map((chip) => (
-            <span
+            <Badge
               key={chip.label}
-              className="inline-flex shrink-0 items-center gap-1 rounded-full border border-garis bg-panel2 px-2 py-0.5 text-[10px] font-medium text-tinta"
+              variant="outline"
+              className="inline-flex shrink-0 items-center gap-1 rounded-full border-garis bg-panel2 px-2 py-0.5 text-[10px] font-medium text-tinta"
             >
               {chip.label}
-            </span>
+            </Badge>
           ))}
           {activeChips.length > 2 && (
-            <span className="text-[10px] text-tinta3 font-medium">+{activeChips.length - 2}</span>
+            <span className="text-[10px] font-medium text-tinta3">+{activeChips.length - 2}</span>
           )}
         </div>
       </div>
@@ -120,9 +128,9 @@ export function PhenomenaFilterBar({
       {/* Dropdown controls */}
       <div className={`p-3.5 lg:block ${isOpenMobile ? 'block border-t border-garis' : 'hidden'}`}>
         <div className="grid grid-cols-2 gap-2.5 sm:grid-cols-3 lg:grid-cols-6">
-          <label>
+          <Label>
             <span className={labelClass}>Tahun</span>
-            <select
+            <SelectField
               className={selectClass}
               value={year}
               onChange={(e) => {
@@ -137,12 +145,12 @@ export function PhenomenaFilterBar({
                   {item}
                 </option>
               ))}
-            </select>
-          </label>
+            </SelectField>
+          </Label>
 
-          <label>
+          <Label>
             <span className={labelClass}>Bulan</span>
-            <select
+            <SelectField
               className={selectClass}
               value={month}
               onChange={(e) => {
@@ -157,12 +165,12 @@ export function PhenomenaFilterBar({
                   {label}
                 </option>
               ))}
-            </select>
-          </label>
+            </SelectField>
+          </Label>
 
-          <label>
+          <Label>
             <span className={labelClass}>Subround Ubinan</span>
-            <select
+            <SelectField
               className={selectClass}
               value={subround}
               onChange={(e) => {
@@ -175,12 +183,12 @@ export function PhenomenaFilterBar({
               <option value="1">SR I (Jan–Apr)</option>
               <option value="2">SR II (Mei–Agu)</option>
               <option value="3">SR III (Sep–Des)</option>
-            </select>
-          </label>
+            </SelectField>
+          </Label>
 
-          <label>
+          <Label>
             <span className={labelClass}>Triwulan PDRB</span>
-            <select
+            <SelectField
               className={selectClass}
               value={quarter}
               onChange={(e) => {
@@ -194,12 +202,12 @@ export function PhenomenaFilterBar({
               <option value="2">Tw II</option>
               <option value="3">Tw III</option>
               <option value="4">Tw IV</option>
-            </select>
-          </label>
+            </SelectField>
+          </Label>
 
-          <label>
+          <Label>
             <span className={labelClass}>Komoditas</span>
-            <select className={selectClass} value={commodity} onChange={(e) => setCommodity(e.target.value)}>
+            <SelectField className={selectClass} value={commodity} onChange={(e) => setCommodity(e.target.value)}>
               <option value="padi">Padi (Default KSA)</option>
               <option value="all">Semua komoditas</option>
               {COMMODITIES.map((item) => (
@@ -207,20 +215,20 @@ export function PhenomenaFilterBar({
                   {item}
                 </option>
               ))}
-            </select>
-          </label>
+            </SelectField>
+          </Label>
 
-          <label>
+          <Label>
             <span className={labelClass}>Kecamatan</span>
-            <select className={selectClass} value={districtId} onChange={(e) => setDistrictId(e.target.value)}>
+            <SelectField className={selectClass} value={districtId} onChange={(e) => setDistrictId(e.target.value)}>
               <option value="">Semua kecamatan</option>
               {districts.map((district) => (
                 <option key={district.id} value={district.id}>
                   {district.code} — {district.name}
                 </option>
               ))}
-            </select>
-          </label>
+            </SelectField>
+          </Label>
         </div>
 
         {/* Active Chips & Reset Row */}
@@ -228,32 +236,37 @@ export function PhenomenaFilterBar({
           <div className="flex flex-wrap items-center gap-1.5">
             <span className="text-[10px] font-bold uppercase tracking-wider text-tinta3">Filter Aktif:</span>
             {activeChips.map((chip) => (
-              <span
+              <Badge
                 key={chip.label}
-                className="inline-flex items-center gap-1 rounded-full border border-garis bg-panel2 px-2.5 py-0.5 text-[11px] font-semibold text-tinta"
+                variant="outline"
+                className="items-center gap-1 rounded-full border-garis bg-panel2 px-2.5 py-0.5 text-[11px] font-semibold text-tinta"
               >
                 {chip.label}
-                <button
+                <Button
                   type="button"
+                  variant="ghost"
+                  size="icon-sm"
                   onClick={chip.onClear}
-                  className="rounded-full p-0.5 text-tinta3 hover:bg-garis hover:text-tinta"
                   title={`Hapus filter ${chip.label}`}
+                  className="h-auto w-auto rounded-full p-0.5 text-tinta3 hover:bg-garis hover:text-tinta [&_svg]:size-2.5"
                 >
                   <X size={10} aria-hidden="true" />
-                </button>
-              </span>
+                </Button>
+              </Badge>
             ))}
           </div>
 
-          <button
+          <Button
             type="button"
+            variant="ghost"
+            size="sm"
             onClick={handleReset}
-            className="inline-flex items-center gap-1 rounded-md px-2 py-1 text-[11px] font-semibold text-tinta3 hover:bg-panel2 hover:text-tinta"
+            className="h-auto gap-1 rounded-md px-2 py-1 text-[11px] font-semibold text-tinta3 hover:bg-panel2 hover:text-tinta [&_svg]:size-[11px]"
           >
             <RotateCcw size={11} aria-hidden="true" /> Reset Filter
-          </button>
+          </Button>
         </div>
       </div>
-    </div>
+    </Card>
   );
 }

@@ -3,6 +3,11 @@ import { useEffect, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { login as apiLogin } from '../lib/api';
 import { useAuth } from '../lib/auth';
+import { Alert, AlertDescription } from '@/components/ui/alert';
+import { Button } from '@/components/ui/button';
+import { Card } from '@/components/ui/card';
+import { Input } from '@/components/ui/input';
+import { Label } from '@/components/ui/label';
 
 /**
  * Akun demo (password seragam) HANYA untuk pengembangan. Di build produksi blok ini dibuang saat kompilasi
@@ -111,104 +116,105 @@ export function LoginPage() {
           <span className="font-display text-xl font-bold tracking-tight text-tinta">JAGAPADI</span>
         </div>
 
-        <form
-          onSubmit={handleSubmit}
-          className="w-full max-w-md rounded-lg border border-garis bg-panel p-6 shadow-card sm:p-8"
-        >
-          <h2 className="font-display text-2xl font-bold tracking-tight text-tinta">Masuk</h2>
-          <p className="mt-1 text-sm text-tinta2">
-            Khusus mitra statistik BPS dan petugas lapangan Kabupaten Jember.
-          </p>
-
-          <div className="mt-6 space-y-4">
+        <Card className="w-full max-w-md p-6 shadow-card sm:p-8">
+          <form onSubmit={handleSubmit} className="space-y-6">
             <div>
-              <label htmlFor="email" className="mb-1 block text-xs font-semibold text-tinta2">
-                Email
-              </label>
-              <input
-                id="email"
-                type="email"
-                autoComplete="email"
-                required
-                className="w-full rounded-md border border-garis bg-panel2 px-3 py-2.5 text-sm text-tinta placeholder:text-tinta3 focus:outline-none focus:ring-2 focus:ring-cta"
-                value={email}
-                onChange={(e) => setEmail(e.target.value)}
-                placeholder="nama@instansi.go.id"
-              />
-            </div>
-            <div>
-              <label htmlFor="password" className="mb-1 block text-xs font-semibold text-tinta2">
-                Kata sandi
-              </label>
-              <div className="relative">
-                <input
-                  id="password"
-                  type={showPassword ? 'text' : 'password'}
-                  autoComplete="current-password"
-                  required
-                  className="w-full rounded-md border border-garis bg-panel2 px-3 py-2.5 pr-11 text-sm text-tinta focus:outline-none focus:ring-2 focus:ring-cta"
-                  value={password}
-                  onChange={(e) => setPassword(e.target.value)}
-                />
-                <button
-                  type="button"
-                  onClick={() => setShowPassword((v) => !v)}
-                  aria-label={showPassword ? 'Sembunyikan kata sandi' : 'Tampilkan kata sandi'}
-                  className="absolute right-1 top-1 flex h-10 w-10 items-center justify-center rounded-md text-tinta3 hover:text-tinta"
-                >
-                  {showPassword ? <EyeOff size={18} aria-hidden="true" /> : <Eye size={18} aria-hidden="true" />}
-                </button>
-              </div>
-            </div>
-
-            {error && (
-              <p
-                role="alert"
-                className="rounded-md border border-chip-ditolak-bg bg-chip-ditolak-bg/40 px-3 py-2 text-xs font-semibold text-chip-ditolak-fg"
-              >
-                {error}
+              <h2 className="font-display text-2xl font-bold tracking-tight text-tinta">Masuk</h2>
+              <p className="mt-1 text-sm text-tinta2">
+                Khusus mitra statistik BPS dan petugas lapangan Kabupaten Jember.
               </p>
-            )}
+            </div>
 
-            <button
-              type="submit"
-              disabled={busy}
-              className="inline-flex min-h-12 w-full items-center justify-center gap-2 rounded-md bg-cta px-4 text-sm font-bold text-ctafg shadow-pop transition-colors hover:bg-sawah800 disabled:opacity-60"
-            >
-              {busy && <Loader2 size={18} className="animate-spin" aria-hidden="true" />}
-              Masuk
-            </button>
-          </div>
-
-          {SHOW_DEMO_LOGIN && (
-          <details className="mt-5 border-t border-garis pt-4">
-            <summary className="cursor-pointer text-xs font-semibold text-tinta2 hover:text-tinta">
-              Gunakan akun demo <span className="font-normal text-tinta3">(password: password)</span>
-            </summary>
-            <ul className="mt-3 space-y-1.5">
-              {DEMO_ACCOUNTS.map((account) => (
-                <li key={account.email}>
-                  <button
+            <div className="space-y-4">
+              <div>
+                <Label htmlFor="email" className="mb-1 block text-xs font-semibold text-tinta2">
+                  Email
+                </Label>
+                <Input
+                  id="email"
+                  type="email"
+                  autoComplete="email"
+                  required
+                  className="border-garis bg-panel2 text-tinta placeholder:text-tinta3 focus:ring-cta"
+                  value={email}
+                  onChange={(e) => setEmail(e.target.value)}
+                  placeholder="nama@instansi.go.id"
+                />
+              </div>
+              <div>
+                <Label htmlFor="password" className="mb-1 block text-xs font-semibold text-tinta2">
+                  Kata sandi
+                </Label>
+                <div className="relative">
+                  <Input
+                    id="password"
+                    type={showPassword ? 'text' : 'password'}
+                    autoComplete="current-password"
+                    required
+                    className="border-garis bg-panel2 pr-11 text-tinta focus:ring-cta"
+                    value={password}
+                    onChange={(e) => setPassword(e.target.value)}
+                  />
+                  <Button
                     type="button"
-                    onClick={() => {
-                      setEmail(account.email);
-                      setPassword(DEMO_PASSWORD);
-                      setError(null);
-                    }}
-                    className="flex w-full items-center justify-between gap-2 rounded-md border border-garis bg-panel2 px-3 py-2 text-left transition-colors hover:border-cta"
+                    variant="ghost"
+                    size="icon"
+                    onClick={() => setShowPassword((v) => !v)}
+                    aria-label={showPassword ? 'Sembunyikan kata sandi' : 'Tampilkan kata sandi'}
+                    className="absolute right-1 top-1 h-10 w-10 text-tinta3 hover:text-tinta"
                   >
-                    <span>
-                      <span className="block text-xs font-bold text-tinta">{account.label}</span>
-                      <span className="block text-[11px] text-tinta3">{account.hint} · {account.email}</span>
-                    </span>
-                    <ChevronRight size={16} className="shrink-0 text-tinta3" aria-hidden="true" />
-                  </button>
-                </li>
-              ))}
-            </ul>
-          </details>
-          )}
-        </form>
+                    {showPassword ? <EyeOff size={18} aria-hidden="true" /> : <Eye size={18} aria-hidden="true" />}
+                  </Button>
+                </div>
+              </div>
+
+              {error && (
+                <Alert variant="destructive" className="border-chip-ditolak-bg bg-chip-ditolak-bg/40 text-chip-ditolak-fg">
+                  <AlertDescription className="text-xs font-semibold">{error}</AlertDescription>
+                </Alert>
+              )}
+
+              <Button
+                type="submit"
+                disabled={busy}
+                className="min-h-12 w-full gap-2 bg-cta text-sm font-bold text-ctafg shadow-pop hover:bg-sawah800 disabled:opacity-60"
+              >
+                {busy && <Loader2 size={18} className="animate-spin" aria-hidden="true" />}
+                Masuk
+              </Button>
+            </div>
+
+            {SHOW_DEMO_LOGIN && (
+            <details className="mt-5 border-t border-garis pt-4">
+              <summary className="cursor-pointer text-xs font-semibold text-tinta2 hover:text-tinta">
+                Gunakan akun demo <span className="font-normal text-tinta3">(password: password)</span>
+              </summary>
+              <ul className="mt-3 space-y-1.5">
+                {DEMO_ACCOUNTS.map((account) => (
+                  <li key={account.email}>
+                    <Button
+                      type="button"
+                      variant="outline"
+                      onClick={() => {
+                        setEmail(account.email);
+                        setPassword(DEMO_PASSWORD);
+                        setError(null);
+                      }}
+                      className="flex w-full items-center justify-between gap-2 rounded-md border border-garis bg-panel2 px-3 py-2 text-left hover:border-cta"
+                    >
+                      <span>
+                        <span className="block text-xs font-bold text-tinta">{account.label}</span>
+                        <span className="block text-[11px] text-tinta3">{account.hint} · {account.email}</span>
+                      </span>
+                      <ChevronRight size={16} className="shrink-0 text-tinta3" aria-hidden="true" />
+                    </Button>
+                  </li>
+                ))}
+              </ul>
+            </details>
+            )}
+          </form>
+        </Card>
 
         <p className="mt-6 text-center text-[11px] text-tinta3">
           Lupa kata sandi? Hubungi admin kabupaten Jember melalui BPS 3509.

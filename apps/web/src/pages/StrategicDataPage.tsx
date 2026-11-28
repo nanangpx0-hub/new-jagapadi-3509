@@ -23,6 +23,25 @@ import {
   XAxis,
   YAxis,
 } from 'recharts';
+import { Alert, AlertDescription } from '@/components/ui/alert';
+import { Badge } from '@/components/ui/badge';
+import { Button } from '@/components/ui/button';
+import {
+  Card,
+  CardContent,
+  CardDescription,
+  CardHeader,
+} from '@/components/ui/card';
+import { SelectField } from '@/components/ui/select-field';
+import {
+  Table,
+  TableBody,
+  TableCell,
+  TableHead,
+  TableHeader,
+  TableRow,
+} from '@/components/ui/table';
+import { cn } from '@/lib/utils';
 import {
   getBpsRanking,
   getBpsStats,
@@ -58,9 +77,9 @@ function fmt(n: number | null | undefined, digits = 1): string {
 
 function EmptyPanel({ text }: { text: string }) {
   return (
-    <div className="flex h-48 items-center justify-center rounded-lg border border-dashed border-garis text-sm text-tinta3">
+    <Card className="flex h-48 items-center justify-center rounded-lg border border-dashed border-garis bg-transparent text-sm text-muted-foreground shadow-none">
       {text}
-    </div>
+    </Card>
   );
 }
 
@@ -270,8 +289,8 @@ export function StrategicDataPage() {
       {/* Header */}
       <div className="flex flex-wrap items-start justify-between gap-4">
         <div>
-          <h1 className="font-display text-2xl font-bold text-tinta">Data Strategis BPS</h1>
-          <p className="mt-1 text-sm text-tinta2">
+          <h1 className="font-display text-2xl font-semibold tracking-tight text-foreground">Data Strategis BPS</h1>
+          <p className="mt-1 text-sm text-muted-foreground">
             Statistik tanaman pangan Kabupaten Jember &amp; Jawa Timur (KSA Padi, Angka Tetap, Fase Tumbuh, Provitas,
             Neraca Beras, dan Survei Ubinan).
           </p>
@@ -280,44 +299,49 @@ export function StrategicDataPage() {
 
       {/* Banner kuning jika terdapat angka sementara / potensi */}
       {hasAnyProvisional && (
-        <div className="flex items-start gap-3 rounded-lg border border-amber-300 bg-amber-50 p-3.5 text-sm text-amber-900 dark:border-amber-800 dark:bg-amber-950/40 dark:text-amber-200">
-          <AlertTriangle size={18} className="mt-0.5 shrink-0" />
-          <div>
+        <Alert className="border-amber-300 bg-amber-50 text-amber-900 dark:border-amber-800 dark:bg-amber-950/40 dark:text-amber-200">
+          <AlertTriangle size={18} className="text-amber-700 dark:text-amber-300" />
+          <AlertDescription>
             <strong>Terdapat angka berstatus Sementara / Potensi:</strong> sebagian titik terbaru berasal dari KSA
             bulanan berjalan yang masih dapat berubah hingga penetapan Angka Tetap (ATAP) BPS.
-          </div>
-        </div>
+          </AlertDescription>
+        </Alert>
       )}
 
       {/* PANEL 1: Tren Luas Panen & Produksi Padi Jember 2018-2026 */}
-      <section className="rounded-xl border border-garis bg-panel p-5 shadow-sm">
-        <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
+      <Card className="rounded-xl border border-garis bg-panel p-5 shadow-card">
+        <CardHeader className="mb-4 flex flex-wrap items-center justify-between gap-3 space-y-0 p-0">
           <div>
             <h2 className="flex items-center gap-2 font-display text-lg font-bold text-tinta">
               <TrendingUp size={18} className="text-emerald-600" />
               Tren Luas Panen &amp; Produksi Padi Jember (2018–2026)
             </h2>
-            <p className="text-xs text-tinta3">
+            <CardDescription className="text-xs text-tinta3">
               Sumber: {luasTrendQ.data?.meta.sources.slice(0, 3).join(' · ') || 'BPS Jawa Timur / Jember'}
-            </p>
+            </CardDescription>
           </div>
           <div className="flex rounded-lg border border-garis bg-panel2 p-0.5 text-xs font-medium">
             {(['bulan', 'subround', 'tahun'] as const).map((m) => (
-              <button
+              <Button
                 key={m}
                 type="button"
+                variant={trendMode === m ? 'default' : 'ghost'}
+                size="sm"
                 onClick={() => setTrendMode(m)}
-                className={`rounded-md px-3 py-1.5 capitalize transition ${
-                  trendMode === m ? 'bg-cta text-ctafg font-semibold' : 'text-tinta2 hover:text-tinta'
+                className={`h-auto rounded-md px-3 py-1.5 text-xs capitalize transition ${
+                  trendMode === m
+                    ? 'bg-cta font-semibold text-ctafg hover:bg-cta'
+                    : 'text-tinta2 hover:text-tinta'
                 }`}
               >
                 {m === 'bulan' ? 'Bulanan' : m === 'subround' ? 'Subround' : 'Tahunan'}
-              </button>
+              </Button>
             ))}
           </div>
-        </div>
+        </CardHeader>
 
-        {luasTrendQ.isLoading ? (
+        <CardContent className="p-0">
+          {luasTrendQ.isLoading ? (
           <div className="flex h-64 items-center justify-center">
             <Loader2 className="animate-spin text-tinta3" />
           </div>
@@ -358,60 +382,69 @@ export function StrategicDataPage() {
             <div className="mt-3 flex flex-wrap items-center gap-2 text-xs text-tinta3">
               <span>Status rilis tersedia:</span>
               {Array.from(new Set(trendChartData.map((d) => d.status))).map((st) => (
-                <span key={st} className={`rounded-full px-2 py-0.5 font-semibold uppercase ${STATUS_BADGE[st] ?? ''}`}>
+                <Badge
+                  key={st}
+                  variant="outline"
+                  className={cn('rounded-full px-2 py-0.5 font-semibold uppercase', STATUS_BADGE[st] ?? '')}
+                >
                   {st}
-                </span>
+                </Badge>
               ))}
             </div>
           </>
-        )}
-      </section>
+          )}
+        </CardContent>
+      </Card>
 
       {/* PANEL 2: Fase Tumbuh & Prakiraan Panen 1-3 Bulan */}
-      <section className="rounded-xl border border-garis bg-panel p-5 shadow-sm">
-        <div className="mb-4 flex flex-wrap items-start justify-between gap-3">
+      <Card className="rounded-xl border border-garis bg-panel p-5 shadow-card">
+        <CardHeader className="mb-4 flex flex-wrap items-start justify-between gap-3 space-y-0 p-0">
           <div>
             <h2 className="flex items-center gap-2 font-display text-lg font-bold text-tinta">
               <Sprout size={18} className="text-emerald-600" />
               Fase Tumbuh Padi &amp; Prakiraan Panen 1–3 Bulan (Jember)
             </h2>
-            <p className="text-xs text-tinta3">
+            <CardDescription className="text-xs text-tinta3">
               {outlookQ.data?.meta.catatan || 'Prakiraan indikatif berbasis fase tumbuh KSA, bukan angka resmi BPS.'}
-            </p>
+            </CardDescription>
           </div>
           {outlookQ.data?.data.bulan_dasar && (
-            <span className="rounded-md bg-panel2 px-2.5 py-1 text-xs font-medium text-tinta2">
+            <Badge variant="secondary" className="rounded-md bg-panel2 px-2.5 py-1 text-xs font-medium text-tinta2">
               Amatan terakhir: {outlookQ.data.data.bulan_dasar}
-            </span>
+            </Badge>
           )}
-        </div>
+        </CardHeader>
 
-        {/* Kartu prakiraan 1-3 bulan */}
-        {(outlookQ.data?.data.outlook ?? []).length > 0 && (
-          <div className="mb-5 grid gap-3 sm:grid-cols-3">
-            {outlookQ.data!.data.outlook.map((o) => (
-              <div key={o.horizon_bulan} className="rounded-lg border border-garis bg-panel2 p-3.5">
-                <div className="flex items-center justify-between text-xs text-tinta3">
-                  <span>
-                    Bulan +{o.horizon_bulan}: {BULAN_SINGKAT[o.bulan]} {o.tahun}
-                  </span>
-                  <span className="rounded bg-amber-100 px-1.5 py-0.5 text-[10px] font-semibold text-amber-800 dark:bg-amber-950/60 dark:text-amber-300">
-                    Indikatif
-                  </span>
-                </div>
-                <div className="mt-1.5 text-xl font-bold text-tinta">{fmt(o.potensi_luas_panen_ha, 1)} ha</div>
-                <div className="mt-1 text-xs text-tinta2">Dari fase {o.fase_sumber}</div>
-                {o.luas_panen_aktual_ha !== null && (
-                  <div className="mt-1 text-xs text-tinta3">
-                    Aktual ({o.status_aktual}): {fmt(o.luas_panen_aktual_ha, 1)} ha
+        <CardContent className="p-0">
+          {/* Kartu prakiraan 1-3 bulan */}
+          {(outlookQ.data?.data.outlook ?? []).length > 0 && (
+            <div className="mb-5 grid gap-3 sm:grid-cols-3">
+              {outlookQ.data!.data.outlook.map((o) => (
+                <Card key={o.horizon_bulan} className="rounded-lg border border-garis bg-panel2 p-3.5 shadow-none">
+                  <div className="flex items-center justify-between text-xs text-tinta3">
+                    <span>
+                      Bulan +{o.horizon_bulan}: {BULAN_SINGKAT[o.bulan]} {o.tahun}
+                    </span>
+                    <Badge
+                      variant="outline"
+                      className="rounded bg-amber-100 px-1.5 py-0.5 text-[10px] font-semibold text-amber-800 dark:bg-amber-950/60 dark:text-amber-300"
+                    >
+                      Indikatif
+                    </Badge>
                   </div>
-                )}
-              </div>
-            ))}
-          </div>
-        )}
+                  <div className="mt-1.5 text-xl font-bold text-tinta">{fmt(o.potensi_luas_panen_ha, 1)} ha</div>
+                  <div className="mt-1 text-xs text-tinta2">Dari fase {o.fase_sumber}</div>
+                  {o.luas_panen_aktual_ha !== null && (
+                    <div className="mt-1 text-xs text-tinta3">
+                      Aktual ({o.status_aktual}): {fmt(o.luas_panen_aktual_ha, 1)} ha
+                    </div>
+                  )}
+                </Card>
+              ))}
+            </div>
+          )}
 
-        {phaseChartData.length === 0 ? (
+          {phaseChartData.length === 0 ? (
           <EmptyPanel text="Data fase tumbuh belum tersedia untuk peran ini atau belum diimpor." />
         ) : (
           <div className="h-64 w-full">
@@ -432,18 +465,19 @@ export function StrategicDataPage() {
             </ResponsiveContainer>
           </div>
         )}
-      </section>
+        </CardContent>
+      </Card>
 
       {/* PANEL 3: Peringkat Jember di Jawa Timur (38 Kab/Kota) */}
-      <section className="rounded-xl border border-garis bg-panel p-5 shadow-sm">
-        <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
+      <Card className="rounded-xl border border-garis bg-panel p-5 shadow-card">
+        <CardHeader className="mb-4 flex flex-wrap items-center justify-between gap-3 space-y-0 p-0">
           <div>
             <h2 className="flex items-center gap-2 font-display text-lg font-bold text-tinta">
               <BarChart3 size={18} className="text-blue-600" />
               Peringkat Kabupaten Jember di Jawa Timur (38 Kab/Kota)
             </h2>
             {jemberRank && (
-              <p className="mt-0.5 text-sm text-tinta2">
+              <p className="mt-0.5 text-sm text-muted-foreground">
                 Jember peringkat <strong className="text-emerald-700 dark:text-emerald-400">#{jemberRank.rank}</strong>{' '}
                 dari {rankingRows.length} kab/kota ({fmt(jemberRank.nilai, 1)} {jemberRank.satuan} · pangsa{' '}
                 <strong>{fmt(jemberRank.share_pct, 2)}%</strong> dari total Jatim).
@@ -451,32 +485,37 @@ export function StrategicDataPage() {
             )}
           </div>
           <div className="flex flex-wrap gap-2 text-xs">
-            <select
-              value={rankIndicator}
-              onChange={(e) => setRankIndicator(e.target.value as typeof rankIndicator)}
-              className="rounded-md border border-garis bg-panel2 px-2.5 py-1.5 text-tinta"
-              aria-label="Indikator peringkat"
-            >
-              <option value="luas_panen_ha">Luas Panen (ha)</option>
-              <option value="produksi_gkg_ton">Produksi GKG (ton)</option>
-              <option value="produksi_beras_ton">Produksi Beras (ton)</option>
-            </select>
-            <select
-              value={rankYear}
-              onChange={(e) => setRankYear(Number(e.target.value))}
-              className="rounded-md border border-garis bg-panel2 px-2.5 py-1.5 text-tinta"
-              aria-label="Tahun peringkat"
-            >
-              {rankYears.map((y) => (
-                <option key={y} value={y}>
-                  {y}
-                </option>
-              ))}
-            </select>
+            <div className="w-full sm:w-auto">
+              <SelectField
+                value={rankIndicator}
+                onChange={(e) => setRankIndicator(e.target.value as typeof rankIndicator)}
+                className="h-9 border-garis bg-panel2 text-xs text-tinta"
+                aria-label="Indikator peringkat"
+              >
+                <option value="luas_panen_ha">Luas Panen (ha)</option>
+                <option value="produksi_gkg_ton">Produksi GKG (ton)</option>
+                <option value="produksi_beras_ton">Produksi Beras (ton)</option>
+              </SelectField>
+            </div>
+            <div className="w-full sm:w-auto">
+              <SelectField
+                value={rankYear}
+                onChange={(e) => setRankYear(Number(e.target.value))}
+                className="h-9 border-garis bg-panel2 text-xs text-tinta"
+                aria-label="Tahun peringkat"
+              >
+                {rankYears.map((y) => (
+                  <option key={y} value={y}>
+                    {y}
+                  </option>
+                ))}
+              </SelectField>
+            </div>
           </div>
-        </div>
+        </CardHeader>
 
-        {rankingRows.length === 0 ? (
+        <CardContent className="p-0">
+          {rankingRows.length === 0 ? (
           <EmptyPanel text="Data peringkat kab/kota Jawa Timur belum tersedia untuk tahun terpilih." />
         ) : (
           <div className="h-[520px] w-full">
@@ -495,34 +534,38 @@ export function StrategicDataPage() {
             </ResponsiveContainer>
           </div>
         )}
-        <p className="mt-2 text-xs text-tinta3">
-          Menampilkan 20 besar dari {rankingRows.length} kab/kota Jatim. Sumber: {rankingQ.data?.meta.source_file ?? '-'}{' '}
-          ({rankingQ.data?.meta.status_rilis ?? '-'}).
-        </p>
-      </section>
+          <p className="mt-2 text-xs text-tinta3">
+            Menampilkan 20 besar dari {rankingRows.length} kab/kota Jatim. Sumber: {rankingQ.data?.meta.source_file ?? '-'}{' '}
+            ({rankingQ.data?.meta.status_rilis ?? '-'}).
+          </p>
+        </CardContent>
+      </Card>
 
       {/* PANEL 4 & 5: Provitas Jember vs Jatim & Neraca Beras */}
       <div className="grid gap-6 lg:grid-cols-2">
-        <section className="rounded-xl border border-garis bg-panel p-5 shadow-sm">
-          <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
+        <Card className="rounded-xl border border-garis bg-panel p-5 shadow-card">
+          <CardHeader className="mb-3 flex flex-wrap items-center justify-between gap-2 space-y-0 p-0">
             <div>
               <h2 className="font-display text-base font-bold text-tinta">Provitas Jember vs Jawa Timur</h2>
-              <p className="text-xs text-tinta3">Perbandingan produktivitas per subround (ku/ha)</p>
+              <CardDescription className="text-xs text-tinta3">Perbandingan produktivitas per subround (ku/ha)</CardDescription>
             </div>
-            <select
-              value={provitasCommodity}
-              onChange={(e) => setProvitasCommodity(e.target.value)}
-              className="rounded-md border border-garis bg-panel2 px-2.5 py-1.5 text-xs text-tinta"
-              aria-label="Komoditas provitas"
-            >
-              {PROVITAS_COMMODITIES.map((c) => (
-                <option key={c.code} value={c.code}>
-                  {c.label}
-                </option>
-              ))}
-            </select>
-          </div>
-          {provitasChartData.length === 0 ? (
+            <div className="w-full sm:w-auto">
+              <SelectField
+                value={provitasCommodity}
+                onChange={(e) => setProvitasCommodity(e.target.value)}
+                className="h-9 border-garis bg-panel2 text-xs text-tinta"
+                aria-label="Komoditas provitas"
+              >
+                {PROVITAS_COMMODITIES.map((c) => (
+                  <option key={c.code} value={c.code}>
+                    {c.label}
+                  </option>
+                ))}
+              </SelectField>
+            </div>
+          </CardHeader>
+          <CardContent className="p-0">
+            {provitasChartData.length === 0 ? (
             <EmptyPanel text="Data provitas belum tersedia untuk komoditas ini." />
           ) : (
             <div className="h-64 w-full">
@@ -538,44 +581,48 @@ export function StrategicDataPage() {
                 </BarChart>
               </ResponsiveContainer>
             </div>
-          )}
-        </section>
+            )}
+          </CardContent>
+        </Card>
 
-        <section className="rounded-xl border border-garis bg-panel p-5 shadow-sm">
-          <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
+        <Card className="rounded-xl border border-garis bg-panel p-5 shadow-card">
+          <CardHeader className="mb-3 flex flex-wrap items-center justify-between gap-2 space-y-0 p-0">
             <div>
               <h2 className="font-display text-base font-bold text-tinta">Neraca Beras Kabupaten Jember</h2>
-              <p className="text-xs text-tinta3">
+              <CardDescription className="text-xs text-tinta3">
                 Konsumsi: {fmt(riceQ.data?.meta.konsumsi_kg_kapita_tahun, 2)} kg/kapita/thn (thn{' '}
                 {riceQ.data?.meta.konsumsi_tahun ?? '-'})
-              </p>
+              </CardDescription>
             </div>
-            <select
-              value={riceYear}
-              onChange={(e) => setRiceYear(Number(e.target.value))}
-              className="rounded-md border border-garis bg-panel2 px-2.5 py-1.5 text-xs text-tinta"
-              aria-label="Tahun neraca beras"
-            >
-              {[2026, 2025, 2024, 2023].map((y) => (
-                <option key={y} value={y}>
-                  {y}
-                </option>
-              ))}
-            </select>
-          </div>
+            <div className="w-full sm:w-auto">
+              <SelectField
+                value={riceYear}
+                onChange={(e) => setRiceYear(Number(e.target.value))}
+                className="h-9 border-garis bg-panel2 text-xs text-tinta"
+                aria-label="Tahun neraca beras"
+              >
+                {[2026, 2025, 2024, 2023].map((y) => (
+                  <option key={y} value={y}>
+                    {y}
+                  </option>
+                ))}
+              </SelectField>
+            </div>
+          </CardHeader>
 
-          {riceQ.data && (
+          <CardContent className="p-0">
+            {riceQ.data && (
             <div className="mb-3 grid grid-cols-3 gap-2 text-center text-xs">
-              <div className="rounded-lg bg-panel2 p-2">
-                <div className="text-tinta3">Produksi Beras</div>
-                <div className="font-bold text-tinta">{fmt(riceQ.data.data.tahunan.produksi_beras_ton, 0)} ton</div>
-              </div>
-              <div className="rounded-lg bg-panel2 p-2">
-                <div className="text-tinta3">Kebutuhan</div>
-                <div className="font-bold text-tinta">{fmt(riceQ.data.data.tahunan.kebutuhan_beras_ton, 0)} ton</div>
-              </div>
-              <div className="rounded-lg bg-panel2 p-2">
-                <div className="text-tinta3">Surplus / Defisit</div>
+              <Card className="rounded-lg border border-garis bg-panel2 p-2 shadow-none">
+                <div className="text-muted-foreground">Produksi Beras</div>
+                <div className="font-bold text-foreground">{fmt(riceQ.data.data.tahunan.produksi_beras_ton, 0)} ton</div>
+              </Card>
+              <Card className="rounded-lg border border-garis bg-panel2 p-2 shadow-none">
+                <div className="text-muted-foreground">Kebutuhan</div>
+                <div className="font-bold text-foreground">{fmt(riceQ.data.data.tahunan.kebutuhan_beras_ton, 0)} ton</div>
+              </Card>
+              <Card className="rounded-lg border border-garis bg-panel2 p-2 shadow-none">
+                <div className="text-muted-foreground">Surplus / Defisit</div>
                 <div
                   className={`font-bold ${
                     riceQ.data.data.tahunan.surplus_defisit_ton >= 0
@@ -585,9 +632,9 @@ export function StrategicDataPage() {
                 >
                   {fmt(riceQ.data.data.tahunan.surplus_defisit_ton, 0)} ton
                 </div>
-              </div>
+              </Card>
             </div>
-          )}
+            )}
 
           {(riceQ.data?.data.bulanan ?? []).every((b) => b.produksi_beras_ton === null) ? (
             <EmptyPanel text="Belum ada data produksi beras untuk tahun ini." />
@@ -610,75 +657,81 @@ export function StrategicDataPage() {
                 </BarChart>
               </ResponsiveContainer>
             </div>
-          )}
-        </section>
+            )}
+          </CardContent>
+        </Card>
       </div>
 
       {/* PANEL 6: Ringkasan Ubinan BPS per Kecamatan */}
-      <section className="rounded-xl border border-garis bg-panel p-5 shadow-sm">
-        <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
+      <Card className="rounded-xl border border-garis bg-panel p-5 shadow-card">
+        <CardHeader className="mb-3 flex flex-wrap items-center justify-between gap-2 space-y-0 p-0">
           <div>
             <h2 className="font-display text-base font-bold text-tinta">Ringkasan Survei Ubinan BPS per Kecamatan</h2>
-            <p className="text-xs text-tinta3">
+            <CardDescription className="text-xs text-tinta3">
               Hanya sampel final (Approved/Completed) Padi Sawah · Total sampel:{' '}
               {ubinanQ.data?.meta.total_samples ?? 0}
               {ubinanQ.data?.meta.privacy_threshold
                 ? ` · Ambang privasi viewer: n < ${ubinanQ.data.meta.privacy_threshold} disupresi`
                 : ''}
-            </p>
+            </CardDescription>
           </div>
           <div className="flex flex-wrap gap-2 text-xs">
-            <select
-              value={ubinanYear}
-              onChange={(e) => setUbinanYear(e.target.value)}
-              className="rounded-md border border-garis bg-panel2 px-2.5 py-1.5 text-xs text-tinta"
-              aria-label="Filter tahun ubinan"
-            >
-              <option value="">Semua Tahun</option>
-              {ubinanYears.map((y) => (
-                <option key={y} value={String(y)}>
-                  {y}
-                </option>
-              ))}
-            </select>
-            <select
-              value={ubinanSr}
-              onChange={(e) => setUbinanSr(e.target.value)}
-              className="rounded-md border border-garis bg-panel2 px-2.5 py-1.5 text-xs text-tinta"
-              aria-label="Filter subround ubinan"
-            >
-              <option value="">Semua Subround</option>
-              <option value="1">Subround 1 (Jan–Apr)</option>
-              <option value="2">Subround 2 (Mei–Ags)</option>
-              <option value="3">Subround 3 (Sep–Des)</option>
-            </select>
+            <div className="w-full sm:w-auto">
+              <SelectField
+                value={ubinanYear}
+                onChange={(e) => setUbinanYear(e.target.value)}
+                className="h-9 border-garis bg-panel2 text-xs text-tinta"
+                aria-label="Filter tahun ubinan"
+              >
+                <option value="">Semua Tahun</option>
+                {ubinanYears.map((y) => (
+                  <option key={y} value={String(y)}>
+                    {y}
+                  </option>
+                ))}
+              </SelectField>
+            </div>
+            <div className="w-full sm:w-auto">
+              <SelectField
+                value={ubinanSr}
+                onChange={(e) => setUbinanSr(e.target.value)}
+                className="h-9 border-garis bg-panel2 text-xs text-tinta"
+                aria-label="Filter subround ubinan"
+              >
+                <option value="">Semua Subround</option>
+                <option value="1">Subround 1 (Jan–Apr)</option>
+                <option value="2">Subround 2 (Mei–Ags)</option>
+                <option value="3">Subround 3 (Sep–Des)</option>
+              </SelectField>
+            </div>
           </div>
-        </div>
+        </CardHeader>
 
-        {(ubinanQ.data?.data ?? []).length === 0 ? (
+        <CardContent className="p-0">
+          {(ubinanQ.data?.data ?? []).length === 0 ? (
           <EmptyPanel text="Belum ada data sampel ubinan final yang diimpor." />
         ) : (
           <div className="overflow-x-auto">
-            <table className="w-full text-left text-xs">
-              <thead className="border-b border-garis text-tinta3">
-                <tr>
-                  <th className="px-3 py-2">Kecamatan</th>
-                  <th className="px-3 py-2">Subround</th>
-                  <th className="px-3 py-2 text-right">n Sampel</th>
-                  <th className="px-3 py-2 text-right">Rata-rata (ku/ha)</th>
-                  <th className="px-3 py-2 text-right">Median (ku/ha)</th>
-                  <th className="px-3 py-2 text-right">Min–Maks</th>
-                </tr>
-              </thead>
-              <tbody className="divide-y divide-garis text-tinta">
+            <Table className="text-xs">
+              <TableHeader className="border-b border-garis text-tinta3">
+                <TableRow>
+                  <TableHead className="h-auto px-3 py-2">Kecamatan</TableHead>
+                  <TableHead className="h-auto px-3 py-2">Subround</TableHead>
+                  <TableHead className="h-auto px-3 py-2 text-right">n Sampel</TableHead>
+                  <TableHead className="h-auto px-3 py-2 text-right">Rata-rata (ku/ha)</TableHead>
+                  <TableHead className="h-auto px-3 py-2 text-right">Median (ku/ha)</TableHead>
+                  <TableHead className="h-auto px-3 py-2 text-right">Min–Maks</TableHead>
+                </TableRow>
+              </TableHeader>
+              <TableBody className="divide-y divide-garis text-tinta">
                 {ubinanQ.data!.data.map((r) => (
-                  <tr key={`${r.district_id}-${r.subround}-${r.tahun}`}>
-                    <td className="px-3 py-2 font-medium">{r.district_name ?? r.district_code}</td>
-                    <td className="px-3 py-2">
+                  <TableRow key={`${r.district_id}-${r.subround}-${r.tahun}`}>
+                    <TableCell className="px-3 py-2 font-medium">{r.district_name ?? r.district_code}</TableCell>
+                    <TableCell className="px-3 py-2">
                       SR{r.subround} {r.tahun}
-                    </td>
-                    <td className="px-3 py-2 text-right">{r.n_sampel}</td>
-                    <td className="px-3 py-2 text-right">
+                    </TableCell>
+                    <TableCell className="px-3 py-2 text-right">{r.n_sampel}</TableCell>
+                    <TableCell className="px-3 py-2 text-right">
                       {r.suppressed ? (
                         <span className="inline-flex items-center gap-1 text-tinta3">
                           <Info size={12} /> Disupresi
@@ -686,18 +739,19 @@ export function StrategicDataPage() {
                       ) : (
                         fmt(r.rata_rata_ku_ha, 2)
                       )}
-                    </td>
-                    <td className="px-3 py-2 text-right">{r.suppressed ? '-' : fmt(r.median_ku_ha, 2)}</td>
-                    <td className="px-3 py-2 text-right">
+                    </TableCell>
+                    <TableCell className="px-3 py-2 text-right">{r.suppressed ? '-' : fmt(r.median_ku_ha, 2)}</TableCell>
+                    <TableCell className="px-3 py-2 text-right">
                       {r.suppressed ? '-' : `${fmt(r.min_ku_ha, 1)}–${fmt(r.maks_ku_ha, 1)}`}
-                    </td>
-                  </tr>
+                    </TableCell>
+                  </TableRow>
                 ))}
-              </tbody>
-            </table>
+              </TableBody>
+            </Table>
           </div>
-        )}
-      </section>
+          )}
+        </CardContent>
+      </Card>
     </div>
   );
 }

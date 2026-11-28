@@ -1,9 +1,43 @@
+import animate from 'tailwindcss-animate';
+
+/**
+ * Resolusi token warna CSS variable untuk Tailwind v3:
+ * - Tanpa modifier opasitas (mis. `bg-popover`) -> `var(--popover)` solid (tanpa `color-mix` + `--tw-bg-opacity`).
+ * - Dengan modifier opasitas (mis. `bg-primary/10`) -> `color-mix(in srgb, var(--primary) 10%, transparent)`.
+ */
+const alphaVar =
+  (cssVar) =>
+  ({ opacityValue }) => {
+    if (opacityValue === undefined || String(opacityValue).startsWith('var(')) {
+      return `var(${cssVar})`;
+    }
+    const pct = Number.isFinite(Number(opacityValue))
+      ? `${Math.round(Number(opacityValue) * 10000) / 100}%`
+      : `calc(${opacityValue} * 100%)`;
+    return `color-mix(in srgb, var(${cssVar}) ${pct}, transparent)`;
+  };
+
 export default {
-  darkMode: 'class',
+  darkMode: ['class', '.theme-dark'],
   content: ['./index.html', './src/**/*.{ts,tsx}'],
   theme: {
     extend: {
       colors: {
+        // ---- Token shadcn/ui (dipetakan ke variabel tema JAGAPADI di index.css) ----
+        border: alphaVar('--border'),
+        input: alphaVar('--input'),
+        ring: alphaVar('--ring'),
+        background: alphaVar('--background'),
+        foreground: alphaVar('--foreground'),
+        primary: { DEFAULT: alphaVar('--primary'), foreground: alphaVar('--primary-foreground') },
+        secondary: { DEFAULT: alphaVar('--secondary'), foreground: alphaVar('--secondary-foreground') },
+        destructive: { DEFAULT: alphaVar('--destructive'), foreground: alphaVar('--destructive-foreground') },
+        muted: { DEFAULT: alphaVar('--muted'), foreground: alphaVar('--muted-foreground') },
+        accent: { DEFAULT: alphaVar('--accent'), foreground: alphaVar('--accent-foreground') },
+        popover: { DEFAULT: alphaVar('--popover'), foreground: alphaVar('--popover-foreground') },
+        card: { DEFAULT: alphaVar('--card'), foreground: alphaVar('--card-foreground') },
+        brand: { DEFAULT: alphaVar('--padi-400'), deep: alphaVar('--sawah-950') },
+        // ---- Token lama JAGAPADI (tetap tersedia) ----
         latar: 'var(--latar)',
         panel: 'var(--panel)',
         panel2: 'var(--panel-2)',
@@ -50,12 +84,12 @@ export default {
         body: ['"Public Sans Variable"', 'system-ui', 'sans-serif'],
         mono: ['"IBM Plex Mono"', 'ui-monospace', 'monospace'],
       },
-      borderRadius: { sm: '8px', md: '14px', lg: '18px' },
+      borderRadius: { lg: 'var(--radius)', md: 'calc(var(--radius) - 2px)', sm: 'calc(var(--radius) - 4px)', xl: 'calc(var(--radius) + 4px)' },
       boxShadow: {
         card: '0 10px 30px rgb(19 61 43 / .10)',
         pop: '0 16px 40px rgb(19 61 43 / .18)',
       },
     },
   },
-  plugins: [],
+  plugins: [animate],
 };

@@ -10,9 +10,25 @@ import {
   Legend,
   ReferenceLine,
 } from 'recharts';
-import { Table, BarChart3, Info } from 'lucide-react';
+import { Table as TableIcon, BarChart3, Info } from 'lucide-react';
 import type { PhenomenonSummary } from '../../lib/api';
 import { useChartColors } from '../../lib/phenomenaCharts';
+import { Button } from '@/components/ui/button';
+import {
+  Card,
+  CardHeader,
+  CardTitle,
+  CardDescription,
+  CardContent,
+} from '@/components/ui/card';
+import {
+  Table,
+  TableHeader,
+  TableBody,
+  TableRow,
+  TableHead,
+  TableCell,
+} from '@/components/ui/table';
 
 interface PriceVsHppChartProps {
   summary: PhenomenonSummary;
@@ -49,74 +65,78 @@ export function PriceVsHppChart({ summary, isPrint = false }: PriceVsHppChartPro
   const isEmpty = totalVolume === 0 || chartData.length === 0;
 
   return (
-    <figure
-      className="flex flex-col rounded-xl border border-garis bg-panel shadow-sm"
+    <Card
       role="img"
       aria-label="Grafik Batang Perbandingan Harga Produsen Gabah vs HPP"
+      className="flex flex-col rounded-xl border-garis bg-panel text-foreground shadow-sm"
     >
-      <figcaption className="flex items-center justify-between border-b border-garis p-3.5">
-        <div>
-          <h2 className="text-sm font-bold text-tinta">Harga Produsen vs HPP Pemerintah</h2>
-          <p className="text-[11px] text-tinta3">
-            Harga rata-rata tertimbang petani per kualitas gabah vs Harga Pembelian Pemerintah (HPP).
-          </p>
+      <CardHeader className="flex flex-col space-y-0 border-b border-garis p-3.5">
+        <div className="flex items-center justify-between gap-2">
+          <div>
+            <CardTitle className="text-sm font-bold leading-normal text-foreground">
+              Harga Produsen vs HPP Pemerintah
+            </CardTitle>
+            <CardDescription className="text-[11px] text-muted-foreground">
+              Harga rata-rata tertimbang petani per kualitas gabah vs Harga Pembelian Pemerintah (HPP).
+            </CardDescription>
+          </div>
+          <Button
+            type="button"
+            variant="outline"
+            size="sm"
+            onClick={() => setShowTable((prev) => !prev)}
+            title="Alihkan tampilan grafik / tabel data"
+            className="h-auto gap-1.5 rounded-lg border-garis bg-panel2 px-2.5 py-1 text-xs font-semibold text-tinta3 hover:bg-panel2 hover:text-tinta"
+          >
+            {showTable ? <BarChart3 size={13} aria-hidden="true" /> : <TableIcon size={13} aria-hidden="true" />}
+            <span>{showTable ? 'Grafik' : 'Tabel'}</span>
+          </Button>
         </div>
-        <button
-          type="button"
-          onClick={() => setShowTable((prev) => !prev)}
-          className="inline-flex items-center gap-1.5 rounded-lg border border-garis bg-panel2 px-2.5 py-1 text-xs font-semibold text-tinta3 hover:text-tinta"
-          title="Alihkan tampilan grafik / tabel data"
-        >
-          {showTable ? <BarChart3 size={13} aria-hidden="true" /> : <Table size={13} aria-hidden="true" />}
-          <span>{showTable ? 'Grafik' : 'Tabel'}</span>
-        </button>
-      </figcaption>
+      </CardHeader>
 
-      <div className="p-4">
+      <CardContent className="p-4">
         {isEmpty ? (
-          <div className="flex h-56 flex-col items-center justify-center rounded-lg border border-dashed border-garis bg-panel2/40 text-center p-4">
-            <Info size={28} className="text-tinta3 mb-2" aria-hidden="true" />
-            <p className="text-xs font-semibold text-tinta">Belum Ada Transaksi Panen / Penjualan Gabah</p>
-            <p className="text-[11px] text-tinta3 max-w-xs mt-1">
+          <div className="flex h-56 flex-col items-center justify-center rounded-lg border border-dashed border-border bg-muted/40 p-4 text-center">
+            <Info size={28} className="mb-2 text-muted-foreground" aria-hidden="true" />
+            <p className="text-xs font-semibold text-foreground">Belum Ada Transaksi Panen / Penjualan Gabah</p>
+            <p className="mt-1 max-w-xs text-[11px] text-muted-foreground">
               Data harga produsen akan dihitung otomatis saat ada laporan panen berbobot volume di sistem.
             </p>
           </div>
         ) : showTable ? (
-          <div className="overflow-x-auto">
-            <table className="w-full text-left text-xs">
-              <thead className="bg-panel2 text-[10px] font-bold uppercase tracking-wider text-tinta3">
-                <tr>
-                  <th className="px-3 py-2">Kualitas Gabah</th>
-                  <th className="px-2 py-2 text-right">Harga Tertimbang</th>
-                  <th className="px-2 py-2 text-right">Volume (kg)</th>
-                  <th className="px-2 py-2 text-right">HPP Resmi</th>
-                  <th className="px-2 py-2 text-right">Selisih (%)</th>
-                </tr>
-              </thead>
-              <tbody className="divide-y divide-garis">
-                {items.map((item) => (
-                  <tr key={item.kualitas} className="hover:bg-panel2/60">
-                    <td className="px-3 py-2 font-semibold text-tinta">{item.kualitas}</td>
-                    <td className="px-2 py-2 text-right font-mono tabular-nums">
-                      Rp{num(item.harga_rata_tertimbang, 0)}
-                    </td>
-                    <td className="px-2 py-2 text-right font-mono tabular-nums">{num(item.volume_kg, 0)} kg</td>
-                    <td className="px-2 py-2 text-right font-mono tabular-nums">Rp{num(item.hpp, 0)}</td>
-                    <td className="px-2 py-2 text-right font-mono tabular-nums font-bold">
-                      {item.selisih_persen === null ? (
-                        '—'
-                      ) : (
-                        <span className={item.selisih_persen >= 0 ? 'text-emerald-600' : 'text-red-600'}>
-                          {item.selisih_persen > 0 ? '+' : ''}
-                          {num(item.selisih_persen, 1)}%
-                        </span>
-                      )}
-                    </td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
+          <Table className="w-full text-left text-xs">
+            <TableHeader className="bg-panel2 text-[10px] font-bold uppercase tracking-wider text-tinta3 [&_tr]:border-0">
+              <TableRow className="border-0 hover:bg-transparent">
+                <TableHead className="h-auto px-3 py-2">Kualitas Gabah</TableHead>
+                <TableHead className="h-auto px-2 py-2 text-right">Harga Tertimbang</TableHead>
+                <TableHead className="h-auto px-2 py-2 text-right">Volume (kg)</TableHead>
+                <TableHead className="h-auto px-2 py-2 text-right">HPP Resmi</TableHead>
+                <TableHead className="h-auto px-2 py-2 text-right">Selisih (%)</TableHead>
+              </TableRow>
+            </TableHeader>
+            <TableBody className="divide-y divide-garis [&_tr]:border-0">
+              {items.map((item) => (
+                <TableRow key={item.kualitas} className="border-0 hover:bg-muted/50">
+                  <TableCell className="px-3 py-2 font-semibold text-foreground">{item.kualitas}</TableCell>
+                  <TableCell className="px-2 py-2 text-right font-mono tabular-nums">
+                    Rp{num(item.harga_rata_tertimbang, 0)}
+                  </TableCell>
+                  <TableCell className="px-2 py-2 text-right font-mono tabular-nums">{num(item.volume_kg, 0)} kg</TableCell>
+                  <TableCell className="px-2 py-2 text-right font-mono tabular-nums">Rp{num(item.hpp, 0)}</TableCell>
+                  <TableCell className="px-2 py-2 text-right font-mono tabular-nums font-bold">
+                    {item.selisih_persen === null ? (
+                      '—'
+                    ) : (
+                      <span className={item.selisih_persen >= 0 ? 'text-emerald-600' : 'text-red-600'}>
+                        {item.selisih_persen > 0 ? '+' : ''}
+                        {num(item.selisih_persen, 1)}%
+                      </span>
+                    )}
+                  </TableCell>
+                </TableRow>
+              ))}
+            </TableBody>
+          </Table>
         ) : (
           <div className="h-64 w-full">
             <ResponsiveContainer width="100%" height="100%">
@@ -160,7 +180,7 @@ export function PriceVsHppChart({ summary, isPrint = false }: PriceVsHppChartPro
                             <span>HPP Pemerintah:</span>
                             <span className="font-mono font-bold">Rp{num(item.hpp, 0)}/kg</span>
                           </p>
-                          <p className="flex justify-between gap-3 text-tinta3 text-[10px]">
+                          <p className="flex justify-between gap-3 text-muted-foreground text-[10px]">
                             <span>Volume Panen:</span>
                             <span className="font-mono">{num(item.volume, 0)} kg</span>
                           </p>
@@ -217,7 +237,7 @@ export function PriceVsHppChart({ summary, isPrint = false }: PriceVsHppChartPro
 
         {/* Existing price table */}
         <div className="mt-4 border-t border-garis pt-3">
-          <div className="flex flex-wrap items-center justify-between text-[11px] text-tinta3">
+          <div className="flex flex-wrap items-center justify-between text-[11px] text-muted-foreground">
             <span>
               HPP GKP: Rp{num(priceData.hpp_gabah_gkp, 0)}/kg · HPP GKG: Rp{num(priceData.hpp_gabah_gkg, 0)}/kg
             </span>
@@ -226,7 +246,7 @@ export function PriceVsHppChart({ summary, isPrint = false }: PriceVsHppChartPro
             </span>
           </div>
         </div>
-      </div>
-    </figure>
+      </CardContent>
+    </Card>
   );
 }

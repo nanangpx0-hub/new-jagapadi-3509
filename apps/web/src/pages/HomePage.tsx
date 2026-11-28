@@ -14,6 +14,7 @@ import { BmkgForecastPanel } from '../components/BmkgForecastPanel';
 import { KpiCard } from '../components/KpiCard';
 import { MapLegend, MapView } from '../components/MapView';
 import { Panel } from '../components/Panel';
+import { Button } from '@/components/ui/button';
 import { StatusBadge } from '../components/StatusBadge';
 import { listReports } from '../lib/api';
 import { useAuth } from '../lib/auth';
@@ -118,14 +119,14 @@ export function HomePage() {
           </p>
         </div>
         {hasPermission('reports.create') && !isVerifier && (
-          <button
+          <Button
             type="button"
             onClick={() => navigate('/reports/new')}
-            className="inline-flex min-h-12 items-center gap-2 rounded-md bg-cta px-5 text-sm font-bold text-ctafg shadow-pop transition-colors hover:bg-sawah800"
+            className="min-h-12 gap-2 bg-cta px-5 text-sm font-bold text-ctafg shadow-pop hover:bg-sawah800"
           >
             <PenLine size={19} strokeWidth={2.25} aria-hidden="true" />
             Buat Laporan
-          </button>
+          </Button>
         )}
       </div>
 

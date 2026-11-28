@@ -19,6 +19,7 @@ import { StatusPage } from './pages/StatusPage';
 import { UsersPage } from './pages/UsersPage';
 import { WilayahPage } from './pages/WilayahPage';
 import { Sprout, Loader2 } from 'lucide-react';
+import { Button } from '@/components/ui/button';
 
 const PhenomenaPage = lazy(() => import('./pages/PhenomenaPage'));
 const PhenomenaPrintPage = lazy(() => import('./pages/PhenomenaPrintPage'));
@@ -47,9 +48,9 @@ function NotFound() {
       <Sprout size={40} className="text-tinta3" aria-hidden="true" />
       <h1 className="font-display text-2xl font-bold text-tinta">Halaman tidak ditemukan</h1>
       <p className="max-w-sm text-sm text-tinta2">Alamat yang Anda buka tidak tersedia. Periksa kembali tautan Anda.</p>
-      <a href="/" className="mt-2 inline-flex min-h-11 items-center rounded-md bg-cta px-5 text-sm font-bold text-ctafg">
-        Kembali ke Beranda
-      </a>
+      <Button asChild className="mt-2 inline-flex min-h-11 items-center rounded-md bg-cta px-5 text-sm font-bold text-ctafg hover:bg-cta/90">
+        <a href="/">Kembali ke Beranda</a>
+      </Button>
     </div>
   );
 }

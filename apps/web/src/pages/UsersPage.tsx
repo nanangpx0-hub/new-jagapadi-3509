@@ -9,6 +9,14 @@ import {
 import { useState } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { EmptyState } from '../components/EmptyState';
+import { Alert } from '@/components/ui/alert';
+import { Badge } from '@/components/ui/badge';
+import { Button } from '@/components/ui/button';
+import { Card } from '@/components/ui/card';
+import { Input } from '@/components/ui/input';
+import { Label } from '@/components/ui/label';
+import { SelectField } from '@/components/ui/select-field';
+import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import {
   createUser,
   deleteUser,
@@ -136,10 +144,10 @@ export function UsersPage() {
   if (!hasPermission('users.manage')) {
     return (
       <div className="space-y-4">
-        <h1 className="font-display text-2xl font-bold tracking-tight text-tinta">Manajemen Pengguna</h1>
-        <p role="alert" className="rounded-md border border-chip-ditolak-bg bg-chip-ditolak-bg/40 px-4 py-3 text-sm font-semibold text-chip-ditolak-fg">
+        <h1 className="font-display text-2xl font-semibold tracking-tight text-foreground">Manajemen Pengguna</h1>
+        <Alert variant="destructive" className="rounded-md border border-chip-ditolak-bg bg-chip-ditolak-bg/40 px-4 py-3 text-sm font-semibold text-chip-ditolak-fg">
           Anda tidak memiliki hak akses ke halaman ini.
-        </p>
+        </Alert>
       </div>
     );
   }
@@ -148,22 +156,22 @@ export function UsersPage() {
     <div className="space-y-4">
       <div className="flex flex-wrap items-end justify-between gap-3">
         <div>
-          <h1 className="font-display text-2xl font-bold tracking-tight text-tinta">Manajemen Pengguna</h1>
-          <p className="mt-0.5 text-xs text-tinta2">
+          <h1 className="font-display text-2xl font-semibold tracking-tight text-foreground">Manajemen Pengguna</h1>
+          <p className="mt-0.5 text-xs text-muted-foreground">
             {meta ? `${meta.total} akun terdaftar` : 'Memuat…'}
           </p>
         </div>
-        <button
+        <Button
           type="button"
           onClick={() => {
             setFormError(null);
             setModal({ mode: 'create' });
           }}
-          className="inline-flex min-h-11 items-center gap-2 rounded-md bg-cta px-4 text-sm font-bold text-ctafg shadow-pop transition-colors hover:bg-sawah800"
+          className="inline-flex min-h-11 items-center gap-2 rounded-md bg-primary px-4 text-sm font-bold text-primary-foreground shadow-pop transition-colors hover:bg-primary/90"
         >
           <Plus size={17} aria-hidden="true" />
           Tambah Pengguna
-        </button>
+        </Button>
       </div>
 
       {/* Filter */}
@@ -172,24 +180,24 @@ export function UsersPage() {
           const active = roleFilter === role;
           const label = role === 'all' ? 'Semua' : role;
           return (
-            <button
+            <Button
               key={role}
               onClick={() => {
                 setRoleFilter(role);
                 setPage(1);
               }}
               className={`min-h-10 rounded-full border px-4 text-xs font-bold capitalize transition-colors ${
-                active ? 'border-cta bg-cta text-ctafg' : 'border-garis bg-panel text-tinta2 hover:text-tinta'
+                active ? 'border-primary bg-primary text-primary-foreground' : 'border-border bg-card text-muted-foreground hover:text-foreground'
               }`}
             >
               {label}
-            </button>
+            </Button>
           );
         })}
-        <label className="relative ml-auto block">
+        <Label className="relative ml-auto block">
           <span className="sr-only">Cari pengguna</span>
-          <Search size={16} className="absolute left-3 top-1/2 -translate-y-1/2 text-tinta3" aria-hidden="true" />
-          <input
+          <Search size={16} className="absolute left-3 top-1/2 -translate-y-1/2 text-muted-foreground" aria-hidden="true" />
+          <Input
             type="search"
             value={search}
             onChange={(e) => {
@@ -197,36 +205,33 @@ export function UsersPage() {
               setPage(1);
             }}
             placeholder="Cari nama / email / NIP…"
-            className="min-h-11 w-56 rounded-md border border-garis bg-panel py-2 pl-9 pr-3 text-sm text-tinta placeholder:text-tinta3 focus:outline-none focus:ring-2 focus:ring-cta"
+            className="min-h-11 w-56 rounded-md border border-border bg-card py-2 pl-9 pr-3 text-sm text-foreground placeholder:text-muted-foreground focus:outline-none focus:ring-2 focus:ring-ring"
           />
-        </label>
+        </Label>
       </div>
 
       {actionError && (
-        <div
-          role="alert"
-          className="flex items-center justify-between gap-3 rounded-md border border-chip-ditolak-bg bg-chip-ditolak-bg/40 px-4 py-3 text-sm font-semibold text-chip-ditolak-fg"
-        >
+        <Alert variant="destructive" className="flex items-center justify-between gap-3 rounded-md border border-chip-ditolak-bg bg-chip-ditolak-bg/40 px-4 py-3 text-sm font-semibold text-chip-ditolak-fg">
           <span>{actionError}</span>
-          <button
+          <Button
             type="button"
             onClick={() => setActionError(null)}
             aria-label="Tutup pesan error"
             className="flex h-7 w-7 shrink-0 items-center justify-center rounded-md text-chip-ditolak-fg/80 transition-colors hover:bg-chip-ditolak-bg/60 hover:text-chip-ditolak-fg"
           >
             <X size={16} aria-hidden="true" />
-          </button>
-        </div>
+          </Button>
+        </Alert>
       )}
 
       {query.isLoading ? (
         <div className="flex h-48 items-center justify-center">
-          <Loader2 size={28} className="animate-spin text-tinta3" aria-hidden="true" />
+          <Loader2 size={28} className="animate-spin text-muted-foreground" aria-hidden="true" />
         </div>
       ) : query.isError ? (
-        <p role="alert" className="rounded-md border border-chip-ditolak-bg bg-chip-ditolak-bg/40 px-4 py-3 text-sm font-semibold text-chip-ditolak-fg">
+        <Alert variant="destructive" className="rounded-md border border-chip-ditolak-bg bg-chip-ditolak-bg/40 px-4 py-3 text-sm font-semibold text-chip-ditolak-fg">
           Gagal memuat daftar pengguna.
-        </p>
+        </Alert>
       ) : users.length === 0 ? (
         <EmptyState
           icon={UserCog}
@@ -236,72 +241,74 @@ export function UsersPage() {
       ) : (
         <>
           {/* Tabel — desktop */}
-          <div className="hidden overflow-hidden rounded-lg border border-garis bg-panel shadow-card md:block">
-            <table className="w-full text-sm">
-              <thead>
-                <tr className="border-b border-garis text-left text-[11px] uppercase tracking-wider text-tinta3">
-                  <th className="px-4 py-3 font-semibold">Nama &amp; NIP</th>
-                  <th className="px-4 py-3 font-semibold">Kontak</th>
-                  <th className="px-4 py-3 font-semibold">Peran</th>
-                  <th className="px-4 py-3 font-semibold">Kecamatan Tugas</th>
-                  <th className="px-4 py-3 font-semibold">Status</th>
-                  <th className="px-4 py-3 font-semibold">Dibuat</th>
-                  <th className="px-4 py-3 font-semibold">Aksi</th>
-                </tr>
-              </thead>
-              <tbody className="divide-y divide-garis">
+          <div className="hidden overflow-hidden rounded-xl border border-border bg-card shadow-sm md:block">
+            <Table className="w-full text-sm">
+              <TableHeader>
+                <TableRow className="border-b border-border text-left text-[11px] uppercase tracking-wider text-muted-foreground">
+                  <TableHead className="px-4 py-3 font-semibold">Nama &amp; NIP</TableHead>
+                  <TableHead className="px-4 py-3 font-semibold">Kontak</TableHead>
+                  <TableHead className="px-4 py-3 font-semibold">Peran</TableHead>
+                  <TableHead className="px-4 py-3 font-semibold">Kecamatan Tugas</TableHead>
+                  <TableHead className="px-4 py-3 font-semibold">Status</TableHead>
+                  <TableHead className="px-4 py-3 font-semibold">Dibuat</TableHead>
+                  <TableHead className="px-4 py-3 font-semibold">Aksi</TableHead>
+                </TableRow>
+              </TableHeader>
+              <TableBody className="divide-y divide-border">
                 {users.map((user) => (
-                  <tr key={user.id} className="transition-colors hover:bg-panel2">
-                    <td className="px-4 py-3">
-                      <p className="font-semibold text-tinta">{user.name}</p>
-                      <p className="font-mono text-[11px] text-tinta3">{user.nip ?? '—'}</p>
-                    </td>
-                    <td className="px-4 py-3 text-tinta2">
+                  <TableRow key={user.id} className="transition-colors hover:bg-muted">
+                    <TableCell className="px-4 py-3">
+                      <p className="font-semibold text-foreground">{user.name}</p>
+                      <p className="font-mono text-[11px] text-muted-foreground">{user.nip ?? '—'}</p>
+                    </TableCell>
+                    <TableCell className="px-4 py-3 text-muted-foreground">
                       <p>{user.email}</p>
-                      <p className="text-[11px] text-tinta3">{user.phone ?? '—'}</p>
-                    </td>
-                    <td className="px-4 py-3">
+                      <p className="text-[11px] text-muted-foreground">{user.phone ?? '—'}</p>
+                    </TableCell>
+                    <TableCell className="px-4 py-3">
                       {user.roles.map((role) => (
-                        <span
+                        <Badge
                           key={role}
-                          className="mr-1 inline-flex rounded-full bg-kpi-blue-bg px-2 py-0.5 text-[10px] font-bold capitalize text-kpi-blue-fg"
+                          variant="outline"
+                          className="mr-1 inline-flex rounded-full border-kpi-blue-bg bg-kpi-blue-bg px-2 py-0.5 text-[10px] font-bold capitalize text-kpi-blue-fg"
                         >
                           {role}
-                        </span>
+                        </Badge>
                       ))}
-                    </td>
-                    <td className="px-4 py-3 text-xs text-tinta2">
+                    </TableCell>
+                    <TableCell className="px-4 py-3 text-xs text-muted-foreground">
                       {user.assigned_district?.name ?? 'Semua / Kabupaten'}
-                    </td>
-                    <td className="px-4 py-3">
-                      <span
+                    </TableCell>
+                    <TableCell className="px-4 py-3">
+                      <Badge
+                        variant="outline"
                         className={`inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-[10px] font-bold ${
                           user.is_active ? 'bg-chip-verifikasi-bg text-chip-verifikasi-fg' : 'bg-chip-draf-bg text-chip-draf-fg'
                         }`}
                       >
                         {user.is_active ? 'Aktif' : 'Nonaktif'}
-                      </span>
-                    </td>
-                    <td className="px-4 py-3 text-xs text-tinta2">{formatDateId(user.created_at)}</td>
-                    <td className="px-4 py-3">
+                      </Badge>
+                    </TableCell>
+                    <TableCell className="px-4 py-3 text-xs text-muted-foreground">{formatDateId(user.created_at)}</TableCell>
+                    <TableCell className="px-4 py-3">
                       {user.roles.includes('superadmin') && !isSuperAdmin ? (
-                        <span className="inline-flex rounded-full bg-chip-draf-bg px-2.5 py-0.5 text-[10px] font-bold text-chip-draf-fg">
+                        <Badge variant="outline" className="inline-flex rounded-full border-chip-draf-bg bg-chip-draf-bg px-2.5 py-0.5 text-[10px] font-bold text-chip-draf-fg">
                           Terlindungi
-                        </span>
+                        </Badge>
                       ) : (
                         <div className="flex items-center gap-1">
-                          <button
+                          <Button
                             type="button"
                             onClick={() => {
                               setFormError(null);
                               setModal({ mode: 'edit', user });
                             }}
                             aria-label="Edit"
-                            className="flex h-9 w-9 items-center justify-center rounded-md text-tinta2 transition-colors hover:bg-panel2 hover:text-tinta"
+                            className="flex h-9 w-9 items-center justify-center rounded-md text-muted-foreground transition-colors hover:bg-muted hover:text-foreground"
                           >
                             <PencilIcon />
-                          </button>
-                          <button
+                          </Button>
+                          <Button
                             type="button"
                             onClick={() => {
                               if (window.confirm('Reset kata sandi ke "password"?')) {
@@ -310,11 +317,11 @@ export function UsersPage() {
                               }
                             }}
                             aria-label="Reset password"
-                            className="flex h-9 w-9 items-center justify-center rounded-md text-tinta2 transition-colors hover:bg-panel2 hover:text-tinta"
+                            className="flex h-9 w-9 items-center justify-center rounded-md text-muted-foreground transition-colors hover:bg-muted hover:text-foreground"
                           >
                             <KeyIcon />
-                          </button>
-                          <button
+                          </Button>
+                          <Button
                             type="button"
                             onClick={() => {
                               if (window.confirm(user.is_active ? 'Nonaktifkan akun ini?' : 'Aktifkan kembali akun ini?')) {
@@ -323,11 +330,11 @@ export function UsersPage() {
                               }
                             }}
                             aria-label={user.is_active ? 'Nonaktifkan' : 'Aktifkan'}
-                            className="flex h-9 w-9 items-center justify-center rounded-md text-tinta2 transition-colors hover:bg-panel2 hover:text-tinta"
+                            className="flex h-9 w-9 items-center justify-center rounded-md text-muted-foreground transition-colors hover:bg-muted hover:text-foreground"
                           >
                             <PowerIcon />
-                          </button>
-                          <button
+                          </Button>
+                          <Button
                             type="button"
                             onClick={() => {
                               if (window.confirm('Hapus akun (soft delete)?')) {
@@ -336,67 +343,70 @@ export function UsersPage() {
                               }
                             }}
                             aria-label="Hapus"
-                            className="flex h-9 w-9 items-center justify-center rounded-md text-tinta3 transition-colors hover:text-err"
+                            className="flex h-9 w-9 items-center justify-center rounded-md text-muted-foreground transition-colors hover:text-destructive"
                           >
                             <Trash2 size={16} aria-hidden="true" />
-                          </button>
+                          </Button>
                         </div>
                       )}
-                    </td>
-                  </tr>
+                    </TableCell>
+                  </TableRow>
                 ))}
-              </tbody>
-            </table>
+              </TableBody>
+            </Table>
           </div>
 
           {/* Kartu — mobile */}
           <ul className="grid gap-2 md:hidden">
             {users.map((user) => (
-              <li key={user.id} className="rounded-lg border border-garis bg-panel p-4">
+              <li key={user.id}>
+                <Card className="rounded-xl border border-border bg-card p-4 shadow-sm">
                 <div className="flex items-start justify-between gap-3">
                   <div className="min-w-0">
-                    <p className="font-semibold text-tinta">{user.name}</p>
-                    <p className="text-[11px] text-tinta2">{user.email}</p>
-                    <p className="mt-0.5 text-[11px] text-tinta3">
+                    <p className="font-semibold text-foreground">{user.name}</p>
+                    <p className="text-[11px] text-muted-foreground">{user.email}</p>
+                    <p className="mt-0.5 text-[11px] text-muted-foreground">
                       Kecamatan tugas: {user.assigned_district?.name ?? 'Semua / Kabupaten'}
                     </p>
                     <div className="mt-1.5 flex flex-wrap gap-1">
                       {user.roles.map((role) => (
-                        <span
+                        <Badge
                           key={role}
-                          className="rounded-full bg-kpi-blue-bg px-2 py-0.5 text-[10px] font-bold capitalize text-kpi-blue-fg"
+                          variant="outline"
+                          className="rounded-full border-kpi-blue-bg bg-kpi-blue-bg px-2 py-0.5 text-[10px] font-bold capitalize text-kpi-blue-fg"
                         >
                           {role}
-                        </span>
+                        </Badge>
                       ))}
-                      <span
+                      <Badge
+                        variant="outline"
                         className={`rounded-full px-2 py-0.5 text-[10px] font-bold ${
                           user.is_active ? 'bg-chip-verifikasi-bg text-chip-verifikasi-fg' : 'bg-chip-draf-bg text-chip-draf-fg'
                         }`}
                       >
                         {user.is_active ? 'Aktif' : 'Nonaktif'}
-                      </span>
+                      </Badge>
                     </div>
                   </div>
                 </div>
                 <div className="mt-3 flex flex-wrap gap-2">
                   {user.roles.includes('superadmin') && !isSuperAdmin ? (
-                    <span className="inline-flex rounded-full bg-chip-draf-bg px-2.5 py-1 text-[11px] font-bold text-chip-draf-fg">
+                    <Badge variant="outline" className="inline-flex rounded-full border-chip-draf-bg bg-chip-draf-bg px-2.5 py-1 text-[11px] font-bold text-chip-draf-fg">
                       Terlindungi
-                    </span>
+                    </Badge>
                   ) : (
                     <>
-                      <button
+                      <Button
                         type="button"
                         onClick={() => {
                           setFormError(null);
                           setModal({ mode: 'edit', user });
                         }}
-                        className="min-h-10 rounded-md border border-garis px-3 text-xs font-bold text-tinta2"
+                        className="min-h-10 rounded-md border border-border px-3 text-xs font-bold text-muted-foreground"
                       >
                         Edit
-                      </button>
-                      <button
+                      </Button>
+                      <Button
                         type="button"
                         onClick={() => {
                           if (window.confirm('Reset kata sandi ke "password"?')) {
@@ -404,11 +414,11 @@ export function UsersPage() {
                             resetMutation.mutate(user.id);
                           }
                         }}
-                        className="min-h-10 rounded-md border border-garis px-3 text-xs font-bold text-tinta2"
+                        className="min-h-10 rounded-md border border-border px-3 text-xs font-bold text-muted-foreground"
                       >
                         Reset sandi
-                      </button>
-                      <button
+                      </Button>
+                      <Button
                         type="button"
                         onClick={() => {
                           if (window.confirm(user.is_active ? 'Nonaktifkan?' : 'Aktifkan?')) {
@@ -416,11 +426,11 @@ export function UsersPage() {
                             toggleMutation.mutate(user.id);
                           }
                         }}
-                        className="min-h-10 rounded-md border border-garis px-3 text-xs font-bold text-tinta2"
+                        className="min-h-10 rounded-md border border-border px-3 text-xs font-bold text-muted-foreground"
                       >
                         {user.is_active ? 'Nonaktifkan' : 'Aktifkan'}
-                      </button>
-                      <button
+                      </Button>
+                      <Button
                         type="button"
                         onClick={() => {
                           if (window.confirm('Hapus akun?')) {
@@ -428,38 +438,39 @@ export function UsersPage() {
                             deleteMutation.mutate(user.id);
                           }
                         }}
-                        className="min-h-10 rounded-md border border-garis px-3 text-xs font-bold text-err"
+                        className="min-h-10 rounded-md border border-border px-3 text-xs font-bold text-destructive"
                       >
                         Hapus
-                      </button>
+                      </Button>
                     </>
                   )}
                 </div>
+                </Card>
               </li>
             ))}
           </ul>
 
           {meta && meta.last_page > 1 && (
             <div className="flex items-center justify-between gap-3 pt-1">
-              <button
+              <Button
                 type="button"
                 disabled={page <= 1}
                 onClick={() => setPage((p) => Math.max(1, p - 1))}
-                className="inline-flex min-h-11 items-center gap-1 rounded-md border border-garis bg-panel px-4 text-sm font-semibold text-tinta2 disabled:opacity-40"
+                className="inline-flex min-h-11 items-center gap-1 rounded-md border border-border bg-card px-4 text-sm font-semibold text-muted-foreground disabled:opacity-40"
               >
                 Sebelumnya
-              </button>
-              <p className="text-xs font-medium text-tinta2">
+              </Button>
+              <p className="text-xs font-medium text-muted-foreground">
                 Halaman {meta.current_page} dari {meta.last_page} · {meta.total} akun
               </p>
-              <button
+              <Button
                 type="button"
                 disabled={page >= meta.last_page}
                 onClick={() => setPage((p) => p + 1)}
-                className="inline-flex min-h-11 items-center gap-1 rounded-md border border-garis bg-panel px-4 text-sm font-semibold text-tinta2 disabled:opacity-40"
+                className="inline-flex min-h-11 items-center gap-1 rounded-md border border-border bg-card px-4 text-sm font-semibold text-muted-foreground disabled:opacity-40"
               >
                 Berikutnya
-              </button>
+              </Button>
             </div>
           )}
         </>
@@ -545,84 +556,84 @@ function UserFormModal({
       <form
         onSubmit={submit}
         onClick={(e) => e.stopPropagation()}
-        className="w-full max-w-lg rounded-lg bg-panel p-6 shadow-pop"
+        className="w-full max-w-lg rounded-xl border border-border bg-card p-6 shadow-pop"
       >
         <div className="mb-4 flex items-center justify-between">
-          <h2 className="font-display text-lg font-bold text-tinta">
+          <h2 className="font-display text-lg font-semibold text-foreground">
             {mode === 'create' ? 'Tambah Pengguna Baru' : 'Edit Pengguna'}
           </h2>
-          <button
+          <Button
             type="button"
             onClick={onClose}
             aria-label="Tutup"
-            className="flex h-10 w-10 items-center justify-center rounded-md text-tinta3 hover:text-tinta"
+            className="flex h-10 w-10 items-center justify-center rounded-md text-muted-foreground hover:text-foreground"
           >
             <X size={20} aria-hidden="true" />
-          </button>
+          </Button>
         </div>
 
         {error && (
-          <p role="alert" className="mb-3 rounded-md border border-chip-ditolak-bg bg-chip-ditolak-bg/40 px-3 py-2 text-xs font-semibold text-chip-ditolak-fg">
+          <Alert variant="destructive" className="mb-3 rounded-md border border-chip-ditolak-bg bg-chip-ditolak-bg/40 px-3 py-2 text-xs font-semibold text-chip-ditolak-fg">
             {error}
-          </p>
+          </Alert>
         )}
 
         <div className="grid gap-3 sm:grid-cols-2">
-          <label className="block sm:col-span-2">
-            <span className="mb-1 block text-xs font-semibold text-tinta2">Nama lengkap</span>
-            <input
+          <Label className="block sm:col-span-2">
+            <span className="mb-1 block text-xs font-semibold text-muted-foreground">Nama lengkap</span>
+            <Input
               required
               value={name}
               onChange={(e) => setName(e.target.value)}
-              className="w-full rounded-md border border-garis bg-panel2 px-3 py-2.5 text-sm text-tinta focus:outline-none focus:ring-2 focus:ring-cta"
+              className="w-full rounded-md border border-border bg-muted px-3 py-2.5 text-sm text-foreground focus:outline-none focus:ring-2 focus:ring-ring"
             />
-          </label>
-          <label className="block sm:col-span-2">
-            <span className="mb-1 block text-xs font-semibold text-tinta2">Email</span>
-            <input
+          </Label>
+          <Label className="block sm:col-span-2">
+            <span className="mb-1 block text-xs font-semibold text-muted-foreground">Email</span>
+            <Input
               type="email"
               required
               value={email}
               onChange={(e) => setEmail(e.target.value)}
-              className="w-full rounded-md border border-garis bg-panel2 px-3 py-2.5 text-sm text-tinta focus:outline-none focus:ring-2 focus:ring-cta"
+              className="w-full rounded-md border border-border bg-muted px-3 py-2.5 text-sm text-foreground focus:outline-none focus:ring-2 focus:ring-ring"
             />
-          </label>
-          <label className="block">
-            <span className="mb-1 block text-xs font-semibold text-tinta2">NIP</span>
-            <input
+          </Label>
+          <Label className="block">
+            <span className="mb-1 block text-xs font-semibold text-muted-foreground">NIP</span>
+            <Input
               value={nip}
               onChange={(e) => setNip(e.target.value)}
-              className="w-full rounded-md border border-garis bg-panel2 px-3 py-2.5 text-sm text-tinta focus:outline-none focus:ring-2 focus:ring-cta"
+              className="w-full rounded-md border border-border bg-muted px-3 py-2.5 text-sm text-foreground focus:outline-none focus:ring-2 focus:ring-ring"
             />
-          </label>
-          <label className="block">
-            <span className="mb-1 block text-xs font-semibold text-tinta2">Telepon</span>
-            <input
+          </Label>
+          <Label className="block">
+            <span className="mb-1 block text-xs font-semibold text-muted-foreground">Telepon</span>
+            <Input
               value={phone}
               onChange={(e) => setPhone(e.target.value)}
-              className="w-full rounded-md border border-garis bg-panel2 px-3 py-2.5 text-sm text-tinta focus:outline-none focus:ring-2 focus:ring-cta"
+              className="w-full rounded-md border border-border bg-muted px-3 py-2.5 text-sm text-foreground focus:outline-none focus:ring-2 focus:ring-ring"
             />
-          </label>
-          <label className="block">
-            <span className="mb-1 block text-xs font-semibold text-tinta2">Peran</span>
-            <select
+          </Label>
+          <Label className="block">
+            <span className="mb-1 block text-xs font-semibold text-muted-foreground">Peran</span>
+            <SelectField
               value={role}
               onChange={(e) => setRole(e.target.value)}
-              className="w-full rounded-md border border-garis bg-panel2 px-3 py-2.5 text-sm text-tinta focus:outline-none focus:ring-2 focus:ring-cta"
+              className="w-full rounded-md border border-border bg-muted px-3 py-2.5 text-sm text-foreground focus:outline-none focus:ring-2 focus:ring-ring"
             >
               {ROLES.filter((r) => isSuperAdmin || r !== 'superadmin').map((r) => (
                 <option key={r} value={r}>
                   {r}
                 </option>
               ))}
-            </select>
-          </label>
-          <label className="block sm:col-span-2">
-            <span className="mb-1 block text-xs font-semibold text-tinta2">Kecamatan Tugas (Petugas/Mitra)</span>
-            <select
+            </SelectField>
+          </Label>
+          <Label className="block sm:col-span-2">
+            <span className="mb-1 block text-xs font-semibold text-muted-foreground">Kecamatan Tugas (Petugas/Mitra)</span>
+            <SelectField
               value={assignedDistrictId}
               onChange={(e) => setAssignedDistrictId(e.target.value)}
-              className="w-full rounded-md border border-garis bg-panel2 px-3 py-2.5 text-sm text-tinta focus:outline-none focus:ring-2 focus:ring-cta"
+              className="w-full rounded-md border border-border bg-muted px-3 py-2.5 text-sm text-foreground focus:outline-none focus:ring-2 focus:ring-ring"
             >
               <option value="">-- Semua / Tingkat Kabupaten --</option>
               {districts.map((district) => (
@@ -630,40 +641,40 @@ function UserFormModal({
                   {district.code} — {district.name}
                 </option>
               ))}
-            </select>
-          </label>
+            </SelectField>
+          </Label>
           {mode === 'create' && (
-            <label className="block">
-              <span className="mb-1 block text-xs font-semibold text-tinta2">Kata sandi awal</span>
-              <input
+            <Label className="block">
+              <span className="mb-1 block text-xs font-semibold text-muted-foreground">Kata sandi awal</span>
+              <Input
                 type="password"
                 required
                 minLength={8}
                 value={password}
                 onChange={(e) => setPassword(e.target.value)}
-                className="w-full rounded-md border border-garis bg-panel2 px-3 py-2.5 text-sm text-tinta focus:outline-none focus:ring-2 focus:ring-cta"
+                className="w-full rounded-md border border-border bg-muted px-3 py-2.5 text-sm text-foreground focus:outline-none focus:ring-2 focus:ring-ring"
               />
-            </label>
+            </Label>
           )}
         </div>
 
         <div className="mt-5 flex justify-end gap-2">
-          <button
+          <Button
             type="button"
             onClick={onClose}
             disabled={busy}
-            className="min-h-11 rounded-md border border-garis px-4 text-sm font-semibold text-tinta2 disabled:opacity-60"
+            className="min-h-11 rounded-md border border-border px-4 text-sm font-semibold text-muted-foreground disabled:opacity-60"
           >
             Batal
-          </button>
-          <button
+          </Button>
+          <Button
             type="submit"
             disabled={busy}
-            className="inline-flex min-h-11 items-center gap-2 rounded-md bg-cta px-5 text-sm font-bold text-ctafg shadow-pop transition-colors hover:bg-sawah800 disabled:opacity-60"
+            className="inline-flex min-h-11 items-center gap-2 rounded-md bg-primary px-5 text-sm font-bold text-primary-foreground shadow-pop transition-colors hover:bg-primary/90 disabled:opacity-60"
           >
             {busy && <Loader2 size={16} className="animate-spin" aria-hidden="true" />}
             Simpan
-          </button>
+          </Button>
         </div>
       </form>
     </div>

@@ -1,6 +1,9 @@
 import { useQuery } from '@tanstack/react-query';
 import { CircleCheck, CloudRain, Info, Loader2, TriangleAlert } from 'lucide-react';
 import { apiFetch } from '../lib/api';
+import { Alert, AlertDescription } from '@/components/ui/alert';
+import { Card } from '@/components/ui/card';
+import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 
 interface ComparisonSource {
   sumber: string;
@@ -51,45 +54,47 @@ export function WeatherComparisonPanel({ reportId }: { reportId: number }) {
         : { Icon: Info, cls: 'border-garis text-tinta2', label: 'Data eksternal belum tersedia' };
 
   return (
-    <section className="mt-5 rounded-md border border-garis bg-panel2 p-4" aria-label="Pembanding cuaca eksternal">
+    <Card className="mt-5 rounded-md border border-garis bg-panel2 p-4" aria-label="Pembanding cuaca eksternal">
       <h3 className="flex items-center gap-1.5 text-sm font-bold text-tinta">
         <CloudRain size={16} aria-hidden="true" /> Pembanding Cuaca Eksternal
         {data.tanggal && <span className="font-normal text-tinta3">· {data.tanggal}</span>}
       </h3>
-      <p className={`mt-2 flex items-start gap-1.5 rounded-md border bg-panel px-3 py-2 text-xs font-semibold ${tone.cls}`}>
-        <tone.Icon size={14} className="mt-0.5 shrink-0" aria-hidden="true" />
-        <span>
-          {tone.label}
-          <span className="block font-normal text-tinta2">{data.pesan}</span>
-        </span>
-      </p>
+      <Alert role={undefined} className={`mt-2 flex items-start gap-1.5 rounded-md border bg-panel px-3 py-2 text-xs font-semibold ${tone.cls}`}>
+        <AlertDescription className={`flex items-start gap-1.5 text-xs font-semibold ${tone.cls}`}>
+          <tone.Icon size={14} className="mt-0.5 shrink-0" aria-hidden="true" />
+          <span>
+            {tone.label}
+            <span className="block font-normal text-tinta2">{data.pesan}</span>
+          </span>
+        </AlertDescription>
+      </Alert>
       {data.sumber.length > 0 && (
         <div className="mt-3 overflow-x-auto">
-          <table className="min-w-full text-xs">
-            <thead className="text-[11px] uppercase tracking-wider text-tinta3">
-              <tr>
-                <th className="py-1 pr-3 text-left">Sumber</th>
-                <th className="py-1 pr-3 text-right">Hujan hari itu</th>
-                <th className="py-1 pr-3 text-right">Kemarin</th>
-                <th className="py-1 pr-3 text-right">30 hari</th>
-                <th className="py-1 text-left">Kondisi</th>
-              </tr>
-            </thead>
-            <tbody className="divide-y divide-garis">
+          <Table className="min-w-full text-xs">
+            <TableHeader className="text-[11px] uppercase tracking-wider text-tinta3">
+              <TableRow>
+                <TableHead className="py-1 pr-3 text-left">Sumber</TableHead>
+                <TableHead className="py-1 pr-3 text-right">Hujan hari itu</TableHead>
+                <TableHead className="py-1 pr-3 text-right">Kemarin</TableHead>
+                <TableHead className="py-1 pr-3 text-right">30 hari</TableHead>
+                <TableHead className="py-1 text-left">Kondisi</TableHead>
+              </TableRow>
+            </TableHeader>
+            <TableBody className="divide-y divide-garis">
               {data.sumber.map((s) => (
-                <tr key={s.sumber}>
-                  <td className="py-1.5 pr-3 font-semibold text-tinta" title={s.catatan}>{s.label}</td>
-                  <td className="py-1.5 pr-3 text-right font-mono tabular-nums">{mm(s.hujan_hari_mm)}</td>
-                  <td className="py-1.5 pr-3 text-right font-mono tabular-nums">{mm(s.hujan_kemarin_mm)}</td>
-                  <td className="py-1.5 pr-3 text-right font-mono tabular-nums">{mm(s.hujan_30_hari_mm)}</td>
-                  <td className="py-1.5 text-tinta2">{s.kondisi ?? '—'}</td>
-                </tr>
+                <TableRow key={s.sumber}>
+                  <TableCell className="py-1.5 pr-3 font-semibold text-tinta" title={s.catatan}>{s.label}</TableCell>
+                  <TableCell className="py-1.5 pr-3 text-right font-mono tabular-nums">{mm(s.hujan_hari_mm)}</TableCell>
+                  <TableCell className="py-1.5 pr-3 text-right font-mono tabular-nums">{mm(s.hujan_kemarin_mm)}</TableCell>
+                  <TableCell className="py-1.5 pr-3 text-right font-mono tabular-nums">{mm(s.hujan_30_hari_mm)}</TableCell>
+                  <TableCell className="py-1.5 text-tinta2">{s.kondisi ?? '—'}</TableCell>
+                </TableRow>
               ))}
-            </tbody>
-          </table>
+            </TableBody>
+          </Table>
         </div>
       )}
       <p className="mt-2 text-[11px] text-tinta3">{meta.catatan}</p>
-    </section>
+    </Card>
   );
 }

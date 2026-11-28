@@ -13,6 +13,19 @@ import {
   XAxis,
   YAxis,
 } from 'recharts';
+import { Alert } from '@/components/ui/alert';
+import { Button } from '@/components/ui/button';
+import { Card } from '@/components/ui/card';
+import { Label } from '@/components/ui/label';
+import { SelectField } from '@/components/ui/select-field';
+import {
+  Table,
+  TableBody,
+  TableCell,
+  TableHead,
+  TableHeader,
+  TableRow,
+} from '@/components/ui/table';
 import { Panel } from '../components/Panel';
 import { listDistricts } from '../lib/api';
 import {
@@ -38,9 +51,8 @@ const bulanLabel = (p: string) => {
   return new Intl.DateTimeFormat('id-ID', { month: 'short', year: '2-digit' }).format(new Date(y, m - 1, 1));
 };
 
-const selectClass =
-  'min-h-10 w-full rounded-md border border-garis bg-panel2 px-3 text-sm text-tinta focus:outline-none focus:ring-2 focus:ring-cta';
-const labelClass = 'mb-1 block text-[11px] font-semibold uppercase tracking-wider text-tinta3';
+const selectClass = 'min-h-10 w-full border-garis bg-panel2 text-sm text-foreground';
+const labelClass = 'mb-1 block text-[11px] font-semibold uppercase tracking-wider text-muted-foreground';
 
 export function ExternalDataPage() {
   const [fromYear, setFromYear] = useState(2018);
@@ -138,42 +150,43 @@ export function ExternalDataPage() {
     <div className="space-y-5">
       <div className="flex flex-wrap items-end justify-between gap-3">
         <div>
-          <h1 className="font-display text-2xl font-bold tracking-tight text-tinta sm:text-3xl">Analisis Harga &amp; Iklim</h1>
-          <p className="mt-0.5 text-xs text-tinta2">
+          <h1 className="font-display text-2xl font-semibold tracking-tight text-foreground sm:text-3xl">Analisis Harga &amp; Iklim</h1>
+          <p className="mt-0.5 text-xs text-muted-foreground">
             Data eksternal 2018–sekarang: harga konsumen bahan pokok dan curah hujan/cuaca historis per kecamatan.
           </p>
         </div>
-        <button
+        <Button
           type="button"
+          variant="outline"
           onClick={downloadCsv}
           disabled={rows.length === 0}
-          className="inline-flex min-h-10 items-center gap-2 rounded-md border border-garis bg-panel px-4 text-sm font-bold text-cta hover:bg-panel2 disabled:opacity-50"
+          className="min-h-10 border-garis bg-panel font-bold text-cta hover:bg-panel2"
         >
           <Download size={16} aria-hidden="true" /> Ekspor CSV
-        </button>
+        </Button>
       </div>
 
       <Panel title="Filter" bodyClassName="p-4">
         <div className="grid gap-4 sm:grid-cols-3">
-          <label className="block">
+          <Label className="block">
             <span className={labelClass}>Dari tahun</span>
-            <select className={selectClass} value={fromYear} onChange={(e) => setFromYear(Math.min(Number(e.target.value), toYear))}>
+            <SelectField className={selectClass} value={fromYear} onChange={(e) => setFromYear(Math.min(Number(e.target.value), toYear))}>
               {YEARS.map((y) => <option key={y} value={y}>{y}</option>)}
-            </select>
-          </label>
-          <label className="block">
+            </SelectField>
+          </Label>
+          <Label className="block">
             <span className={labelClass}>Sampai tahun</span>
-            <select className={selectClass} value={toYear} onChange={(e) => setToYear(Math.max(Number(e.target.value), fromYear))}>
+            <SelectField className={selectClass} value={toYear} onChange={(e) => setToYear(Math.max(Number(e.target.value), fromYear))}>
               {YEARS.map((y) => <option key={y} value={y}>{y}</option>)}
-            </select>
-          </label>
-          <label className="block">
+            </SelectField>
+          </Label>
+          <Label className="block">
             <span className={labelClass}>Wilayah cuaca</span>
-            <select className={selectClass} value={districtId} onChange={(e) => setDistrictId(e.target.value === '' ? '' : Number(e.target.value))}>
+            <SelectField className={selectClass} value={districtId} onChange={(e) => setDistrictId(e.target.value === '' ? '' : Number(e.target.value))}>
               <option value="">Rata-rata kabupaten</option>
               {(districts.data ?? []).map((d) => <option key={d.id} value={d.id}>{d.name}</option>)}
-            </select>
-          </label>
+            </SelectField>
+          </Label>
         </div>
         <div className="mt-4">
           <span className={labelClass}>Komoditas harga (maks. 6)</span>
@@ -181,32 +194,37 @@ export function ExternalDataPage() {
             {availableCodes.map((k) => {
               const active = codes.includes(k);
               return (
-                <button
+                <Button
                   key={k}
                   type="button"
+                  variant={active ? 'default' : 'outline'}
                   aria-pressed={active}
                   onClick={() => toggleCode(k)}
-                  className={`rounded-full border px-3 py-1 text-xs font-semibold ${active ? 'border-cta bg-cta text-ctafg' : 'border-garis bg-panel2 text-tinta2 hover:text-tinta'}`}
+                  className={`h-auto rounded-full border px-3 py-1 text-xs font-semibold ${active ? 'border-cta bg-cta text-ctafg' : 'border-garis bg-panel2 text-muted-foreground hover:text-foreground'}`}
                 >
                   {labels[k]}
-                </button>
+                </Button>
               );
             })}
-            {items.isSuccess && availableCodes.length === 0 && <p className="text-xs text-tinta3">Data harga belum tersedia.</p>}
+            {items.isSuccess && availableCodes.length === 0 && <p className="text-xs text-muted-foreground">Data harga belum tersedia.</p>}
           </div>
         </div>
       </Panel>
 
-      {error && <p className="text-sm text-chip-ditolak-fg">Gagal memuat sebagian data. Coba muat ulang halaman.</p>}
+      {error && (
+        <Alert variant="destructive" className="border-chip-ditolak-bg/50 bg-transparent text-sm text-chip-ditolak-fg">
+          Gagal memuat sebagian data. Coba muat ulang halaman.
+        </Alert>
+      )}
 
       <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-4">
         {latest.slice(0, 4).map((l) => (
-          <div key={l.kode} className="rounded-md border border-garis bg-panel p-4 shadow-card">
-            <p className="flex items-center gap-1.5 text-xs font-semibold text-tinta2">
+          <Card key={l.kode} className="rounded-lg border border-garis bg-panel p-4 shadow-card">
+            <p className="flex items-center gap-1.5 text-xs font-semibold text-muted-foreground">
               <Tags size={14} aria-hidden="true" /> {labels[l.kode] ?? l.kode}
             </p>
-            <p className="mt-1 font-display text-2xl font-bold tabular-nums text-tinta">{rupiah(l.harga)}</p>
-            <p className="mt-0.5 flex items-center gap-1 text-[11px] text-tinta3">
+            <p className="mt-1 font-display text-2xl font-bold tabular-nums text-foreground">{rupiah(l.harga)}</p>
+            <p className="mt-0.5 flex items-center gap-1 text-[11px] text-muted-foreground">
               {l.periode ? bulanLabel(l.periode) : '—'}
               {l.yoy !== null && (
                 <span className={`inline-flex items-center gap-0.5 font-semibold ${l.yoy >= 0 ? 'text-chip-ditolak-fg' : 'text-ok'}`}>
@@ -216,7 +234,7 @@ export function ExternalDataPage() {
                 </span>
               )}
             </p>
-          </div>
+          </Card>
         ))}
       </div>
 
@@ -224,14 +242,14 @@ export function ExternalDataPage() {
         title="Harga Konsumen Bulanan"
         subtitle="Rata-rata harga konsumen Kabupaten Jember per bulan"
         actions={
-          <label className="flex items-center gap-2 text-xs text-tinta2">
-            <input type="checkbox" checked={indexed} onChange={(e) => setIndexed(e.target.checked)} />
+          <Label className="flex items-center gap-2 text-xs text-muted-foreground">
+            <input type="checkbox" checked={indexed} onChange={(e) => setIndexed(e.target.checked)} className="h-4 w-4 accent-[var(--cta)]" />
             Tampilkan sebagai indeks (bulan pertama = 100)
-          </label>
+          </Label>
         }
       >
         {loading ? (
-          <div className="flex h-72 items-center justify-center"><Loader2 className="animate-spin text-tinta3" aria-hidden="true" /></div>
+          <div className="flex h-72 items-center justify-center"><Loader2 className="animate-spin text-muted-foreground" aria-hidden="true" /></div>
         ) : (
           <div className="h-80" role="img" aria-label="Grafik garis harga konsumen bulanan">
             <ResponsiveContainer width="100%" height="100%">
@@ -256,8 +274,8 @@ export function ExternalDataPage() {
             </ResponsiveContainer>
           </div>
         )}
-        <p className="mt-3 border-t border-garis pt-2 text-[11px] text-tinta3">
-          <strong className="text-tinta2">{prices.data?.meta.atribusi ?? 'Sumber: SISKAPERBAPO, Disperindag Jatim'}</strong>
+        <p className="mt-3 border-t border-garis pt-2 text-[11px] text-muted-foreground">
+          <strong className="text-muted-foreground">{prices.data?.meta.atribusi ?? 'Sumber: SISKAPERBAPO, Disperindag Jatim'}</strong>
           {' · '}
           {prices.data?.meta.catatan}
           {prices.data?.meta.tanggal_awal && ` · data ${prices.data.meta.tanggal_awal} s.d. ${prices.data.meta.tanggal_akhir} (${prices.data.meta.jumlah_tanggal.toLocaleString('id-ID')} hari)`}
@@ -266,7 +284,7 @@ export function ExternalDataPage() {
 
       <Panel title="Curah Hujan Bulanan" subtitle={`${wilayahLabel} · batang = CHIRPS, garis = ERA5 & normal bulanan`}>
         {loading ? (
-          <div className="flex h-72 items-center justify-center"><Loader2 className="animate-spin text-tinta3" aria-hidden="true" /></div>
+          <div className="flex h-72 items-center justify-center"><Loader2 className="animate-spin text-muted-foreground" aria-hidden="true" /></div>
         ) : (
           <div className="h-80" role="img" aria-label="Grafik curah hujan bulanan CHIRPS dan ERA5 terhadap normal">
             <ResponsiveContainer width="100%" height="100%">
@@ -290,43 +308,43 @@ export function ExternalDataPage() {
             </ResponsiveContainer>
           </div>
         )}
-        <div className="mt-3 space-y-0.5 border-t border-garis pt-2 text-[11px] text-tinta3">
-          <p><strong className="text-tinta2">{chirps.data?.meta.atribusi ?? 'Sumber: CHIRPS'}</strong>{chirps.data?.meta.tanggal_akhir && ` · s.d. ${chirps.data.meta.tanggal_akhir}`}</p>
-          <p><strong className="text-tinta2">{era5.data?.meta.atribusi ?? 'Sumber: ERA5'}</strong>{era5.data?.meta.tanggal_akhir && ` · s.d. ${era5.data.meta.tanggal_akhir}`}</p>
+        <div className="mt-3 space-y-0.5 border-t border-garis pt-2 text-[11px] text-muted-foreground">
+          <p><strong className="text-muted-foreground">{chirps.data?.meta.atribusi ?? 'Sumber: CHIRPS'}</strong>{chirps.data?.meta.tanggal_akhir && ` · s.d. ${chirps.data.meta.tanggal_akhir}`}</p>
+          <p><strong className="text-muted-foreground">{era5.data?.meta.atribusi ?? 'Sumber: ERA5'}</strong>{era5.data?.meta.tanggal_akhir && ` · s.d. ${era5.data.meta.tanggal_akhir}`}</p>
           <p>Kedua sumber adalah estimasi dan dapat berbeda cukup jauh; gunakan sebagai indikasi tren dan anomali, bukan angka resmi.</p>
         </div>
       </Panel>
 
       <Panel title="Ringkasan Tahunan" subtitle={wilayahLabel} bodyClassName="overflow-x-auto p-0">
-        <table className="min-w-full text-sm">
-          <thead className="bg-panel2 text-[11px] uppercase tracking-wider text-tinta3">
-            <tr>
-              <th className="px-3 py-2 text-left">Tahun</th>
-              <th className="px-3 py-2 text-right"><CloudRain size={12} className="mr-1 inline" aria-hidden="true" />Hujan CHIRPS</th>
-              <th className="px-3 py-2 text-right">Hujan ERA5</th>
-              <th className="px-3 py-2 text-right">Hari hujan</th>
-              {codes.map((k) => <th key={k} className="px-3 py-2 text-right">{labels[k] ?? k}</th>)}
-            </tr>
-          </thead>
-          <tbody className="divide-y divide-garis">
+        <Table className="min-w-full text-sm">
+          <TableHeader className="bg-panel2 text-[11px] uppercase tracking-wider text-muted-foreground">
+            <TableRow className="border-0">
+              <TableHead className="h-auto px-3 py-2 text-left">Tahun</TableHead>
+              <TableHead className="h-auto px-3 py-2 text-right"><CloudRain size={12} className="mr-1 inline" aria-hidden="true" />Hujan CHIRPS</TableHead>
+              <TableHead className="h-auto px-3 py-2 text-right">Hujan ERA5</TableHead>
+              <TableHead className="h-auto px-3 py-2 text-right">Hari hujan</TableHead>
+              {codes.map((k) => <TableHead key={k} className="h-auto px-3 py-2 text-right">{labels[k] ?? k}</TableHead>)}
+            </TableRow>
+          </TableHeader>
+          <TableBody className="divide-y divide-garis">
             {yearly.map((y) => (
-              <tr key={y.tahun} className="hover:bg-panel2">
-                <td className="px-3 py-2 font-semibold text-tinta">{y.tahun}</td>
-                <td className="px-3 py-2 text-right font-mono tabular-nums">
-                  {mm(y.chirps_mm)}{y.bulan_chirps > 0 && y.bulan_chirps < 12 && <span className="ml-1 text-[10px] text-tinta3">({y.bulan_chirps} bln)</span>}
-                </td>
-                <td className="px-3 py-2 text-right font-mono tabular-nums">
-                  {mm(y.era5_mm)}{y.bulan_era5 > 0 && y.bulan_era5 < 12 && <span className="ml-1 text-[10px] text-tinta3">({y.bulan_era5} bln)</span>}
-                </td>
-                <td className="px-3 py-2 text-right font-mono tabular-nums">{y.hari_hujan ?? '—'}</td>
-                {codes.map((k) => <td key={k} className="px-3 py-2 text-right font-mono tabular-nums">{rupiah(y.harga[k])}</td>)}
-              </tr>
+              <TableRow key={y.tahun} className="border-0 hover:bg-panel2">
+                <TableCell className="px-3 py-2 font-semibold text-foreground">{y.tahun}</TableCell>
+                <TableCell className="px-3 py-2 text-right font-mono tabular-nums">
+                  {mm(y.chirps_mm)}{y.bulan_chirps > 0 && y.bulan_chirps < 12 && <span className="ml-1 text-[10px] text-muted-foreground">({y.bulan_chirps} bln)</span>}
+                </TableCell>
+                <TableCell className="px-3 py-2 text-right font-mono tabular-nums">
+                  {mm(y.era5_mm)}{y.bulan_era5 > 0 && y.bulan_era5 < 12 && <span className="ml-1 text-[10px] text-muted-foreground">({y.bulan_era5} bln)</span>}
+                </TableCell>
+                <TableCell className="px-3 py-2 text-right font-mono tabular-nums">{y.hari_hujan ?? '—'}</TableCell>
+                {codes.map((k) => <TableCell key={k} className="px-3 py-2 text-right font-mono tabular-nums">{rupiah(y.harga[k])}</TableCell>)}
+              </TableRow>
             ))}
             {yearly.length === 0 && !loading && (
-              <tr><td colSpan={4 + codes.length} className="px-3 py-6 text-center text-tinta3">Belum ada data untuk rentang ini.</td></tr>
+              <TableRow className="border-0"><TableCell colSpan={4 + codes.length} className="px-3 py-6 text-center text-muted-foreground">Belum ada data untuk rentang ini.</TableCell></TableRow>
             )}
-          </tbody>
-        </table>
+          </TableBody>
+        </Table>
       </Panel>
     </div>
   );

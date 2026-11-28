@@ -1,5 +1,10 @@
 import React, { useState } from 'react';
 import { Table as TableIcon, BarChart2, Loader2, CheckCircle, AlertCircle, Target } from 'lucide-react';
+import { Alert, AlertDescription } from '@/components/ui/alert';
+import { Badge } from '@/components/ui/badge';
+import { Button } from '@/components/ui/button';
+import { Card } from '@/components/ui/card';
+import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import { Panel } from '../Panel';
 import { EmptyState } from '../EmptyState';
 import { safeNum, formatMetric } from '../../lib/phenomenaCharts';
@@ -29,9 +34,11 @@ export const AccuracyTab: React.FC<AccuracyTabProps> = ({
   if (isError) {
     return (
       <Panel title="Evaluasi Akurasi — Estimasi Internal vs Rilis BPS" bodyClassName="p-5">
-        <p role="alert" className="text-sm font-semibold text-chip-ditolak-fg">
-          Gagal memuat data evaluasi akurasi rilis BPS.
-        </p>
+        <Alert variant="destructive" className="rounded-md border-0 bg-transparent p-0 text-sm font-semibold text-chip-ditolak-fg">
+          <AlertDescription className="text-sm font-semibold text-chip-ditolak-fg">
+            Gagal memuat data evaluasi akurasi rilis BPS.
+          </AlertDescription>
+        </Alert>
       </Panel>
     );
   }
@@ -52,15 +59,17 @@ export const AccuracyTab: React.FC<AccuracyTabProps> = ({
     <Panel
       title="Evaluasi Akurasi — Estimasi Internal vs Rilis Resmi BPS"
       actions={
-        <button
+        <Button
           type="button"
+          variant="outline"
+          size="sm"
           onClick={() => setShowTable(!showTable)}
-          className="inline-flex items-center gap-1.5 rounded-md border border-garis bg-panel px-2.5 py-1 text-xs font-semibold text-tinta2 hover:bg-panel2 transition"
+          className="h-auto gap-1.5 rounded-md border-garis bg-panel px-2.5 py-1 text-xs font-semibold text-tinta2 shadow-none hover:bg-panel2 md:text-xs [&_svg]:size-[13px]"
           aria-label={showTable ? 'Tampilkan grafik dumbbell' : 'Tampilkan tabel akurasi'}
         >
           {showTable ? <BarChart2 size={13} /> : <TableIcon size={13} />}
           <span>{showTable ? 'Lihat Dumbbell' : 'Lihat Tabel'}</span>
-        </button>
+        </Button>
       }
       bodyClassName="p-5"
     >
@@ -82,28 +91,29 @@ export const AccuracyTab: React.FC<AccuracyTabProps> = ({
 
       {showTable ? (
         <div className="overflow-x-auto">
-          <table className="w-full text-left text-xs">
-            <thead className="bg-panel2 text-[10px] font-bold uppercase tracking-wider text-tinta3">
-              <tr>
-                <th className="px-3 py-2.5">Indikator</th>
-                <th className="px-2 py-2.5">Periode / Tahun</th>
-                <th className="px-2 py-2.5">Status Rilis</th>
-                <th className="px-2 py-2.5 text-right">Nilai Internal</th>
-                <th className="px-2 py-2.5 text-right">Rilis BPS</th>
-                <th className="px-2 py-2.5 text-right">Selisih Absolut</th>
-                <th className="px-2 py-2.5 text-right">Deviasi (%)</th>
-              </tr>
-            </thead>
-            <tbody className="divide-y divide-garis">
+          <Table className="text-left text-xs">
+            <TableHeader className="bg-panel2 text-[10px] font-bold uppercase tracking-wider text-tinta3">
+              <TableRow>
+                <TableHead className="px-3 py-2.5">Indikator</TableHead>
+                <TableHead className="px-2 py-2.5">Periode / Tahun</TableHead>
+                <TableHead className="px-2 py-2.5">Status Rilis</TableHead>
+                <TableHead className="px-2 py-2.5 text-right">Nilai Internal</TableHead>
+                <TableHead className="px-2 py-2.5 text-right">Rilis BPS</TableHead>
+                <TableHead className="px-2 py-2.5 text-right">Selisih Absolut</TableHead>
+                <TableHead className="px-2 py-2.5 text-right">Deviasi (%)</TableHead>
+              </TableRow>
+            </TableHeader>
+            <TableBody className="divide-y divide-garis">
               {data.map((row, idx) => {
                 const diffAbs = (safeNum(row.nilai_internal) ?? 0) - (safeNum(row.nilai_bps) ?? 0);
                 const diffPct = safeNum(row.selisih_persen);
                 return (
-                  <tr key={`${row.indikator}-${row.periode}-${idx}`}>
-                    <td className="px-3 py-2 font-semibold text-tinta">{row.indikator}</td>
-                    <td className="px-2 py-2 text-tinta2">{row.periode} {row.tahun}</td>
-                    <td className="px-2 py-2">
-                      <span
+                  <TableRow key={`${row.indikator}-${row.periode}-${idx}`}>
+                    <TableCell className="px-3 py-2 font-semibold text-tinta">{row.indikator}</TableCell>
+                    <TableCell className="px-2 py-2 text-tinta2">{row.periode} {row.tahun}</TableCell>
+                    <TableCell className="px-2 py-2">
+                      <Badge
+                        variant="outline"
                         className={`rounded px-1.5 py-0.5 text-[10px] font-bold ${
                           row.status === 'ATAP'
                             ? 'bg-chip-verifikasi-bg text-chip-verifikasi-fg'
@@ -111,25 +121,25 @@ export const AccuracyTab: React.FC<AccuracyTabProps> = ({
                         }`}
                       >
                         {row.status}
-                      </span>
-                    </td>
-                    <td className="px-2 py-2 text-right tabular-nums font-mono text-blue-600 dark:text-blue-400">
+                      </Badge>
+                    </TableCell>
+                    <TableCell className="px-2 py-2 text-right tabular-nums font-mono text-blue-600 dark:text-blue-400">
                       {formatMetric(row.nilai_internal, 2)}
-                    </td>
-                    <td className="px-2 py-2 text-right tabular-nums font-mono text-emerald-600 dark:text-emerald-400">
+                    </TableCell>
+                    <TableCell className="px-2 py-2 text-right tabular-nums font-mono text-emerald-600 dark:text-emerald-400">
                       {formatMetric(row.nilai_bps, 2)}
-                    </td>
-                    <td className="px-2 py-2 text-right tabular-nums">
+                    </TableCell>
+                    <TableCell className="px-2 py-2 text-right tabular-nums">
                       {diffAbs > 0 ? `+${diffAbs.toFixed(2)}` : diffAbs.toFixed(2)}
-                    </td>
-                    <td className="px-2 py-2 text-right tabular-nums font-bold">
+                    </TableCell>
+                    <TableCell className="px-2 py-2 text-right tabular-nums font-bold">
                       {diffPct === null ? '—' : `${diffPct > 0 ? '+' : ''}${diffPct.toFixed(1)}%`}
-                    </td>
-                  </tr>
+                    </TableCell>
+                  </TableRow>
                 );
               })}
-            </tbody>
-          </table>
+            </TableBody>
+          </Table>
         </div>
       ) : (
         <figure
@@ -157,9 +167,9 @@ export const AccuracyTab: React.FC<AccuracyTabProps> = ({
             const isHighDeviation = diffPct !== null && Math.abs(diffPct) > 5;
 
             return (
-              <div
+              <Card
                 key={`${row.indikator}-${row.periode}-${index}`}
-                className="rounded-xl border border-garis bg-panel2/40 p-4 transition hover:bg-panel2/60"
+                className="space-y-3 rounded-xl border border-garis bg-panel2/40 p-4 shadow-sm transition hover:bg-panel2/60"
               >
                 {/* Header info */}
                 <div className="flex flex-wrap items-center justify-between gap-2">
@@ -170,7 +180,8 @@ export const AccuracyTab: React.FC<AccuracyTabProps> = ({
                     </span>
                   </div>
                   <div className="flex items-center gap-2">
-                    <span
+                    <Badge
+                      variant="outline"
                       className={`rounded-full px-2 py-0.5 text-[10px] font-bold ${
                         row.status === 'ATAP'
                           ? 'bg-chip-verifikasi-bg text-chip-verifikasi-fg'
@@ -178,8 +189,9 @@ export const AccuracyTab: React.FC<AccuracyTabProps> = ({
                       }`}
                     >
                       {row.status}
-                    </span>
-                    <span
+                    </Badge>
+                    <Badge
+                      variant="outline"
                       className={`inline-flex items-center gap-1 rounded-md px-2 py-0.5 text-xs font-bold tabular-nums ${
                         isHighDeviation
                           ? 'bg-amber-100 text-amber-800 dark:bg-amber-950/70 dark:text-amber-300'
@@ -188,7 +200,7 @@ export const AccuracyTab: React.FC<AccuracyTabProps> = ({
                     >
                       {isHighDeviation ? <AlertCircle size={12} /> : <CheckCircle size={12} />}
                       Selisih: {diffPct === null ? '—' : `${diffPct > 0 ? '+' : ''}${diffPct.toFixed(1)}%`}
-                    </span>
+                    </Badge>
                   </div>
                 </div>
 
@@ -249,7 +261,7 @@ export const AccuracyTab: React.FC<AccuracyTabProps> = ({
                     </div>
                   </div>
                 </div>
-              </div>
+              </Card>
             );
           })}
         </figure>

@@ -7,6 +7,11 @@ import {
   ShieldCheck,
   CheckCircle2,
 } from 'lucide-react';
+import { Alert } from '@/components/ui/alert';
+import { Badge } from '@/components/ui/badge';
+import { Button } from '@/components/ui/button';
+import { Card, CardHeader } from '@/components/ui/card';
+import { SelectField } from '@/components/ui/select-field';
 import {
   getAccuracy,
   getBpsPhenomena,
@@ -164,8 +169,9 @@ export function PhenomenaPage() {
               Rekap Fenomena BPS
             </h1>
             {summary?.data_status ? (
-              <span
-                className={`inline-flex items-center gap-1 rounded-full px-2.5 py-0.5 text-xs font-bold ${
+              <Badge
+                variant="outline"
+                className={`gap-1 rounded-full border-transparent px-2.5 py-0.5 text-xs font-bold ${
                   summary.data_status === 'terverifikasi'
                     ? 'bg-chip-verifikasi-bg text-chip-verifikasi-fg'
                     : 'bg-chip-warn-bg/40 text-chip-warn-fg'
@@ -178,7 +184,7 @@ export function PhenomenaPage() {
                 ) : (
                   'Termasuk Belum Terverifikasi'
                 )}
-              </span>
+              </Badge>
             ) : null}
           </div>
           <p className="mt-1 text-xs text-tinta2">
@@ -188,19 +194,21 @@ export function PhenomenaPage() {
 
         {/* Header Right Actions */}
         <div className="flex items-center gap-2">
-          <button
+          <Button
             type="button"
+            variant="outline"
+            size="sm"
             onClick={() => setIsPeriodManagerOpen(true)}
-            className="inline-flex items-center gap-1.5 rounded-lg border border-garis bg-panel px-3 py-1.5 text-xs font-semibold text-tinta hover:bg-panel2 transition shadow-sm"
+            className="h-auto gap-1.5 rounded-lg border-garis bg-panel px-3 py-1.5 text-xs font-semibold text-tinta shadow-sm transition hover:bg-panel2 [&_svg]:size-3.5"
           >
             <Lock size={13} className="text-cta" />
             <span>Kelola Status Periode</span>
             {(periodsQuery.data ?? []).length > 0 && (
-              <span className="rounded bg-cta/15 px-1.5 py-0.2 font-mono text-[10px] font-bold text-cta">
+              <Badge variant="secondary" className="rounded bg-cta/15 px-1.5 py-0.2 font-mono text-[10px] font-bold text-cta">
                 {(periodsQuery.data ?? []).length}
-              </span>
+              </Badge>
             )}
-          </button>
+          </Button>
         </div>
       </div>
 
@@ -223,27 +231,28 @@ export function PhenomenaPage() {
 
       {/* Compact Alert Banners */}
       {isSimulated && (
-        <div
+        <Alert
           role="alert"
-          className="flex items-center justify-between rounded-lg border border-red-300 bg-red-50/90 dark:border-red-900/60 dark:bg-red-950/40 px-4 py-2 text-xs font-semibold text-red-800 dark:text-red-300"
+          variant="destructive"
+          className="justify-between border-red-300 bg-red-50/90 px-4 py-2 text-xs font-semibold text-red-800 dark:border-red-900/60 dark:bg-red-950/40 dark:text-red-300"
         >
           <div className="flex items-center gap-2">
-            <AlertTriangle size={15} className="text-red-600 shrink-0" />
+            <AlertTriangle size={15} className="shrink-0 text-red-600" />
             <span>DATA KSA SIMULASI — Menggunakan angka tiruan untuk pengujian visual dashboard analitik.</span>
           </div>
-          <span className="rounded bg-red-200 dark:bg-red-900/80 px-2 py-0.5 text-[10px] font-bold uppercase tracking-wider text-red-900 dark:text-red-200">
+          <Badge variant="outline" className="rounded border-transparent bg-red-200 px-2 py-0.5 text-[10px] font-bold uppercase tracking-wider text-red-900 dark:bg-red-900/80 dark:text-red-200">
             Simulasi
-          </span>
-        </div>
+          </Badge>
+        </Alert>
       )}
 
       {summary?.period_closed && (
-        <div
+        <Alert
           role="status"
-          className="flex items-center justify-between rounded-lg border border-blue-300 bg-blue-50/90 dark:border-blue-900/60 dark:bg-blue-950/40 px-4 py-2 text-xs font-semibold text-blue-800 dark:text-blue-300"
+          className="justify-between border-blue-300 bg-blue-50/90 px-4 py-2 text-xs font-semibold text-blue-800 dark:border-blue-900/60 dark:bg-blue-950/40 dark:text-blue-300"
         >
           <div className="flex items-center gap-2">
-            <ShieldCheck size={15} className="text-blue-600 shrink-0" />
+            <ShieldCheck size={15} className="shrink-0 text-blue-600" />
             <span>
               Periode ini telah dibekukan sebagai snapshot resmi BPS{' '}
               ({summary.closed_at ? new Date(summary.closed_at).toLocaleDateString('id-ID') : '—'})
@@ -254,7 +263,7 @@ export function PhenomenaPage() {
               Hash: {summary.snapshot_hash.slice(0, 10)}…
             </span>
           )}
-        </div>
+        </Alert>
       )}
 
       {/* Tab Navigation */}
@@ -269,20 +278,22 @@ export function PhenomenaPage() {
               ['arsip', 'Arsip Fenomena BPS'],
             ] as const
           ).map(([key, label]) => (
-            <button
+            <Button
               key={key}
               type="button"
+              variant="ghost"
+              size="sm"
               role="tab"
               aria-selected={tab === key}
               onClick={() => setTab(key)}
-              className={`border-b-2 px-3 py-2 text-xs font-bold transition ${
+              className={`h-auto rounded-none border-b-2 px-3 py-2 text-xs font-bold transition ${
                 tab === key
                   ? 'border-cta text-cta'
                   : 'border-transparent text-tinta3 hover:text-tinta'
               }`}
             >
               {label}
-            </button>
+            </Button>
           ))}
         </div>
       </div>
@@ -294,11 +305,11 @@ export function PhenomenaPage() {
             <Loader2 size={32} className="animate-spin text-tinta3" />
           </div>
         ) : summaryQuery.isError || !summary ? (
-          <div className="rounded-xl border border-garis bg-panel p-8 text-center">
+          <Card className="border-garis bg-panel p-8 text-center">
             <p className="text-sm font-semibold text-chip-ditolak-fg">
               Gagal memuat ringkasan fenomena. Pastikan koneksi backend aktif.
             </p>
-          </div>
+          </Card>
         ) : (
           <div className="space-y-6">
             {/* 1. KPI Row (5 Cards) */}
@@ -357,46 +368,46 @@ export function PhenomenaPage() {
           isError={accuracyQuery.isError}
         />
       ) : (
-        <div className="space-y-4 rounded-xl border border-garis bg-panel p-5">
-          <div className="flex flex-wrap items-center justify-between gap-2">
+        <Card className="space-y-4 border-garis bg-panel p-5">
+          <CardHeader className="flex flex-row flex-wrap items-center justify-between gap-2 space-y-0 p-0">
             <div>
               <h2 className="font-display text-base font-bold text-tinta">Arsip Fenomena KSA &amp; Ubinan BPS</h2>
               <p className="text-xs text-tinta3">
                 Catatan fenomena lapangan resmi Kabupaten Jember (identitas petugas dan nomor HP telah disaring).
               </p>
             </div>
-            <select
+            <SelectField
               value={arsipSumber}
               onChange={(e) => setArsipSumber(e.target.value)}
-              className="rounded-md border border-garis bg-panel2 px-2.5 py-1.5 text-xs text-tinta"
+              className="h-auto w-auto min-w-[200px] rounded-md border-garis bg-panel2 px-2.5 py-1.5 text-xs text-tinta md:text-xs"
               aria-label="Sumber fenomena BPS"
             >
               <option value="">Semua Sumber (KSA &amp; Ubinan)</option>
               <option value="ksa">KSA Padi</option>
               <option value="ubinan">Survei Ubinan</option>
-            </select>
-          </div>
+            </SelectField>
+          </CardHeader>
           {bpsPhenomenaQuery.isLoading ? (
             <div className="flex h-40 items-center justify-center">
               <Loader2 size={24} className="animate-spin text-tinta3" />
             </div>
           ) : bpsPhenomenaQuery.isError ? (
-            <div className="rounded-lg border border-red-200 bg-red-50/70 p-4 text-center text-xs text-red-700 dark:border-red-900 dark:bg-red-950/40 dark:text-red-300">
+            <Card className="rounded-lg border-red-200 bg-red-50/70 p-4 text-center text-xs text-red-700 dark:border-red-900 dark:bg-red-950/40 dark:text-red-300">
               Gagal memuat arsip fenomena BPS. Periksa koneksi atau hak akses Anda.
-            </div>
+            </Card>
           ) : (bpsPhenomenaQuery.data?.data ?? []).length === 0 ? (
-            <div className="rounded-lg border border-dashed border-garis py-10 text-center text-xs text-tinta3">
+            <Card className="rounded-lg border-dashed border-garis py-10 text-center text-xs text-tinta3">
               Belum ada arsip fenomena KSA/Ubinan BPS untuk filter terpilih.
-            </div>
+            </Card>
           ) : (
             <div className="space-y-2.5">
               {bpsPhenomenaQuery.data!.data.map((item) => (
-                <div key={item.id} className="rounded-lg border border-garis bg-panel p-3.5 text-xs">
+                <Card key={item.id} className="rounded-lg border-garis bg-panel p-3.5 text-xs">
                   <div className="flex flex-wrap items-center justify-between gap-2 text-tinta3">
                     <div className="flex items-center gap-2">
-                      <span className="rounded bg-cta/15 px-2 py-0.5 font-bold uppercase text-cta">
+                      <Badge variant="outline" className="rounded border-transparent bg-cta/15 px-2 py-0.5 font-bold uppercase text-cta">
                         {item.sumber}
-                      </span>
+                      </Badge>
                       <span className="font-semibold text-tinta">
                         {item.district_name ?? 'Jember'}
                         {item.desa_nama ? ` · ${item.desa_nama}` : ''}
@@ -415,11 +426,11 @@ export function PhenomenaPage() {
                       <strong className="text-tinta2">Sekitar titik:</strong> {item.fenomena_sekitar}
                     </p>
                   )}
-                </div>
+                </Card>
               ))}
             </div>
           )}
-        </div>
+        </Card>
       )}
 
       {/* Period Manager Drawer / Modal */}

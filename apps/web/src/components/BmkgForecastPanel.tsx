@@ -2,6 +2,11 @@ import { useMemo, useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { Cloud, CloudFog, CloudLightning, CloudRain, CloudSun, Loader2, Sun, TriangleAlert, type LucideIcon } from 'lucide-react';
 import { Panel } from './Panel';
+import { Alert } from '@/components/ui/alert';
+import { Button } from '@/components/ui/button';
+import { Card } from '@/components/ui/card';
+import { Label } from '@/components/ui/label';
+import { SelectField } from '@/components/ui/select-field';
 import {
   formatTanggalPendek,
   getBmkgAlerts,
@@ -28,7 +33,7 @@ function DayCard({ day }: { day: BmkgDaySummary }) {
   const Icon = ICONS[kind];
   const heavy = day.desa_hujan_lebat > 0;
   return (
-    <div
+    <Card
       className={`rounded-md border p-3 ${heavy ? 'border-chip-warn-bg' : 'border-garis bg-panel2'}`}
       style={heavy ? { background: 'color-mix(in srgb, var(--chip-warn-bg) 30%, var(--panel))' } : undefined}
     >
@@ -60,7 +65,7 @@ function DayCard({ day }: { day: BmkgDaySummary }) {
           <TriangleAlert size={12} aria-hidden="true" /> {day.desa_hujan_lebat} desa berpotensi hujan lebat/petir
         </p>
       )}
-    </div>
+    </Card>
   );
 }
 
@@ -112,9 +117,9 @@ export function BmkgForecastPanel({ defaultDistrictId, className = '' }: { defau
       subtitle={selected ? `Kecamatan ${selected.nama}` : 'Ringkasan Kabupaten Jember'}
       actions={
         data && data.data.length > 0 ? (
-          <label className="text-xs">
+          <Label className="text-xs">
             <span className="sr-only">Pilih kecamatan</span>
-            <select
+            <SelectField
               value={districtId}
               onChange={(e) => setDistrictId(e.target.value === '' ? '' : Number(e.target.value))}
               className="min-h-9 rounded-md border border-garis bg-panel2 px-2 text-xs text-tinta focus:outline-none focus:ring-2 focus:ring-cta"
@@ -125,8 +130,8 @@ export function BmkgForecastPanel({ defaultDistrictId, className = '' }: { defau
                   {d.nama}
                 </option>
               ))}
-            </select>
-          </label>
+            </SelectField>
+          </Label>
         ) : undefined
       }
     >
@@ -138,7 +143,7 @@ export function BmkgForecastPanel({ defaultDistrictId, className = '' }: { defau
         const jam = (iso: string | null) =>
           iso ? new Intl.DateTimeFormat('id-ID', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' }).format(new Date(iso)) : '—';
         return (
-          <div className="mb-4 space-y-2" role="alert">
+          <Alert role="alert" className="mb-4 space-y-2 border-0 bg-transparent p-0">
             {active.map((a) => (
               <div
                 key={a.id}
@@ -158,7 +163,7 @@ export function BmkgForecastPanel({ defaultDistrictId, className = '' }: { defau
                 )}
               </div>
             ))}
-          </div>
+          </Alert>
         );
       })()}
 
@@ -184,16 +189,18 @@ export function BmkgForecastPanel({ defaultDistrictId, className = '' }: { defau
               <ul className="divide-y divide-garis rounded-md border border-garis">
                 {topToday.map((d) => (
                   <li key={d.id}>
-                    <button
+                    <Button
                       type="button"
                       onClick={() => setDistrictId(d.id)}
+                      variant="ghost"
+                      size="sm"
                       className="flex w-full items-center justify-between gap-3 px-3 py-2 text-left text-sm hover:bg-panel2"
                     >
                       <span className="font-semibold text-tinta">{d.nama}</span>
                       <span className="font-mono text-xs tabular-nums text-tinta2">
                         {fmt(d.day?.hujan_rata_mm)} mm · {d.day?.kondisi_dominan}
                       </span>
-                    </button>
+                    </Button>
                   </li>
                 ))}
               </ul>

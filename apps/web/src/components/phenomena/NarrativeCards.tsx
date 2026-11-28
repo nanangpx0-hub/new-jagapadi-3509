@@ -1,5 +1,8 @@
 import { useState } from 'react';
 import { Check, ClipboardCopy, Download, Printer, Share2 } from 'lucide-react';
+import { Badge } from '@/components/ui/badge';
+import { Button } from '@/components/ui/button';
+import { Card, CardHeader } from '@/components/ui/card';
 
 interface NarrativeItem {
   district_id: number;
@@ -30,7 +33,7 @@ function HighlightedNarrative({ text }: { text: string }) {
           return (
             <span
               key={idx}
-              className="inline-flex items-center gap-0.5 font-bold text-emerald-700 dark:text-emerald-400 bg-emerald-100/60 dark:bg-emerald-950/40 px-1 py-0.2 rounded"
+              className="inline-flex items-center gap-0.5 rounded bg-emerald-100/60 px-1 py-0.2 font-bold text-emerald-700 dark:bg-emerald-950/40 dark:text-emerald-400"
             >
               ▲ {part}
             </span>
@@ -40,7 +43,7 @@ function HighlightedNarrative({ text }: { text: string }) {
           return (
             <span
               key={idx}
-              className="inline-flex items-center gap-0.5 font-bold text-red-700 dark:text-red-400 bg-red-100/60 dark:bg-red-950/40 px-1 py-0.2 rounded"
+              className="inline-flex items-center gap-0.5 rounded bg-red-100/60 px-1 py-0.2 font-bold text-red-700 dark:bg-red-950/40 dark:text-red-400"
             >
               ▼ {part}
             </span>
@@ -48,7 +51,7 @@ function HighlightedNarrative({ text }: { text: string }) {
         }
         if (/^\d+(?:[.,]\d+)?%?$/.test(part)) {
           return (
-            <strong key={idx} className="font-mono text-tinta font-bold">
+            <strong key={idx} className="font-mono font-bold text-tinta">
               {part}
             </strong>
           );
@@ -91,9 +94,9 @@ export function NarrativeCards({ narratives, csvUrl, xlsxUrl, printUrl }: Narrat
   };
 
   return (
-    <div className="rounded-xl border border-garis bg-panel shadow-sm p-4 sm:p-5">
+    <Card className="border-garis bg-panel p-4 shadow-sm sm:p-5">
       {/* Header & Export Actions */}
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-b border-garis pb-4">
+      <CardHeader className="flex flex-col justify-between gap-3 space-y-0 border-b border-garis p-0 pb-4 sm:flex-row sm:items-center">
         <div>
           <h2 className="text-sm font-bold text-tinta">Generator Narasi Fenomena BPS</h2>
           <p className="text-[11px] text-tinta3">
@@ -102,97 +105,105 @@ export function NarrativeCards({ narratives, csvUrl, xlsxUrl, printUrl }: Narrat
         </div>
 
         <div className="flex flex-wrap items-center gap-2">
-          <button
+          <Button
             type="button"
+            variant="outline"
             onClick={copyAll}
-            className="inline-flex min-h-9 items-center gap-1.5 rounded-lg border border-garis bg-panel2 px-3 py-1.5 text-xs font-bold text-tinta hover:border-cta hover:text-cta transition-colors"
+            className="h-auto min-h-9 gap-1.5 rounded-lg border-garis bg-panel2 px-3 py-1.5 text-xs font-bold text-tinta hover:border-cta hover:text-cta [&_svg]:size-3.5"
           >
             {allCopied ? <Check size={14} className="text-emerald-600" /> : <ClipboardCopy size={14} />}
             <span>{allCopied ? 'Semua Tersalin' : 'Salin Semua'}</span>
-          </button>
+          </Button>
 
-          <a
-            href={csvUrl}
-            className="inline-flex min-h-9 items-center gap-1.5 rounded-lg border border-garis bg-panel2 px-3 py-1.5 text-xs font-bold text-tinta hover:border-cta hover:text-cta transition-colors"
-          >
-            <Download size={14} /> <span>CSV</span>
-          </a>
+          <Button asChild variant="outline" className="h-auto min-h-9 gap-1.5 rounded-lg border-garis bg-panel2 px-3 py-1.5 text-xs font-bold text-tinta hover:border-cta hover:text-cta [&_svg]:size-3.5">
+            <a href={csvUrl}>
+              <Download size={14} /> <span>CSV</span>
+            </a>
+          </Button>
 
-          <a
-            href={xlsxUrl}
-            className="inline-flex min-h-9 items-center gap-1.5 rounded-lg bg-cta px-3 py-1.5 text-xs font-bold text-ctafg hover:bg-sawah800 transition-colors shadow-2xs"
-          >
-            <Download size={14} /> <span>XLSX Bergrafik</span>
-          </a>
+          <Button asChild className="h-auto min-h-9 gap-1.5 rounded-lg bg-cta px-3 py-1.5 text-xs font-bold text-ctafg shadow-2xs hover:bg-sawah800 [&_svg]:size-3.5">
+            <a href={xlsxUrl}>
+              <Download size={14} /> <span>XLSX Bergrafik</span>
+            </a>
+          </Button>
 
-          <a
-            href={printUrl}
-            target="_blank"
-            rel="noopener noreferrer"
-            className="no-print inline-flex min-h-9 items-center gap-1.5 rounded-lg border border-garis bg-panel2 px-3 py-1.5 text-xs font-bold text-cta hover:bg-garis transition-colors"
-            title="Buka tampilan cetak PDF resolusi tinggi"
+          <Button
+            asChild
+            variant="outline"
+            className="no-print h-auto min-h-9 gap-1.5 rounded-lg border-garis bg-panel2 px-3 py-1.5 text-xs font-bold text-cta hover:bg-garis [&_svg]:size-3.5"
           >
-            <Printer size={14} /> <span>Unduh PDF</span>
-          </a>
+            <a
+              href={printUrl}
+              target="_blank"
+              rel="noopener noreferrer"
+              title="Buka tampilan cetak PDF resolusi tinggi"
+            >
+              <Printer size={14} /> <span>Unduh PDF</span>
+            </a>
+          </Button>
         </div>
-      </div>
+      </CardHeader>
 
       <div className="mt-4 space-y-3.5">
         {/* Kartu Kabupaten Jember (Paling Atas & Lebih Menonjol) */}
         {regencyNarrative && (
-          <div className="rounded-xl border-2 border-cta/40 bg-cta/5 p-4 shadow-sm transition-all">
-            <div className="flex items-center justify-between pb-2 border-b border-cta/20">
+          <Card className="rounded-xl border-2 border-cta/40 bg-cta/5 p-4 shadow-sm transition-all">
+            <div className="flex items-center justify-between border-b border-cta/20 pb-2">
               <div className="flex items-center gap-2">
-                <span className="rounded-md bg-cta px-2 py-0.5 text-[10px] font-bold text-ctafg uppercase tracking-wider">
+                <Badge className="rounded-md bg-cta px-2 py-0.5 text-[10px] font-bold uppercase tracking-wider text-ctafg">
                   Agregat Utama
-                </span>
+                </Badge>
                 <h3 className="text-sm font-bold text-tinta">
                   {regencyNarrative.district_name} ({regencyNarrative.district_code})
                 </h3>
               </div>
-              <button
+              <Button
                 type="button"
+                variant="outline"
+                size="sm"
                 onClick={() => copySingle(regencyNarrative.district_id, regencyNarrative.narrative)}
-                className="inline-flex items-center gap-1 rounded-md border border-cta/30 bg-panel px-2.5 py-1 text-xs font-semibold text-cta hover:bg-cta hover:text-ctafg transition-colors"
+                className="h-auto gap-1 rounded-md border-cta/30 bg-panel px-2.5 py-1 text-xs font-semibold text-cta hover:bg-cta hover:text-ctafg [&_svg]:size-3.5"
               >
                 {copiedId === regencyNarrative.district_id ? <Check size={13} /> : <Share2 size={13} />}
                 <span>{copiedId === regencyNarrative.district_id ? 'Tersalin' : 'Salin'}</span>
-              </button>
+              </Button>
             </div>
-            <p className="mt-2.5 text-xs sm:text-sm leading-relaxed text-tinta">
+            <p className="mt-2.5 text-xs leading-relaxed text-tinta sm:text-sm">
               <HighlightedNarrative text={regencyNarrative.narrative} />
             </p>
-          </div>
+          </Card>
         )}
 
         {/* Kartu Narasi Kecamatan-Kecamatan */}
-        <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
+        <div className="grid grid-cols-1 gap-3 md:grid-cols-2">
           {districtNarratives.map((item) => (
-            <div
+            <Card
               key={`${item.district_id}-${item.district_code}`}
-              className="rounded-lg border border-garis bg-panel2/50 p-3.5 hover:border-cta/40 transition-colors"
+              className="rounded-lg border-garis bg-panel2/50 p-3.5 transition-colors hover:border-cta/40"
             >
-              <div className="flex items-center justify-between pb-1.5 border-b border-garis">
+              <div className="flex items-center justify-between border-b border-garis pb-1.5">
                 <h4 className="text-xs font-bold text-tinta">
-                  <span className="font-mono text-[10px] text-tinta3 mr-1">{item.district_code}</span>
+                  <span className="mr-1 font-mono text-[10px] text-tinta3">{item.district_code}</span>
                   {item.district_name}
                 </h4>
-                <button
+                <Button
                   type="button"
+                  variant="ghost"
+                  size="icon-sm"
                   onClick={() => copySingle(item.district_id, item.narrative)}
-                  className="rounded-md p-1 text-tinta3 hover:bg-panel hover:text-cta transition-colors"
                   title={`Salin narasi ${item.district_name}`}
+                  className="h-auto w-auto rounded-md p-1 text-tinta3 hover:bg-panel hover:text-cta [&_svg]:size-3.5"
                 >
                   {copiedId === item.district_id ? <Check size={13} className="text-emerald-600" /> : <ClipboardCopy size={13} />}
-                </button>
+                </Button>
               </div>
               <p className="mt-2 text-xs leading-relaxed text-tinta2">
                 <HighlightedNarrative text={item.narrative} />
               </p>
-            </div>
+            </Card>
           ))}
         </div>
       </div>
-    </div>
+    </Card>
   );
 }

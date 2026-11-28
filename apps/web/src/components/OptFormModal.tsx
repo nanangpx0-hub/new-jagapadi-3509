@@ -1,4 +1,10 @@
 import { Loader2, X } from 'lucide-react';
+import { Alert } from '@/components/ui/alert';
+import { Button } from '@/components/ui/button';
+import { Input } from '@/components/ui/input';
+import { Label } from '@/components/ui/label';
+import { SelectField } from '@/components/ui/select-field';
+import { Textarea } from '@/components/ui/textarea';
 import { useState } from 'react';
 import {
   approveOptProposal,
@@ -129,92 +135,92 @@ export function OptFormModal({
       >
         <div className="mb-4 flex items-center justify-between gap-3">
           <h2 id="opt-form-title" className="font-display text-lg font-bold text-tinta">{TITLE[state.mode]}</h2>
-          <button type="button" onClick={onClose} aria-label="Tutup" className="flex h-10 w-10 items-center justify-center rounded-md text-tinta3 hover:bg-panel2">
+          <Button type="button" onClick={onClose} aria-label="Tutup" className="flex h-10 w-10 items-center justify-center rounded-md text-tinta3 hover:bg-panel2">
             <X size={20} aria-hidden="true" />
-          </button>
+          </Button>
         </div>
         {state.mode === 'approve' && (
-          <p className="mb-3 rounded-md border border-garis bg-panel2 px-3 py-2 text-xs text-tinta2">
+          <Alert className="mb-3 rounded-md border border-garis bg-panel2 px-3 py-2 text-xs text-tinta2">
             Diusulkan oleh {state.proposal.user?.name ?? `#${state.proposal.user_id}`}. Periksa dan lengkapi data di bawah —
             OPT langsung masuk katalog setelah disimpan.
-          </p>
+          </Alert>
         )}
         {error && (
-          <p role="alert" className="mb-3 rounded-md border border-chip-ditolak-bg bg-chip-ditolak-bg/40 px-3 py-2 text-xs font-semibold text-chip-ditolak-fg">
+          <Alert variant="destructive" className="mb-3 rounded-md border border-chip-ditolak-bg bg-chip-ditolak-bg/40 px-3 py-2 text-xs font-semibold text-chip-ditolak-fg">
             {error}
-          </p>
+          </Alert>
         )}
 
         <div className="grid gap-3 sm:grid-cols-2">
-          <label className="block">
+          <Label className="block">
             <span className={labelClass}>Kode OPT {state.mode === 'approve' ? '' : '*'}</span>
-            <input
+            <Input
               required={state.mode !== 'approve'}
               value={form.code}
               onChange={set('code')}
               placeholder={state.mode === 'approve' ? `Kosongkan → OPT-U${String(state.proposal.id).padStart(3, '0')}` : 'OPT-PADI-XXX'}
               className={inputClass}
             />
-          </label>
-          <label className="block">
+          </Label>
+          <Label className="block">
             <span className={labelClass}>Nama OPT *</span>
-            <input required value={form.name} onChange={set('name')} className={inputClass} />
-          </label>
-          <label className="block">
+            <Input required value={form.name} onChange={set('name')} className={inputClass} />
+          </Label>
+          <Label className="block">
             <span className={labelClass}>Nama ilmiah</span>
-            <input value={form.scientific_name} onChange={set('scientific_name')} className={`${inputClass} italic`} />
-          </label>
-          <label className="block">
+            <Input value={form.scientific_name} onChange={set('scientific_name')} className={`${inputClass} italic`} />
+          </Label>
+          <Label className="block">
             <span className={labelClass}>Nama lokal</span>
-            <input value={form.local_name} onChange={set('local_name')} placeholder="mis. sundep, beluk" className={inputClass} />
-          </label>
-          <label className="block">
+            <Input value={form.local_name} onChange={set('local_name')} placeholder="mis. sundep, beluk" className={inputClass} />
+          </Label>
+          <Label className="block">
             <span className={labelClass}>Kategori *</span>
-            <select value={form.category} onChange={set('category')} className={inputClass}>
+            <SelectField value={form.category} onChange={set('category')} className={inputClass}>
               {OPT_CATEGORIES.map(({ value, label }) => <option key={value} value={value}>{label}</option>)}
-            </select>
-          </label>
-          <label className="block">
+            </SelectField>
+          </Label>
+          <Label className="block">
             <span className={labelClass}>Komoditas sasaran *</span>
-            <select value={form.target_crop} onChange={set('target_crop')} className={inputClass}>
+            <SelectField value={form.target_crop} onChange={set('target_crop')} className={inputClass}>
               {OPT_TARGET_CROPS.map(({ value, label }) => <option key={value} value={value}>{label}</option>)}
-            </select>
-          </label>
-          <label className="block">
+            </SelectField>
+          </Label>
+          <Label className="block">
             <span className={labelClass}>Tingkat bahaya</span>
-            <select value={form.danger_level} onChange={set('danger_level')} className={inputClass}>
+            <SelectField value={form.danger_level} onChange={set('danger_level')} className={inputClass}>
               {OPT_DANGER_LEVELS.map((level) => <option key={level} value={level}>{level}</option>)}
-            </select>
-          </label>
+            </SelectField>
+          </Label>
           <div className="grid grid-cols-2 gap-2">
-            <label className="block">
+            <Label className="block">
               <span className={labelClass}>Ambang kendali</span>
-              <input type="number" min={0} step="any" inputMode="decimal" value={form.etl_reference} onChange={set('etl_reference')} className={inputClass} />
-            </label>
-            <label className="block">
+              <Input type="number" min={0} step="any" inputMode="decimal" value={form.etl_reference} onChange={set('etl_reference')} className={inputClass} />
+            </Label>
+            <Label className="block">
               <span className={labelClass}>Satuan</span>
-              <input value={form.etl_unit} onChange={set('etl_unit')} placeholder="ekor/rumpun" className={inputClass} />
-            </label>
+              <Input value={form.etl_unit} onChange={set('etl_unit')} placeholder="ekor/rumpun" className={inputClass} />
+            </Label>
           </div>
-          <label className="block sm:col-span-2">
+          <Label className="block sm:col-span-2">
             <span className={labelClass}>Deskripsi</span>
-            <textarea rows={2} value={form.description} onChange={set('description')} className={inputClass} />
-          </label>
-          <label className="block sm:col-span-2">
+            <Textarea rows={2} value={form.description} onChange={set('description')} className={inputClass} />
+          </Label>
+          <Label className="block sm:col-span-2">
             <span className={labelClass}>Gejala serangan</span>
-            <textarea rows={2} value={form.attack_signs} onChange={set('attack_signs')} className={inputClass} />
-          </label>
-          <label className="block sm:col-span-2">
+            <Textarea rows={2} value={form.attack_signs} onChange={set('attack_signs')} className={inputClass} />
+          </Label>
+          <Label className="block sm:col-span-2">
             <span className={labelClass}>Panduan pengendalian (PHT)</span>
-            <textarea rows={3} value={form.management} onChange={set('management')} className={inputClass} />
+            <Textarea rows={3} value={form.management} onChange={set('management')} className={inputClass} />
             <span className="mt-1 block text-[11px] text-tinta3">Pisahkan tiap langkah dengan titik koma ( ; ).</span>
-          </label>
+          </Label>
 
           <fieldset className="sm:col-span-2 rounded-md border border-garis p-3">
             <legend className="px-1 text-xs font-semibold text-tinta2">
               Foto OPT {state.mode === 'edit' && state.opt.photo_url ? '(kosongkan untuk mempertahankan foto sekarang)' : '(opsional)'}
             </legend>
-            <input
+            <Input
               type="file"
               accept="image/jpeg,image/png,image/webp"
               onChange={(e) => setPhoto(e.target.files?.[0] ?? null)}
@@ -222,22 +228,22 @@ export function OptFormModal({
             />
             {photo && (
               <div className="mt-3 grid gap-2 sm:grid-cols-2">
-                <label className="block sm:col-span-2">
+                <Label className="block sm:col-span-2">
                   <span className={labelClass}>Pembuat / sumber foto *</span>
-                  <input value={credit.photo_credit} onChange={(e) => setCredit({ ...credit, photo_credit: e.target.value })} placeholder="mis. POPT Kec. Puger" className={inputClass} />
-                </label>
-                <label className="block">
+                  <Input value={credit.photo_credit} onChange={(e) => setCredit({ ...credit, photo_credit: e.target.value })} placeholder="mis. POPT Kec. Puger" className={inputClass} />
+                </Label>
+                <Label className="block">
                   <span className={labelClass}>Lisensi</span>
-                  <input value={credit.photo_license} onChange={(e) => setCredit({ ...credit, photo_license: e.target.value })} placeholder="mis. CC BY 4.0 / milik instansi" className={inputClass} />
-                </label>
-                <label className="block">
+                  <Input value={credit.photo_license} onChange={(e) => setCredit({ ...credit, photo_license: e.target.value })} placeholder="mis. CC BY 4.0 / milik instansi" className={inputClass} />
+                </Label>
+                <Label className="block">
                   <span className={labelClass}>Tautan lisensi</span>
-                  <input type="url" value={credit.photo_license_url} onChange={(e) => setCredit({ ...credit, photo_license_url: e.target.value })} className={inputClass} />
-                </label>
-                <label className="block sm:col-span-2">
+                  <Input type="url" value={credit.photo_license_url} onChange={(e) => setCredit({ ...credit, photo_license_url: e.target.value })} className={inputClass} />
+                </Label>
+                <Label className="block sm:col-span-2">
                   <span className={labelClass}>Tautan sumber foto</span>
-                  <input type="url" value={credit.photo_source_url} onChange={(e) => setCredit({ ...credit, photo_source_url: e.target.value })} className={inputClass} />
-                </label>
+                  <Input type="url" value={credit.photo_source_url} onChange={(e) => setCredit({ ...credit, photo_source_url: e.target.value })} className={inputClass} />
+                </Label>
                 <p className="sm:col-span-2 text-[11px] text-tinta3">
                   Pastikan Anda berhak memakai foto ini. Foto diperkecil otomatis (maks. 1280 px, WebP).
                 </p>
@@ -245,7 +251,7 @@ export function OptFormModal({
             )}
           </fieldset>
 
-          <button
+          <Button
             type="submit"
             disabled={saving}
             className="sm:col-span-2 inline-flex min-h-11 items-center justify-center rounded-md bg-cta px-4 text-sm font-bold text-ctafg disabled:opacity-60"
@@ -257,7 +263,7 @@ export function OptFormModal({
             ) : (
               'Simpan Master OPT'
             )}
-          </button>
+          </Button>
         </div>
       </form>
     </div>

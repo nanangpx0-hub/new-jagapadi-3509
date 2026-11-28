@@ -20,6 +20,10 @@ import {
   Loader2,
   CheckCircle2,
 } from 'lucide-react';
+import { Alert, AlertDescription } from '@/components/ui/alert';
+import { Badge } from '@/components/ui/badge';
+import { Button } from '@/components/ui/button';
+import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import { KpiCard } from '../KpiCard';
 import { Panel } from '../Panel';
 import { EmptyState } from '../EmptyState';
@@ -54,9 +58,11 @@ export const MonitoringTab: React.FC<MonitoringTabProps> = ({
   if (isError || !data) {
     return (
       <Panel title="Monitoring Lapangan" bodyClassName="p-5">
-        <p role="alert" className="text-sm font-semibold text-chip-ditolak-fg">
-          Gagal memuat data monitoring petugas lapangan.
-        </p>
+        <Alert variant="destructive" className="rounded-md border-0 bg-transparent p-0 text-sm font-semibold text-chip-ditolak-fg">
+          <AlertDescription className="text-sm font-semibold text-chip-ditolak-fg">
+            Gagal memuat data monitoring petugas lapangan.
+          </AlertDescription>
+        </Alert>
       </Panel>
     );
   }
@@ -121,15 +127,17 @@ export const MonitoringTab: React.FC<MonitoringTabProps> = ({
         <Panel
           title="Backlog Verifikasi per Kecamatan"
           actions={
-            <button
+            <Button
               type="button"
+              variant="outline"
+              size="sm"
               onClick={() => setShowBacklogTable(!showBacklogTable)}
-              className="inline-flex items-center gap-1.5 rounded-md border border-garis bg-panel px-2.5 py-1 text-xs font-semibold text-tinta2 hover:bg-panel2 transition"
+              className="h-auto gap-1.5 rounded-md border-garis bg-panel px-2.5 py-1 text-xs font-semibold text-tinta2 shadow-none hover:bg-panel2 md:text-xs [&_svg]:size-[13px]"
               aria-label={showBacklogTable ? 'Tampilkan grafik backlog' : 'Tampilkan tabel backlog'}
             >
               {showBacklogTable ? <BarChart2 size={13} /> : <TableIcon size={13} />}
               <span>{showBacklogTable ? 'Lihat Grafik' : 'Lihat Tabel'}</span>
-            </button>
+            </Button>
           }
           bodyClassName="p-5"
         >
@@ -141,26 +149,26 @@ export const MonitoringTab: React.FC<MonitoringTabProps> = ({
             />
           ) : showBacklogTable ? (
             <div className="max-h-72 overflow-y-auto">
-              <table className="w-full text-left text-xs">
-                <thead className="bg-panel2 text-[10px] font-bold uppercase tracking-wider text-tinta3">
-                  <tr>
-                    <th className="px-3 py-2">Kecamatan</th>
-                    <th className="px-3 py-2 text-right">Backlog Diajukan</th>
-                    <th className="px-3 py-2 text-right">Total Laporan</th>
-                  </tr>
-                </thead>
-                <tbody className="divide-y divide-garis">
+              <Table className="text-left text-xs">
+                <TableHeader className="bg-panel2 text-[10px] font-bold uppercase tracking-wider text-tinta3">
+                  <TableRow>
+                    <TableHead className="px-3 py-2">Kecamatan</TableHead>
+                    <TableHead className="px-3 py-2 text-right">Backlog Diajukan</TableHead>
+                    <TableHead className="px-3 py-2 text-right">Total Laporan</TableHead>
+                  </TableRow>
+                </TableHeader>
+                <TableBody className="divide-y divide-garis">
                   {backlogDistricts.map((d) => (
-                    <tr key={d.code}>
-                      <td className="px-3 py-1.5 font-medium">{d.name}</td>
-                      <td className="px-3 py-1.5 text-right font-bold text-amber-600 dark:text-amber-400">
+                    <TableRow key={d.code}>
+                      <TableCell className="px-3 py-1.5 font-medium">{d.name}</TableCell>
+                      <TableCell className="px-3 py-1.5 text-right font-bold text-amber-600 dark:text-amber-400">
                         {d.backlog}
-                      </td>
-                      <td className="px-3 py-1.5 text-right">{d.laporan}</td>
-                    </tr>
+                      </TableCell>
+                      <TableCell className="px-3 py-1.5 text-right">{d.laporan}</TableCell>
+                    </TableRow>
                   ))}
-                </tbody>
-              </table>
+                </TableBody>
+              </Table>
             </div>
           ) : (
             <figure
@@ -219,15 +227,17 @@ export const MonitoringTab: React.FC<MonitoringTabProps> = ({
         <Panel
           title="Median Kecepatan (Lag Hari) per Kecamatan"
           actions={
-            <button
+            <Button
               type="button"
+              variant="outline"
+              size="sm"
               onClick={() => setShowLagTable(!showLagTable)}
-              className="inline-flex items-center gap-1.5 rounded-md border border-garis bg-panel px-2.5 py-1 text-xs font-semibold text-tinta2 hover:bg-panel2 transition"
+              className="h-auto gap-1.5 rounded-md border-garis bg-panel px-2.5 py-1 text-xs font-semibold text-tinta2 shadow-none hover:bg-panel2 md:text-xs [&_svg]:size-[13px]"
               aria-label={showLagTable ? 'Tampilkan grafik lag' : 'Tampilkan tabel lag'}
             >
               {showLagTable ? <BarChart2 size={13} /> : <TableIcon size={13} />}
               <span>{showLagTable ? 'Lihat Grafik' : 'Lihat Tabel'}</span>
-            </button>
+            </Button>
           }
           bodyClassName="p-5"
         >
@@ -239,26 +249,26 @@ export const MonitoringTab: React.FC<MonitoringTabProps> = ({
             />
           ) : showLagTable ? (
             <div className="max-h-72 overflow-y-auto">
-              <table className="w-full text-left text-xs">
-                <thead className="bg-panel2 text-[10px] font-bold uppercase tracking-wider text-tinta3">
-                  <tr>
-                    <th className="px-3 py-2">Kecamatan</th>
-                    <th className="px-3 py-2 text-right">Lag Lapor (hari)</th>
-                    <th className="px-3 py-2 text-right">Lag Verifikasi (hari)</th>
-                  </tr>
-                </thead>
-                <tbody className="divide-y divide-garis">
+              <Table className="text-left text-xs">
+                <TableHeader className="bg-panel2 text-[10px] font-bold uppercase tracking-wider text-tinta3">
+                  <TableRow>
+                    <TableHead className="px-3 py-2">Kecamatan</TableHead>
+                    <TableHead className="px-3 py-2 text-right">Lag Lapor (hari)</TableHead>
+                    <TableHead className="px-3 py-2 text-right">Lag Verifikasi (hari)</TableHead>
+                  </TableRow>
+                </TableHeader>
+                <TableBody className="divide-y divide-garis">
                   {lagDistricts.map((d) => (
-                    <tr key={d.name}>
-                      <td className="px-3 py-1.5 font-medium">{d.name}</td>
-                      <td className="px-3 py-1.5 text-right">{d.lagLapor.toFixed(1)}</td>
-                      <td className="px-3 py-1.5 text-right font-semibold text-blue-600 dark:text-blue-400">
+                    <TableRow key={d.name}>
+                      <TableCell className="px-3 py-1.5 font-medium">{d.name}</TableCell>
+                      <TableCell className="px-3 py-1.5 text-right">{d.lagLapor.toFixed(1)}</TableCell>
+                      <TableCell className="px-3 py-1.5 text-right font-semibold text-blue-600 dark:text-blue-400">
                         {d.lagVerifikasi.toFixed(1)}
-                      </td>
-                    </tr>
+                      </TableCell>
+                    </TableRow>
                   ))}
-                </tbody>
-              </table>
+                </TableBody>
+              </Table>
             </div>
           ) : (
             <figure
@@ -338,66 +348,66 @@ export const MonitoringTab: React.FC<MonitoringTabProps> = ({
         bodyClassName="p-0"
       >
         <div className="overflow-x-auto">
-          <table className="w-full min-w-[1000px] text-left text-xs">
-            <thead className="bg-panel2 text-[10px] font-bold uppercase tracking-wider text-tinta3">
-              <tr>
-                <th className="px-3 py-2.5">Kecamatan</th>
-                <th className="px-2 py-2.5 text-right">Laporan</th>
-                <th className="px-2 py-2.5 text-right">Terverifikasi</th>
-                <th className="px-2 py-2.5 text-right">Lag Lapor (hari)</th>
-                <th className="px-2 py-2.5 text-right">Lag Verifikasi (hari)</th>
-                <th className="px-2 py-2.5 text-right">Backlog</th>
-                <th className="px-2 py-2.5 text-right">KSA Panen (Ha)</th>
-                <th className="px-2 py-2.5 text-right">KSA Puso (Ha)</th>
-                <th className="px-2 py-2.5">Status</th>
-              </tr>
-            </thead>
-            <tbody className="divide-y divide-garis">
+          <Table className="min-w-[1000px] text-left text-xs">
+            <TableHeader className="bg-panel2 text-[10px] font-bold uppercase tracking-wider text-tinta3">
+              <TableRow>
+                <TableHead className="px-3 py-2.5">Kecamatan</TableHead>
+                <TableHead className="px-2 py-2.5 text-right">Laporan</TableHead>
+                <TableHead className="px-2 py-2.5 text-right">Terverifikasi</TableHead>
+                <TableHead className="px-2 py-2.5 text-right">Lag Lapor (hari)</TableHead>
+                <TableHead className="px-2 py-2.5 text-right">Lag Verifikasi (hari)</TableHead>
+                <TableHead className="px-2 py-2.5 text-right">Backlog</TableHead>
+                <TableHead className="px-2 py-2.5 text-right">KSA Panen (Ha)</TableHead>
+                <TableHead className="px-2 py-2.5 text-right">KSA Puso (Ha)</TableHead>
+                <TableHead className="px-2 py-2.5">Status</TableHead>
+              </TableRow>
+            </TableHeader>
+            <TableBody className="divide-y divide-garis">
               {kecamatan.map((row) => (
-                <tr
+                <TableRow
                   key={row.district_id}
                   className={row.silent ? 'bg-red-50/70 dark:bg-red-950/30' : 'hover:bg-panel2/50'}
                 >
-                  <td className="px-3 py-2 font-semibold">
+                  <TableCell className="px-3 py-2 font-semibold">
                     <span className="font-mono text-[10px] text-tinta3">{row.district_code}</span>{' '}
                     {row.district_name}
-                  </td>
-                  <td className="px-2 py-2 text-right tabular-nums">{row.jumlah_laporan}</td>
-                  <td className="px-2 py-2 text-right tabular-nums">{row.jumlah_terverifikasi}</td>
-                  <td className="px-2 py-2 text-right tabular-nums">
+                  </TableCell>
+                  <TableCell className="px-2 py-2 text-right tabular-nums">{row.jumlah_laporan}</TableCell>
+                  <TableCell className="px-2 py-2 text-right tabular-nums">{row.jumlah_terverifikasi}</TableCell>
+                  <TableCell className="px-2 py-2 text-right tabular-nums">
                     {formatMetric(row.median_lag_lapor_hari, 1)}
-                  </td>
-                  <td className="px-2 py-2 text-right tabular-nums">
+                  </TableCell>
+                  <TableCell className="px-2 py-2 text-right tabular-nums">
                     {formatMetric(row.median_lag_verifikasi_hari, 1)}
-                  </td>
-                  <td
+                  </TableCell>
+                  <TableCell
                     className={`px-2 py-2 text-right tabular-nums ${
                       row.backlog_submitted > 0 ? 'font-bold text-amber-600 dark:text-amber-400' : ''
                     }`}
                   >
                     {row.backlog_submitted}
-                  </td>
-                  <td className="px-2 py-2 text-right tabular-nums">
+                  </TableCell>
+                  <TableCell className="px-2 py-2 text-right tabular-nums">
                     {formatMetric(row.ksa_luas_panen_ha, 2)}
-                  </td>
-                  <td className="px-2 py-2 text-right tabular-nums">
+                  </TableCell>
+                  <TableCell className="px-2 py-2 text-right tabular-nums">
                     {formatMetric(row.ksa_luas_puso_ha, 2)}
-                  </td>
-                  <td className="px-2 py-2">
+                  </TableCell>
+                  <TableCell className="px-2 py-2">
                     {row.silent ? (
-                      <span className="inline-flex items-center gap-1 rounded bg-red-100 dark:bg-red-950/80 px-2 py-0.5 text-[10px] font-bold text-red-700 dark:text-red-300">
+                      <Badge variant="outline" className="gap-1 rounded bg-red-100 px-2 py-0.5 text-[10px] font-bold text-red-700 dark:bg-red-950/80 dark:text-red-300 [&_svg]:size-[11px]">
                         <AlertTriangle size={11} /> SILENT
-                      </span>
+                      </Badge>
                     ) : (
-                      <span className="rounded bg-emerald-100 dark:bg-emerald-950/80 px-2 py-0.5 text-[10px] font-bold text-emerald-700 dark:text-emerald-300">
+                      <Badge variant="outline" className="rounded bg-emerald-100 px-2 py-0.5 text-[10px] font-bold text-emerald-700 dark:bg-emerald-950/80 dark:text-emerald-300">
                         Aktif
-                      </span>
+                      </Badge>
                     )}
-                  </td>
-                </tr>
+                  </TableCell>
+                </TableRow>
               ))}
-            </tbody>
-          </table>
+            </TableBody>
+          </Table>
         </div>
       </Panel>
     </div>

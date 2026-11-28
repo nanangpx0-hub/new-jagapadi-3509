@@ -1,6 +1,10 @@
 import { Loader2, MapPin } from 'lucide-react';
 import { useMemo, useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
+import { Alert } from '@/components/ui/alert';
+import { Card } from '@/components/ui/card';
+import { Label } from '@/components/ui/label';
+import { SelectField } from '@/components/ui/select-field';
 import { EmptyState } from '../components/EmptyState';
 import { MapLegend, MapView } from '../components/MapView';
 import { Panel } from '../components/Panel';
@@ -99,8 +103,8 @@ export function MapPage() {
     <div className="space-y-4">
       <div className="flex flex-wrap items-end justify-between gap-3">
         <div>
-          <h1 className="font-display text-2xl font-bold tracking-tight text-tinta">Peta Sebaran GIS</h1>
-          <p className="mt-0.5 text-xs text-tinta2">
+          <h1 className="font-display text-2xl font-semibold tracking-tight text-foreground">Peta Sebaran GIS</h1>
+          <p className="mt-0.5 text-xs text-muted-foreground">
             {filtered.length} laporan dengan koordinat GPS
             {serverTotal > reports.length ? ` (dari ${serverTotal} yang sesuai filter)` : ''} · Kabupaten Jember
           </p>
@@ -109,52 +113,52 @@ export function MapPage() {
 
       <Panel title="Filter Peta" bodyClassName="p-4">
         <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
-          <label className="block">
-            <span className="mb-1 block text-[11px] font-semibold uppercase tracking-wider text-tinta3">Jenis laporan</span>
-            <select
+          <Label className="block">
+            <span className="mb-1 block text-[11px] font-semibold uppercase tracking-wider text-muted-foreground">Jenis laporan</span>
+            <SelectField
               value={reportType}
               onChange={(e) => setReportType(e.target.value as ReportType | 'all')}
-              className="min-h-11 w-full rounded-md border border-garis bg-panel2 px-3 text-sm text-tinta focus:outline-none focus:ring-2 focus:ring-cta"
+              className="min-h-11 w-full border-garis bg-panel2 text-sm text-foreground"
             >
               <option value="all">Semua jenis</option>
               {(Object.keys(REPORT_TYPE_LABEL) as ReportType[]).map((type) => (
                 <option key={type} value={type}>{REPORT_TYPE_LABEL[type]}</option>
               ))}
-            </select>
-          </label>
-          <label className="block">
-            <span className="mb-1 block text-[11px] font-semibold uppercase tracking-wider text-tinta3">Subround</span>
-            <select
+            </SelectField>
+          </Label>
+          <Label className="block">
+            <span className="mb-1 block text-[11px] font-semibold uppercase tracking-wider text-muted-foreground">Subround</span>
+            <SelectField
               value={subround}
               onChange={(e) => { setSubround(e.target.value); if (e.target.value) setQuarter(''); }}
-              className="min-h-11 w-full rounded-md border border-garis bg-panel2 px-3 text-sm text-tinta focus:outline-none focus:ring-2 focus:ring-cta"
+              className="min-h-11 w-full border-garis bg-panel2 text-sm text-foreground"
             >
               <option value="">Semua SR</option>
               <option value="1">SR I</option>
               <option value="2">SR II</option>
               <option value="3">SR III</option>
-            </select>
-          </label>
-          <label className="block">
-            <span className="mb-1 block text-[11px] font-semibold uppercase tracking-wider text-tinta3">Triwulan</span>
-            <select
+            </SelectField>
+          </Label>
+          <Label className="block">
+            <span className="mb-1 block text-[11px] font-semibold uppercase tracking-wider text-muted-foreground">Triwulan</span>
+            <SelectField
               value={quarter}
               onChange={(e) => { setQuarter(e.target.value); if (e.target.value) setSubround(''); }}
-              className="min-h-11 w-full rounded-md border border-garis bg-panel2 px-3 text-sm text-tinta focus:outline-none focus:ring-2 focus:ring-cta"
+              className="min-h-11 w-full border-garis bg-panel2 text-sm text-foreground"
             >
               <option value="">Semua Tw</option>
               <option value="1">Tw I</option>
               <option value="2">Tw II</option>
               <option value="3">Tw III</option>
               <option value="4">Tw IV</option>
-            </select>
-          </label>
-          <label className="block">
-            <span className="mb-1 block text-[11px] font-semibold uppercase tracking-wider text-tinta3">Komoditas</span>
-            <select
+            </SelectField>
+          </Label>
+          <Label className="block">
+            <span className="mb-1 block text-[11px] font-semibold uppercase tracking-wider text-muted-foreground">Komoditas</span>
+            <SelectField
               value={commodity}
               onChange={(e) => setCommodity(e.target.value as typeof commodity)}
-              className="min-h-11 w-full rounded-md border border-garis bg-panel2 px-3 text-sm text-tinta focus:outline-none focus:ring-2 focus:ring-cta"
+              className="min-h-11 w-full border-garis bg-panel2 text-sm text-foreground"
             >
               <option value="all">Semua komoditas</option>
               {COMMODITY_OPTIONS.map((item) => (
@@ -162,27 +166,27 @@ export function MapPage() {
                   {item.charAt(0).toUpperCase() + item.slice(1)}
                 </option>
               ))}
-            </select>
-          </label>
-          <label className="block">
-            <span className="mb-1 block text-[11px] font-semibold uppercase tracking-wider text-tinta3">
+            </SelectField>
+          </Label>
+          <Label className="block">
+            <span className="mb-1 block text-[11px] font-semibold uppercase tracking-wider text-muted-foreground">
               Tingkat keparahan
             </span>
-            <select
+            <SelectField
               value={severity}
               onChange={(e) => setSeverity(e.target.value as typeof severity)}
-              className="min-h-11 w-full rounded-md border border-garis bg-panel2 px-3 text-sm text-tinta focus:outline-none focus:ring-2 focus:ring-cta"
+              className="min-h-11 w-full border-garis bg-panel2 text-sm text-foreground"
             >
               <option value="all">Semua tingkat</option>
               {kamusOpsi('pest_detail.intensity_level').map((o) => <option key={o.kode} value={o.kode}>{o.label}</option>)}
-            </select>
-          </label>
-          <label className="block">
-            <span className="mb-1 block text-[11px] font-semibold uppercase tracking-wider text-tinta3">Kecamatan</span>
-            <select
+            </SelectField>
+          </Label>
+          <Label className="block">
+            <span className="mb-1 block text-[11px] font-semibold uppercase tracking-wider text-muted-foreground">Kecamatan</span>
+            <SelectField
               value={districtId === 'all' ? '' : districtId}
               onChange={(e) => setDistrictId(e.target.value ? Number(e.target.value) : 'all')}
-              className="min-h-11 w-full rounded-md border border-garis bg-panel2 px-3 text-sm text-tinta focus:outline-none focus:ring-2 focus:ring-cta"
+              className="min-h-11 w-full border-garis bg-panel2 text-sm text-foreground"
             >
               <option value="">Semua kecamatan</option>
               {(districtsQuery.data ?? []).map((district) => (
@@ -190,43 +194,43 @@ export function MapPage() {
                   {district.code} — {district.name}
                 </option>
               ))}
-            </select>
-          </label>
-          <label className="block">
-            <span className="mb-1 block text-[11px] font-semibold uppercase tracking-wider text-tinta3">
+            </SelectField>
+          </Label>
+          <Label className="block">
+            <span className="mb-1 block text-[11px] font-semibold uppercase tracking-wider text-muted-foreground">
               Rentang kluster
             </span>
-            <select
+            <SelectField
               value={clusterDays}
               onChange={(e) => setClusterDays(Number(e.target.value))}
-              className="min-h-11 w-full rounded-md border border-garis bg-panel2 px-3 text-sm text-tinta focus:outline-none focus:ring-2 focus:ring-cta"
+              className="min-h-11 w-full border-garis bg-panel2 text-sm text-foreground"
             >
               <option value={7}>7 hari terakhir</option>
               <option value={14}>14 hari terakhir</option>
               <option value={30}>30 hari terakhir</option>
-            </select>
-          </label>
-          <label className="flex min-h-11 items-center gap-2 text-sm font-semibold text-tinta">
+            </SelectField>
+          </Label>
+          <Label className="flex min-h-11 items-center gap-2 text-sm font-semibold text-foreground">
             <input
               type="checkbox"
               checked={showClusters}
               onChange={(e) => setShowClusters(e.target.checked)}
-              className="h-5 w-5 accent-orange-600"
+              className="h-4 w-4 accent-[var(--cta)]"
             />
             Tampilkan Zona Waspada / Kluster Outbreak
-          </label>
-          <label className="flex min-h-11 items-center gap-2 text-sm font-semibold text-tinta">
+          </Label>
+          <Label className="flex min-h-11 items-center gap-2 text-sm font-semibold text-foreground">
             <input
               type="checkbox"
               checked={showSls}
               onChange={(e) => setShowSls(e.target.checked)}
-              className="h-5 w-5 accent-teal-600"
+              className="h-4 w-4 accent-[var(--cta)]"
             />
             Tampilkan Batas SLS (RT/RW/Dusun)
-          </label>
+          </Label>
         </div>
         {showSls && districtId === 'all' && (
-          <p className="mt-2 text-[11px] text-tinta3">
+          <p className="mt-2 text-[11px] text-muted-foreground">
             Pilih salah satu kecamatan pada filter di atas untuk memuat batas SLS.
           </p>
         )}
@@ -234,12 +238,12 @@ export function MapPage() {
 
       {reportsQuery.isLoading ? (
         <div className="flex h-96 items-center justify-center">
-          <Loader2 size={28} className="animate-spin text-tinta3" aria-hidden="true" />
+          <Loader2 size={28} className="animate-spin text-muted-foreground" aria-hidden="true" />
         </div>
       ) : reportsQuery.isError ? (
-        <p role="alert" className="rounded-md border border-chip-ditolak-bg bg-chip-ditolak-bg/40 px-4 py-3 text-sm font-semibold text-chip-ditolak-fg">
+        <Alert variant="destructive" role="alert" className="rounded-md border-chip-ditolak-bg bg-chip-ditolak-bg/40 text-sm font-semibold text-chip-ditolak-fg">
           Gagal memuat peta laporan.
-        </p>
+        </Alert>
       ) : filtered.length === 0 && !showSls ? (
         <EmptyState
           icon={MapPin}
@@ -256,17 +260,17 @@ export function MapPage() {
             heightClass="h-[520px] sm:h-[640px]"
           />
           {clustersQuery.data && showClusters && (
-            <p className="mt-2 text-[11px] font-semibold text-tinta2">
+            <p className="mt-2 text-[11px] font-semibold text-muted-foreground">
               {clustersQuery.data.meta.cluster_count} kluster · {clustersQuery.data.meta.total_points} titik · buffer 2.000 m
             </p>
           )}
-          <div className="flex flex-wrap items-center justify-between gap-3 rounded-md border border-garis bg-panel px-4 py-3">
+          <Card className="flex flex-wrap items-center justify-between gap-3 rounded-md border border-garis bg-panel px-4 py-3 shadow-none">
             <MapLegend types={legendTypes} showSls={showSls} />
-            <p className="text-[11px] text-tinta3">
+            <p className="text-[11px] text-muted-foreground">
               Klik marker untuk detail laporan. Menampilkan hingga {MAP_MAX_PAGES * 15} laporan terbaru ber-GPS
               yang sesuai filter.
             </p>
-          </div>
+          </Card>
         </>
       )}
 

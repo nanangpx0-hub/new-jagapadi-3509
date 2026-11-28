@@ -14,6 +14,12 @@ import {
 import { useEffect, useRef, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
+import { Button } from '@/components/ui/button';
+import { Card } from '@/components/ui/card';
+import { Input } from '@/components/ui/input';
+import { Label } from '@/components/ui/label';
+import { SelectField } from '@/components/ui/select-field';
+import { Textarea } from '@/components/ui/textarea';
 import { CascadingRegionSelect } from './CascadingRegionSelect';
 import { GpsMapPicker } from './GpsMapPicker';
 import { useFieldSync } from './AppShell';
@@ -652,17 +658,17 @@ export function ReportForm({
       return (
         <div className="mt-4 grid gap-4 sm:grid-cols-2">
           <div>
-            <label className={labelClass} htmlFor="fert_type">Jenis pupuk *</label>
-            <select id="fert_type" className={inputClass} value={fertType} onChange={(e) => setFertType(e.target.value)}>
+            <Label className={labelClass} htmlFor="fert_type">Jenis pupuk *</Label>
+            <SelectField id="fert_type" className={inputClass} value={fertType} onChange={(e) => setFertType(e.target.value)}>
               <option value="">-- Pilih --</option>
               {kamusOpsi('fertilizer_detail.fertilizer_type').map((o) => <option key={o.kode} value={o.kode}>{o.label}</option>)}
-            </select>
+            </SelectField>
           </div>
           <div>
-            <label className={labelClass} htmlFor="fert_availability">Ketersediaan</label>
-            <select id="fert_availability" className={inputClass} value={fertAvailability} onChange={(e) => setFertAvailability(e.target.value)}>
+            <Label className={labelClass} htmlFor="fert_availability">Ketersediaan</Label>
+            <SelectField id="fert_availability" className={inputClass} value={fertAvailability} onChange={(e) => setFertAvailability(e.target.value)}>
               {kamusOpsi('fertilizer_detail.availability_status').map((o) => <option key={o.kode} value={o.kode}>{o.label}</option>)}
-            </select>
+            </SelectField>
           </div>
         </div>
       );
@@ -671,57 +677,57 @@ export function ReportForm({
       return (
         <div className="mt-4 grid gap-4 sm:grid-cols-2">
           <div>
-            <label className={labelClass} htmlFor="harvest_commodity">Komoditas panen *</label>
-            <select id="harvest_commodity" className={inputClass} value={harvestCommodity} onChange={(e) => setHarvestCommodity(e.target.value)}>
+            <Label className={labelClass} htmlFor="harvest_commodity">Komoditas panen *</Label>
+            <SelectField id="harvest_commodity" className={inputClass} value={harvestCommodity} onChange={(e) => setHarvestCommodity(e.target.value)}>
               <option value="">— pilih —</option>
               {(commoditiesQuery.data ?? []).map((item) => (
                 <option key={item.code} value={item.code}>{item.name}</option>
               ))}
-            </select>
+            </SelectField>
           </div>
           <div>
-            <label className={labelClass} htmlFor="harvest_variety">Varietas</label>
-            <input id="harvest_variety" className={inputClass} value={harvestVariety} onChange={(e) => setHarvestVariety(e.target.value)} placeholder="Inpari 32" />
+            <Label className={labelClass} htmlFor="harvest_variety">Varietas</Label>
+            <Input id="harvest_variety" className={inputClass} value={harvestVariety} onChange={(e) => setHarvestVariety(e.target.value)} placeholder="Inpari 32" />
           </div>
           <div>
-            <label className={labelClass} htmlFor="harvest_area">Luas panen (ha) *</label>
-            <input id="harvest_area" type="number" min={0} step="0.01" className={inputClass} value={harvestArea} onChange={(e) => setHarvestArea(e.target.value)} />
+            <Label className={labelClass} htmlFor="harvest_area">Luas panen (ha) *</Label>
+            <Input id="harvest_area" type="number" min={0} step="0.01" className={inputClass} value={harvestArea} onChange={(e) => setHarvestArea(e.target.value)} />
           </div>
           <div>
-            <label className={labelClass} htmlFor="harvest_volume">Volume panen *</label>
-            <input id="harvest_volume" type="number" min={0} step="0.01" className={inputClass} value={harvestVolume} onChange={(e) => setHarvestVolume(e.target.value)} />
+            <Label className={labelClass} htmlFor="harvest_volume">Volume panen *</Label>
+            <Input id="harvest_volume" type="number" min={0} step="0.01" className={inputClass} value={harvestVolume} onChange={(e) => setHarvestVolume(e.target.value)} />
           </div>
           <div>
-            <label className={labelClass} htmlFor="volume_unit">Satuan volume *</label>
-            <select id="volume_unit" className={inputClass} value={volumeUnit} onChange={(e) => setVolumeUnit(e.target.value)}>
+            <Label className={labelClass} htmlFor="volume_unit">Satuan volume *</Label>
+            <SelectField id="volume_unit" className={inputClass} value={volumeUnit} onChange={(e) => setVolumeUnit(e.target.value)}>
               {kamusOpsi('harvest_detail.volume_unit').map((o) => <option key={o.kode} value={o.kode}>{o.label}</option>)}
-            </select>
+            </SelectField>
           </div>
           <div>
-            <label className={labelClass} htmlFor="farmer_price">Harga petani (Rp/kg)</label>
-            <input id="farmer_price" type="number" min={0} className={inputClass} value={farmerPrice} onChange={(e) => setFarmerPrice(e.target.value)} placeholder="6500" />
+            <Label className={labelClass} htmlFor="farmer_price">Harga petani (Rp/kg)</Label>
+            <Input id="farmer_price" type="number" min={0} className={inputClass} value={farmerPrice} onChange={(e) => setFarmerPrice(e.target.value)} placeholder="6500" />
           </div>
           <div>
-            <label className={labelClass} htmlFor="yield_type">Jenis hasil (padi wajib)</label>
-            <select id="yield_type" className={inputClass} value={yieldType} onChange={(e) => setYieldType(e.target.value)}>
+            <Label className={labelClass} htmlFor="yield_type">Jenis hasil (padi wajib)</Label>
+            <SelectField id="yield_type" className={inputClass} value={yieldType} onChange={(e) => setYieldType(e.target.value)}>
               <option value="">— pilih —</option>
               {kamusOpsi('harvest_detail.yield_type').map((o) => <option key={o.kode} value={o.kode}>{o.label}</option>)}
-            </select>
+            </SelectField>
           </div>
           <div>
-            <label className={labelClass} htmlFor="measurement_method">Metode ukur (padi wajib)</label>
-            <select id="measurement_method" className={inputClass} value={measurementMethod} onChange={(e) => setMeasurementMethod(e.target.value)}>
+            <Label className={labelClass} htmlFor="measurement_method">Metode ukur (padi wajib)</Label>
+            <SelectField id="measurement_method" className={inputClass} value={measurementMethod} onChange={(e) => setMeasurementMethod(e.target.value)}>
               <option value="">— pilih —</option>
               {kamusOpsi('harvest_detail.measurement_method').map((o) => <option key={o.kode} value={o.kode}>{o.label}</option>)}
-            </select>
+            </SelectField>
           </div>
           <div>
-            <label className={labelClass} htmlFor="plot_weight">Berat plot ubinan (kg)</label>
-            <input id="plot_weight" type="number" min={0} step="0.01" className={inputClass} value={plotWeight} onChange={(e) => setPlotWeight(e.target.value)} />
+            <Label className={labelClass} htmlFor="plot_weight">Berat plot ubinan (kg)</Label>
+            <Input id="plot_weight" type="number" min={0} step="0.01" className={inputClass} value={plotWeight} onChange={(e) => setPlotWeight(e.target.value)} />
           </div>
           <div>
-            <label className={labelClass} htmlFor="plot_size">Luas plot (m², default 6,25)</label>
-            <input id="plot_size" type="number" min={0.01} step="0.01" className={inputClass} value={plotSize} onChange={(e) => setPlotSize(e.target.value)} placeholder="6.25" />
+            <Label className={labelClass} htmlFor="plot_size">Luas plot (m², default 6,25)</Label>
+            <Input id="plot_size" type="number" min={0.01} step="0.01" className={inputClass} value={plotSize} onChange={(e) => setPlotSize(e.target.value)} placeholder="6.25" />
           </div>
           <p className="sm:col-span-2 text-[11px] text-tinta3">
             Produktivitas dihitung otomatis: ubinan → ku/ha GKG (GKP dikonversi); metode lain → ku/ha dari volume ÷ luas.
@@ -733,35 +739,35 @@ export function ReportForm({
       return (
         <div className="mt-4 grid gap-4 sm:grid-cols-2">
           <div className="sm:col-span-2">
-            <label className={labelClass} htmlFor="weather_condition">Kondisi cuaca *</label>
-            <select id="weather_condition" className={inputClass} value={weatherCondition} onChange={(e) => setWeatherCondition(e.target.value)}>
+            <Label className={labelClass} htmlFor="weather_condition">Kondisi cuaca *</Label>
+            <SelectField id="weather_condition" className={inputClass} value={weatherCondition} onChange={(e) => setWeatherCondition(e.target.value)}>
               <option value="">-- Pilih --</option>
               {kamusOpsi('weather_detail.weather_condition').map((o) => <option key={o.kode} value={o.kode}>{o.label}</option>)}
-            </select>
+            </SelectField>
           </div>
           <div>
-            <label className={labelClass} htmlFor="temperature">Suhu (°C)</label>
-            <input id="temperature" type="number" step="0.1" className={inputClass} value={temperature} onChange={(e) => setTemperature(e.target.value)} />
+            <Label className={labelClass} htmlFor="temperature">Suhu (°C)</Label>
+            <Input id="temperature" type="number" step="0.1" className={inputClass} value={temperature} onChange={(e) => setTemperature(e.target.value)} />
           </div>
           <div>
-            <label className={labelClass} htmlFor="humidity">Kelembapan (%)</label>
-            <input id="humidity" type="number" step="0.1" className={inputClass} value={humidity} onChange={(e) => setHumidity(e.target.value)} />
+            <Label className={labelClass} htmlFor="humidity">Kelembapan (%)</Label>
+            <Input id="humidity" type="number" step="0.1" className={inputClass} value={humidity} onChange={(e) => setHumidity(e.target.value)} />
           </div>
           <div>
-            <label className={labelClass} htmlFor="rainfall">Curah hujan (mm)</label>
-            <input id="rainfall" type="number" min={0} step="0.01" className={inputClass} value={rainfall} onChange={(e) => setRainfall(e.target.value)} />
+            <Label className={labelClass} htmlFor="rainfall">Curah hujan (mm)</Label>
+            <Input id="rainfall" type="number" min={0} step="0.01" className={inputClass} value={rainfall} onChange={(e) => setRainfall(e.target.value)} />
           </div>
           <div>
-            <label className={labelClass} htmlFor="wind_speed">Kecepatan angin (km/jam)</label>
-            <input id="wind_speed" type="number" min={0} step="0.1" className={inputClass} value={windSpeed} onChange={(e) => setWindSpeed(e.target.value)} />
+            <Label className={labelClass} htmlFor="wind_speed">Kecepatan angin (km/jam)</Label>
+            <Input id="wind_speed" type="number" min={0} step="0.1" className={inputClass} value={windSpeed} onChange={(e) => setWindSpeed(e.target.value)} />
           </div>
           <div>
-            <label className={labelClass} htmlFor="wind_direction">Arah angin</label>
-            <input id="wind_direction" className={inputClass} value={windDirection} onChange={(e) => setWindDirection(e.target.value)} placeholder="Barat Daya" />
+            <Label className={labelClass} htmlFor="wind_direction">Arah angin</Label>
+            <Input id="wind_direction" className={inputClass} value={windDirection} onChange={(e) => setWindDirection(e.target.value)} placeholder="Barat Daya" />
           </div>
           <div>
-            <label className={labelClass} htmlFor="impacted_area">Luas terdampak (ha)</label>
-            <input id="impacted_area" type="number" min={0} step="0.01" className={inputClass} value={impactedArea} onChange={(e) => setImpactedArea(e.target.value)} />
+            <Label className={labelClass} htmlFor="impacted_area">Luas terdampak (ha)</Label>
+            <Input id="impacted_area" type="number" min={0} step="0.01" className={inputClass} value={impactedArea} onChange={(e) => setImpactedArea(e.target.value)} />
           </div>
         </div>
       );
@@ -770,29 +776,29 @@ export function ReportForm({
       return (
         <div className="mt-4 grid gap-4 sm:grid-cols-2">
           <div>
-            <label className={labelClass} htmlFor="equipment_category">Kategori alsintan *</label>
-            <select id="equipment_category" className={inputClass} value={equipmentCategory} onChange={(e) => setEquipmentCategory(e.target.value)}>
+            <Label className={labelClass} htmlFor="equipment_category">Kategori alsintan *</Label>
+            <SelectField id="equipment_category" className={inputClass} value={equipmentCategory} onChange={(e) => setEquipmentCategory(e.target.value)}>
               <option value="">-- Pilih --</option>
               {kamusOpsi('equipment_detail.equipment_category').map((o) => <option key={o.kode} value={o.kode}>{o.label}</option>)}
-            </select>
+            </SelectField>
           </div>
           <div>
-            <label className={labelClass} htmlFor="equipment_name">Nama alat/sarana *</label>
-            <input id="equipment_name" className={inputClass} value={equipmentName} onChange={(e) => setEquipmentName(e.target.value)} />
+            <Label className={labelClass} htmlFor="equipment_name">Nama alat/sarana *</Label>
+            <Input id="equipment_name" className={inputClass} value={equipmentName} onChange={(e) => setEquipmentName(e.target.value)} />
           </div>
           <div>
-            <label className={labelClass} htmlFor="unit_count">Jumlah unit *</label>
-            <input id="unit_count" type="number" min={1} className={inputClass} value={unitCount} onChange={(e) => setUnitCount(e.target.value)} />
+            <Label className={labelClass} htmlFor="unit_count">Jumlah unit *</Label>
+            <Input id="unit_count" type="number" min={1} className={inputClass} value={unitCount} onChange={(e) => setUnitCount(e.target.value)} />
           </div>
           <div>
-            <label className={labelClass} htmlFor="condition_status">Kondisi *</label>
-            <select id="condition_status" className={inputClass} value={conditionStatus} onChange={(e) => setConditionStatus(e.target.value)}>
+            <Label className={labelClass} htmlFor="condition_status">Kondisi *</Label>
+            <SelectField id="condition_status" className={inputClass} value={conditionStatus} onChange={(e) => setConditionStatus(e.target.value)}>
               {kamusOpsi('equipment_detail.condition_status').map((o) => <option key={o.kode} value={o.kode}>{o.label}</option>)}
-            </select>
+            </SelectField>
           </div>
           <div className="sm:col-span-2">
-            <label className={labelClass} htmlFor="ownership_group">Kelompok pemilik</label>
-            <input id="ownership_group" className={inputClass} value={ownershipGroup} onChange={(e) => setOwnershipGroup(e.target.value)} placeholder="Poktan / Gapoktan / UPJA" />
+            <Label className={labelClass} htmlFor="ownership_group">Kelompok pemilik</Label>
+            <Input id="ownership_group" className={inputClass} value={ownershipGroup} onChange={(e) => setOwnershipGroup(e.target.value)} placeholder="Poktan / Gapoktan / UPJA" />
           </div>
         </div>
       );
@@ -810,7 +816,7 @@ export function ReportForm({
     >
       <div className="space-y-5 xl:col-span-2">
         {/* Lokasi & Wilayah */}
-        <section className="rounded-lg border border-garis bg-panel p-5 shadow-card">
+        <Card className="p-5">
           <h2 className="font-display text-base font-bold tracking-tight text-tinta">Lokasi & Wilayah</h2>
           <div className="mt-4 space-y-4">
             <CascadingRegionSelect
@@ -823,8 +829,8 @@ export function ReportForm({
               onSlsChange={setSls}
             />
             <div>
-              <label className={labelClass} htmlFor="location_name">Nama lokasi / blok</label>
-              <input
+              <Label className={labelClass} htmlFor="location_name">Nama lokasi / blok</Label>
+              <Input
                 id="location_name"
                 className={inputClass}
                 value={locationName}
@@ -833,8 +839,8 @@ export function ReportForm({
               />
             </div>
             <div>
-              <label className={labelClass} htmlFor="address_detail">Alamat / patokan</label>
-              <input
+              <Label className={labelClass} htmlFor="address_detail">Alamat / patokan</Label>
+              <Input
                 id="address_detail"
                 className={inputClass}
                 value={addressDetail}
@@ -852,7 +858,7 @@ export function ReportForm({
                     { key: 'manual', label: 'Input Manual', icon: PencilLine },
                   ] as const
                 ).map(({ key, label, icon: Icon }) => (
-                  <button
+                  <Button
                     key={key}
                     type="button"
                     onClick={() => setGpsMode(key)}
@@ -863,13 +869,13 @@ export function ReportForm({
                   >
                     <Icon size={15} aria-hidden="true" />
                     <span className="leading-tight">{label}</span>
-                  </button>
+                  </Button>
                 ))}
               </div>
 
               {gpsMode === 'auto' && (
                 <div className="flex flex-col gap-2 sm:flex-row sm:items-center">
-                  <button
+                  <Button
                     type="button"
                     onClick={handlePickGPS}
                     disabled={gpsLoading}
@@ -877,10 +883,10 @@ export function ReportForm({
                   >
                     {gpsLoading ? <Loader2 size={17} className="animate-spin" aria-hidden="true" /> : <Crosshair size={17} aria-hidden="true" />}
                     Ambil Titik Saat Ini
-                  </button>
+                  </Button>
                   <div className="flex flex-1 items-center gap-2">
-                    <input aria-label="Garis lintang" readOnly className={`${inputClass} bg-panel2/60`} placeholder="-8.2100000" value={latitude} />
-                    <input aria-label="Garis bujur" readOnly className={`${inputClass} bg-panel2/60`} placeholder="113.6420000" value={longitude} />
+                    <Input aria-label="Garis lintang" readOnly className={`${inputClass} bg-panel2/60`} placeholder="-8.2100000" value={latitude} />
+                    <Input aria-label="Garis bujur" readOnly className={`${inputClass} bg-panel2/60`} placeholder="113.6420000" value={longitude} />
                   </div>
                 </div>
               )}
@@ -899,10 +905,10 @@ export function ReportForm({
                   />
                   <div className="flex flex-col gap-2 sm:flex-row sm:items-center">
                     <div className="flex flex-1 items-center gap-2">
-                      <input aria-label="Garis lintang" readOnly className={`${inputClass} bg-panel2/60`} placeholder="-8.2100000" value={latitude} />
-                      <input aria-label="Garis bujur" readOnly className={`${inputClass} bg-panel2/60`} placeholder="113.6420000" value={longitude} />
+                      <Input aria-label="Garis lintang" readOnly className={`${inputClass} bg-panel2/60`} placeholder="-8.2100000" value={latitude} />
+                      <Input aria-label="Garis bujur" readOnly className={`${inputClass} bg-panel2/60`} placeholder="113.6420000" value={longitude} />
                     </div>
-                    <button
+                    <Button
                       type="button"
                       onClick={handlePickGPS}
                       disabled={gpsLoading}
@@ -910,7 +916,7 @@ export function ReportForm({
                     >
                       {gpsLoading ? <Loader2 size={17} className="animate-spin" aria-hidden="true" /> : <Crosshair size={17} aria-hidden="true" />}
                       Ambil Titik Saat Ini
-                    </button>
+                    </Button>
                   </div>
                 </div>
               )}
@@ -918,7 +924,7 @@ export function ReportForm({
               {gpsMode === 'manual' && (
                 <div className="flex flex-col gap-2 sm:flex-row sm:items-center">
                   <div className="flex flex-1 items-center gap-2">
-                    <input
+                    <Input
                       aria-label="Garis lintang"
                       inputMode="decimal"
                       className={inputClass}
@@ -926,7 +932,7 @@ export function ReportForm({
                       value={latitude}
                       onChange={(e) => setLatitude(e.target.value)}
                     />
-                    <input
+                    <Input
                       aria-label="Garis bujur"
                       inputMode="decimal"
                       className={inputClass}
@@ -953,16 +959,16 @@ export function ReportForm({
               </p>
             </div>
           </div>
-        </section>
+        </Card>
 
         {/* Detail domain */}
-        <section className="rounded-lg border border-garis bg-panel p-5 shadow-card">
+        <Card className="p-5">
           <h2 className="font-display text-base font-bold tracking-tight text-tinta">Detail Laporan</h2>
 
           <div className="mt-4 grid gap-4 sm:grid-cols-2">
             <div>
-              <label className={labelClass} htmlFor="report_date">Tanggal laporan</label>
-              <input
+              <Label className={labelClass} htmlFor="report_date">Tanggal laporan</Label>
+              <Input
                 id="report_date"
                 type="date"
                 className={inputClass}
@@ -975,18 +981,18 @@ export function ReportForm({
                 }}
               />
               {exifDate && exifDate !== reportDate && (
-                <button
+                <Button
                   type="button"
                   onClick={() => setReportDate(exifDate)}
                   className="mt-2 inline-flex min-h-9 items-center rounded-md border border-garis bg-panel2 px-3 py-1.5 text-xs font-semibold text-tinta2 hover:border-cta hover:text-cta"
                 >
                   🗓️ Gunakan tanggal foto ({exifDate})
-                </button>
+                </Button>
               )}
             </div>
             <div>
-              <label className={labelClass} htmlFor="event_date">Tanggal kejadian</label>
-              <input
+              <Label className={labelClass} htmlFor="event_date">Tanggal kejadian</Label>
+              <Input
                 id="event_date"
                 type="date"
                 className={inputClass}
@@ -1007,7 +1013,7 @@ export function ReportForm({
                   {(Object.keys(REPORT_TYPE_LABEL) as ReportType[])
                     .filter((type) => type !== 'harvest')
                     .map((type) => (
-                    <button
+                    <Button
                       key={type}
                       type="button"
                       onClick={() => setReportType(type)}
@@ -1019,7 +1025,7 @@ export function ReportForm({
                       }`}
                     >
                       {REPORT_TYPE_LABEL[type]}
-                    </button>
+                    </Button>
                   ))}
                 </div>
               </fieldset>
@@ -1029,7 +1035,7 @@ export function ReportForm({
           {reportType === 'pest' ? (
             <div className="mt-4 grid gap-4 sm:grid-cols-2">
               <div className="sm:col-span-2">
-                <label className={labelClass} htmlFor="opt">Organisme Pengganggu Tumbuhan (OPT) *</label>
+                <Label className={labelClass} htmlFor="opt">Organisme Pengganggu Tumbuhan (OPT) *</Label>
                 {optId && selectedOpt ? (
                   <div className="flex items-center justify-between gap-3 rounded-md border border-cta/40 bg-cta/10 px-3 py-2.5">
                     <div className="min-w-0">
@@ -1038,14 +1044,14 @@ export function ReportForm({
                         {selectedOpt.code} · {selectedOpt.category}
                       </p>
                     </div>
-                    <button
+                    <Button
                       type="button"
                       onClick={clearOpt}
                       className="inline-flex min-h-9 items-center gap-1 rounded-md px-2 text-xs font-semibold text-tinta2 hover:text-tinta"
                       aria-label="Ganti OPT"
                     >
                       <X size={14} aria-hidden="true" /> Ganti
-                    </button>
+                    </Button>
                   </div>
                 ) : (
                   <div className="relative" onBlur={() => setOptOpen(false)}>
@@ -1054,7 +1060,7 @@ export function ReportForm({
                       className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-tinta3"
                       aria-hidden="true"
                     />
-                    <input
+                    <Input
                       id="opt"
                       type="search"
                       role="combobox"
@@ -1081,15 +1087,15 @@ export function ReportForm({
                       <ul
                         id="opt-listbox"
                         role="listbox"
-                        className="absolute left-0 right-0 z-10 mt-1 max-h-60 overflow-auto rounded-md border border-garis bg-panel shadow-card"
+                        className="absolute z-50 mt-1 max-h-72 w-full overflow-auto rounded-md border border-garis bg-panel p-1 text-tinta shadow-pop"
                       >
                         {optItems.map((item) => (
                           <li key={item.id} role="option" aria-selected={false}>
-                            <button
+                            <Button
                               type="button"
                               onMouseDown={(e) => e.preventDefault()}
                               onClick={() => handleOptSelect(item)}
-                              className="flex w-full items-center justify-between gap-3 px-3 py-2.5 text-left text-sm transition-colors hover:bg-panel2"
+                              className="flex w-full items-center rounded-sm px-2 py-1.5 text-sm hover:bg-accent hover:text-accent-foreground"
                             >
                               <span className="min-w-0">
                                 <span className="block truncate font-medium text-tinta">{item.name}</span>
@@ -1097,7 +1103,7 @@ export function ReportForm({
                                   {item.code} · {item.category}
                                 </span>
                               </span>
-                            </button>
+                            </Button>
                           </li>
                         ))}
                       </ul>
@@ -1123,10 +1129,10 @@ export function ReportForm({
               )}
               {selectedOpt && (
                 <div className="sm:col-span-2">
-                  <label className={labelClass} htmlFor="population_intensity">
+                  <Label className={labelClass} htmlFor="population_intensity">
                     Populasi terukur{etlUnit ? ` (${etlUnit})` : ''}
-                  </label>
-                  <input
+                  </Label>
+                  <Input
                     id="population_intensity"
                     type="number"
                     min={0}
@@ -1148,22 +1154,22 @@ export function ReportForm({
                 </div>
               )}
               <div>
-                <label className={labelClass} htmlFor="crop_type">Komoditas</label>
-                <select id="crop_type" className={inputClass} value={cropType} onChange={(e) => handleCropTypeChange(e.target.value)}>
+                <Label className={labelClass} htmlFor="crop_type">Komoditas</Label>
+                <SelectField id="crop_type" className={inputClass} value={cropType} onChange={(e) => handleCropTypeChange(e.target.value)}>
                   <option value="padi">Padi</option>
                   <option value="jagung">Jagung</option>
                   <option value="kedelai">Kedelai</option>
                   <option value="cabai">Cabai</option>
                   <option value="lainnya">Lainnya</option>
-                </select>
+                </SelectField>
               </div>
               <div>
-                <label className={labelClass} htmlFor="crop_age">Umur tanaman (hari)</label>
-                <input id="crop_age" type="number" min={1} inputMode="numeric" className={inputClass} value={cropAge} onChange={(e) => setCropAge(e.target.value)} placeholder="45" />
+                <Label className={labelClass} htmlFor="crop_age">Umur tanaman (hari)</Label>
+                <Input id="crop_age" type="number" min={1} inputMode="numeric" className={inputClass} value={cropAge} onChange={(e) => setCropAge(e.target.value)} placeholder="45" />
               </div>
               <div>
-                <label className={labelClass} htmlFor="crop_phase">Fase tanaman</label>
-                <select id="crop_phase" className={inputClass} value={cropPhase} onChange={(e) => setCropPhase(e.target.value)}>
+                <Label className={labelClass} htmlFor="crop_phase">Fase tanaman</Label>
+                <SelectField id="crop_phase" className={inputClass} value={cropPhase} onChange={(e) => setCropPhase(e.target.value)}>
                   <option value="">-- Pilih fase --</option>
                   {!hasCurrentPhase && (
                     <option value={cropPhase}>
@@ -1175,22 +1181,22 @@ export function ReportForm({
                       {phase.label}
                     </option>
                   ))}
-                </select>
+                </SelectField>
               </div>
               <div>
-                <label className={labelClass} htmlFor="intensity">Intensitas serangan *</label>
-                <select id="intensity" className={inputClass} value={intensity} onChange={(e) => setIntensity(e.target.value)}>
+                <Label className={labelClass} htmlFor="intensity">Intensitas serangan *</Label>
+                <SelectField id="intensity" className={inputClass} value={intensity} onChange={(e) => setIntensity(e.target.value)}>
                   <option value="">-- Pilih intensitas --</option>
                   {kamusOpsi('pest_detail.intensity_level').map((o) => <option key={o.kode} value={o.kode}>{o.label}</option>)}
-                </select>
+                </SelectField>
               </div>
               <div>
-                <label className={labelClass} htmlFor="affected">Luas terserang (ha) *</label>
-                <input id="affected" type="number" min={0} step="0.01" inputMode="decimal" className={inputClass} value={affected} onChange={(e) => setAffected(e.target.value)} placeholder="1.5" />
+                <Label className={labelClass} htmlFor="affected">Luas terserang (ha) *</Label>
+                <Input id="affected" type="number" min={0} step="0.01" inputMode="decimal" className={inputClass} value={affected} onChange={(e) => setAffected(e.target.value)} placeholder="1.5" />
               </div>
               <div>
-                <label className={labelClass} htmlFor="threatened">Luas Populasi (ha)</label>
-                <input id="threatened" type="number" min={0} step="0.01" inputMode="decimal" className={inputClass} value={threatened} onChange={(e) => setThreatened(e.target.value)} placeholder="3.0" />
+                <Label className={labelClass} htmlFor="threatened">Luas Populasi (ha)</Label>
+                <Input id="threatened" type="number" min={0} step="0.01" inputMode="decimal" className={inputClass} value={threatened} onChange={(e) => setThreatened(e.target.value)} placeholder="3.0" />
                 <p className="mt-1.5 text-[11px] text-tinta3">
                   Seluruh tanaman di hamparan, baik yang terkena maupun yang tidak terkena OPT.
                 </p>
@@ -1199,52 +1205,52 @@ export function ReportForm({
           ) : reportType === 'irrigation' ? (
             <div className="mt-4 grid gap-4 sm:grid-cols-2">
               <div className="sm:col-span-2">
-                <label className={labelClass} htmlFor="di_name">Nama daerah irigasi / saluran</label>
-                <input id="di_name" className={inputClass} value={diName} onChange={(e) => setDiName(e.target.value)} placeholder="DI Bedadung — Saluran Sekunder" />
+                <Label className={labelClass} htmlFor="di_name">Nama daerah irigasi / saluran</Label>
+                <Input id="di_name" className={inputClass} value={diName} onChange={(e) => setDiName(e.target.value)} placeholder="DI Bedadung — Saluran Sekunder" />
               </div>
               <div>
-                <label className={labelClass} htmlFor="channel_type">Jenis saluran *</label>
-                <select id="channel_type" className={inputClass} value={channelType} onChange={(e) => setChannelType(e.target.value)}>
+                <Label className={labelClass} htmlFor="channel_type">Jenis saluran *</Label>
+                <SelectField id="channel_type" className={inputClass} value={channelType} onChange={(e) => setChannelType(e.target.value)}>
                   <option value="">-- Pilih --</option>
                   {kamusOpsi('irrigation_detail.channel_type').map((o) => <option key={o.kode} value={o.kode}>{o.label}</option>)}
-                </select>
+                </SelectField>
               </div>
               <div>
-                <label className={labelClass} htmlFor="physical">Kondisi fisik *</label>
-                <select id="physical" className={inputClass} value={physical} onChange={(e) => setPhysical(e.target.value)}>
+                <Label className={labelClass} htmlFor="physical">Kondisi fisik *</Label>
+                <SelectField id="physical" className={inputClass} value={physical} onChange={(e) => setPhysical(e.target.value)}>
                   <option value="">-- Pilih --</option>
                   {kamusOpsi('irrigation_detail.physical_condition').map((o) => <option key={o.kode} value={o.kode}>{o.label}</option>)}
-                </select>
+                </SelectField>
               </div>
               <div>
-                <label className={labelClass} htmlFor="discharge">Status debit air *</label>
-                <select id="discharge" className={inputClass} value={discharge} onChange={(e) => setDischarge(e.target.value)}>
+                <Label className={labelClass} htmlFor="discharge">Status debit air *</Label>
+                <SelectField id="discharge" className={inputClass} value={discharge} onChange={(e) => setDischarge(e.target.value)}>
                   <option value="">-- Pilih --</option>
                   {kamusOpsi('irrigation_detail.water_discharge_status').map((o) => <option key={o.kode} value={o.kode}>{o.label}</option>)}
-                </select>
+                </SelectField>
               </div>
               <div>
-                <label className={labelClass} htmlFor="service_area">Luas layanan (ha)</label>
-                <input id="service_area" type="number" min={0} step="0.1" inputMode="decimal" className={inputClass} value={serviceArea} onChange={(e) => setServiceArea(e.target.value)} placeholder="120.5" />
+                <Label className={labelClass} htmlFor="service_area">Luas layanan (ha)</Label>
+                <Input id="service_area" type="number" min={0} step="0.1" inputMode="decimal" className={inputClass} value={serviceArea} onChange={(e) => setServiceArea(e.target.value)} placeholder="120.5" />
               </div>
               <div>
-                <label className={labelClass} htmlFor="repair_status">Status penanganan</label>
-                <select id="repair_status" className={inputClass} value={repairStatus} onChange={(e) => setRepairStatus(e.target.value)}>
+                <Label className={labelClass} htmlFor="repair_status">Status penanganan</Label>
+                <SelectField id="repair_status" className={inputClass} value={repairStatus} onChange={(e) => setRepairStatus(e.target.value)}>
                   {kamusOpsi('irrigation_detail.repair_status').map((o) => <option key={o.kode} value={o.kode}>{o.label}</option>)}
-                </select>
+                </SelectField>
               </div>
               <div className="sm:col-span-2">
-                <label className={labelClass} htmlFor="action_taken">Tindakan / keterangan</label>
-                <textarea id="action_taken" className={`${inputClass} min-h-20`} value={actionTaken} onChange={(e) => setActionTaken(e.target.value)} placeholder="Pembersihan saluran, pelaporan ke dinas, dll." />
+                <Label className={labelClass} htmlFor="action_taken">Tindakan / keterangan</Label>
+                <Textarea id="action_taken" className={`${inputClass} min-h-20`} value={actionTaken} onChange={(e) => setActionTaken(e.target.value)} placeholder="Pembersihan saluran, pelaporan ke dinas, dll." />
               </div>
             </div>
           ) : (
             extraDomainForm()
           )}
-        </section>
+        </Card>
 
         {/* Foto */}
-        <section className="rounded-lg border border-garis bg-panel p-5 shadow-card">
+        <Card className="p-5">
           <div className="flex items-center justify-between gap-3">
             <div>
               <h2 className="font-display text-base font-bold tracking-tight text-tinta">Foto Bukti Lapangan *</h2>
@@ -1254,14 +1260,14 @@ export function ReportForm({
               {photos.length}/5
             </span>
           </div>
-          <label
+          <Label
             htmlFor="photos"
             className="mt-3 flex min-h-28 cursor-pointer flex-col items-center justify-center gap-2 rounded-md border-2 border-dashed border-garis bg-panel2 px-4 py-6 text-center transition-colors hover:border-cta"
           >
             <Camera size={26} strokeWidth={1.75} className="text-tinta2" aria-hidden="true" />
             <span className="text-sm font-semibold text-tinta2">Ketuk untuk mengambil / memilih foto</span>
             <span className="text-[11px] text-tinta3">JPEG atau PNG dari kamera ponsel</span>
-            <input
+            <Input
               id="photos"
               type="file"
               accept="image/jpeg,image/png"
@@ -1270,7 +1276,7 @@ export function ReportForm({
               className="sr-only"
               onChange={handlePickPhotos}
             />
-          </label>
+          </Label>
           {photos.length > 0 && (
             <ul className="mt-3 grid grid-cols-3 gap-2 sm:grid-cols-5">
               {photos.map((photo) => (
@@ -1280,31 +1286,31 @@ export function ReportForm({
                     alt={`Pratinjau ${photo.file.name}`}
                     className="aspect-square w-full rounded-md object-cover"
                   />
-                  <button
+                  <Button
                     type="button"
                     onClick={() => removePhoto(photo.id)}
                     aria-label="Hapus foto"
                     className="absolute right-1 top-1 flex h-8 w-8 items-center justify-center rounded-full bg-black/55 text-white opacity-90 transition-opacity hover:bg-black/75"
                   >
                     <Trash2 size={15} aria-hidden="true" />
-                  </button>
+                  </Button>
                 </li>
               ))}
             </ul>
           )}
-        </section>
+        </Card>
 
         {/* Catatan */}
-        <section className="rounded-lg border border-garis bg-panel p-5 shadow-card">
-          <label className={labelClass} htmlFor="notes">Catatan tambahan</label>
-          <textarea
+        <Card className="p-5">
+          <Label className={labelClass} htmlFor="notes">Catatan tambahan</Label>
+          <Textarea
             id="notes"
             className={`${inputClass} min-h-24`}
             value={notes}
             onChange={(e) => setNotes(e.target.value)}
             placeholder="Kondisi lahan, tindakan yang sudah dilakukan, dll."
           />
-        </section>
+        </Card>
       </div>
 
       {/* Panel aksi (sticky) */}
@@ -1326,7 +1332,7 @@ export function ReportForm({
             </p>
           )}
 
-          <button
+          <Button
             type="button"
             onClick={() => void handleSaveDraft()}
             disabled={busy}
@@ -1334,15 +1340,15 @@ export function ReportForm({
           >
             {busy ? <Loader2 size={18} className="animate-spin" aria-hidden="true" /> : <Save size={18} aria-hidden="true" />}
             Simpan Draf
-          </button>
-          <button
+          </Button>
+          <Button
             type="submit"
             disabled={busy}
             className="inline-flex min-h-12 w-full items-center justify-center gap-2 rounded-md bg-cta px-4 text-sm font-bold text-ctafg shadow-pop transition-colors hover:bg-sawah800 disabled:opacity-60"
           >
             {busy ? <Loader2 size={18} className="animate-spin" aria-hidden="true" /> : <Send size={18} aria-hidden="true" />}
             {mode === 'edit' ? 'Kirim Ulang untuk Verifikasi' : 'Kirim Laporan'}
-          </button>
+          </Button>
           <p className="flex items-center justify-center gap-1.5 text-[11px] text-tinta3">
             <CalendarDays size={12} aria-hidden="true" /> Nomor laporan terbit otomatis saat terkirim (mis. LH-20261105-0001)
           </p>

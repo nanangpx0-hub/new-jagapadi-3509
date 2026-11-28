@@ -1,5 +1,13 @@
 import React, { useState } from 'react';
 import { X, Lock, Unlock, AlertCircle, ShieldAlert, CheckCircle2 } from 'lucide-react';
+import { Alert, AlertDescription } from '@/components/ui/alert';
+import { Badge } from '@/components/ui/badge';
+import { Button } from '@/components/ui/button';
+import { Card, CardContent, CardFooter, CardHeader } from '@/components/ui/card';
+import { Input } from '@/components/ui/input';
+import { Label } from '@/components/ui/label';
+import { SelectField } from '@/components/ui/select-field';
+import { Textarea } from '@/components/ui/textarea';
 import type { PeriodClosure } from '../../lib/api';
 
 interface PeriodManagerProps {
@@ -75,7 +83,7 @@ export const PeriodManager: React.FC<PeriodManagerProps> = ({
   };
 
   const selectClass =
-    'block w-full rounded-md border border-garis bg-panel px-3 py-2 text-xs font-semibold text-tinta outline-none focus:border-cta focus:ring-1 focus:ring-cta disabled:opacity-50';
+    'h-9 text-xs font-semibold text-tinta md:text-xs focus-visible:ring-cta';
 
   return (
     <div
@@ -84,51 +92,56 @@ export const PeriodManager: React.FC<PeriodManagerProps> = ({
       aria-labelledby="period-manager-title"
       className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4 backdrop-blur-sm animate-in fade-in duration-200"
     >
-      <div className="relative flex max-h-[90vh] w-full max-w-2xl flex-col rounded-xl border border-garis bg-panel shadow-2xl overflow-hidden">
+      <Card className="relative flex max-h-[90vh] w-full max-w-2xl flex-col overflow-hidden rounded-xl border border-garis bg-panel shadow-2xl">
         {/* Header */}
-        <div className="flex items-center justify-between border-b border-garis bg-panel2 px-5 py-4">
+        <CardHeader className="flex flex-row items-center justify-between space-y-0 border-b border-garis bg-panel2 px-5 py-4">
           <div className="flex items-center gap-2">
             <Lock className="text-cta" size={20} />
             <h2 id="period-manager-title" className="text-sm font-bold text-tinta">
               Kelola Status Periode &amp; Snapshot BPS
             </h2>
           </div>
-          <button
+          <Button
             type="button"
+            variant="ghost"
+            size="icon-sm"
             onClick={onClose}
-            className="rounded-lg p-1.5 text-tinta3 hover:bg-panel hover:text-tinta"
             aria-label="Tutup jendela"
+            className="h-auto w-auto rounded-lg p-1.5 text-tinta3 hover:bg-panel hover:text-tinta [&_svg]:size-[18px]"
           >
             <X size={18} />
-          </button>
-        </div>
+          </Button>
+        </CardHeader>
 
         {/* Body */}
-        <div className="flex-1 overflow-y-auto p-5 space-y-6">
+        <CardContent className="flex-1 space-y-6 overflow-y-auto p-5">
           {canClose ? (
-            <div className="rounded-lg border border-garis bg-panel2/50 p-4 space-y-3">
+            <Card className="space-y-3 rounded-lg border border-garis bg-panel2/50 p-4 shadow-none">
               <div className="flex items-center gap-2">
                 <span className="text-xs font-bold uppercase tracking-wider text-tinta">Tutup Periode Baru</span>
-                <span className="rounded bg-chip-verifikasi-bg px-1.5 py-0.5 text-[10px] font-bold text-chip-verifikasi-fg">
+                <Badge variant="outline" className="rounded bg-chip-verifikasi-bg px-1.5 py-0.5 text-[10px] font-bold text-chip-verifikasi-fg">
                   Hak Akses: periods.close
-                </span>
+                </Badge>
               </div>
               <p className="text-[11px] text-tinta3">
                 Menutup periode akan membekukan data agregat fenomena dan mencatat cryptographic snapshot hash untuk integritas audit BPS.
               </p>
 
               {errorMsg ? (
-                <div className="flex items-center gap-2 rounded-md bg-chip-ditolak-bg/30 p-2 text-xs font-semibold text-chip-ditolak-fg">
+                <Alert
+                  role={undefined}
+                  className="flex items-center gap-2 rounded-md border-0 bg-chip-ditolak-bg/30 p-2 text-xs font-semibold text-chip-ditolak-fg [&>svg]:static [&>svg~*]:pl-0"
+                >
                   <AlertCircle size={16} />
-                  <span>{errorMsg}</span>
-                </div>
+                  <AlertDescription className="text-xs font-semibold text-chip-ditolak-fg">{errorMsg}</AlertDescription>
+                </Alert>
               ) : null}
 
               <form onSubmit={handleClosePeriod} className="space-y-3">
                 <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
                   <div>
-                    <label className="mb-1 block text-[11px] font-semibold text-tinta3">Tahun</label>
-                    <input
+                    <Label className="mb-1 block text-[11px] font-semibold text-tinta3">Tahun</Label>
+                    <Input
                       type="number"
                       min={2000}
                       max={2100}
@@ -139,21 +152,17 @@ export const PeriodManager: React.FC<PeriodManagerProps> = ({
                     />
                   </div>
                   <div>
-                    <label className="mb-1 block text-[11px] font-semibold text-tinta3">Jenis Periode</label>
-                    <select
-                      className={selectClass}
-                      value={closeType}
-                      onChange={(e) => setCloseType(e.target.value)}
-                    >
+                    <Label className="mb-1 block text-[11px] font-semibold text-tinta3">Jenis Periode</Label>
+                    <SelectField className={selectClass} value={closeType} onChange={(e) => setCloseType(e.target.value)}>
                       <option value="quarter">Triwulan</option>
                       <option value="month">Bulan</option>
                       <option value="subround">Subround</option>
                       <option value="year">Tahun</option>
-                    </select>
+                    </SelectField>
                   </div>
                   <div>
-                    <label className="mb-1 block text-[11px] font-semibold text-tinta3">Nilai Periode</label>
-                    <input
+                    <Label className="mb-1 block text-[11px] font-semibold text-tinta3">Nilai Periode</Label>
+                    <Input
                       type="text"
                       placeholder="mis. 1, 2, Jan..."
                       className={selectClass}
@@ -165,8 +174,8 @@ export const PeriodManager: React.FC<PeriodManagerProps> = ({
                 </div>
 
                 <div>
-                  <label className="mb-1 block text-[11px] font-semibold text-tinta3">Catatan Penutupan (Opsional)</label>
-                  <input
+                  <Label className="mb-1 block text-[11px] font-semibold text-tinta3">Catatan Penutupan (Opsional)</Label>
+                  <Input
                     type="text"
                     placeholder="mis. Rilis final PDRB Triwulan I"
                     className={selectClass}
@@ -176,22 +185,22 @@ export const PeriodManager: React.FC<PeriodManagerProps> = ({
                 </div>
 
                 <div className="flex justify-end pt-2">
-                  <button
+                  <Button
                     type="submit"
                     disabled={isSubmitting}
-                    className="inline-flex items-center gap-2 rounded-md bg-cta px-4 py-2 text-xs font-bold text-ctafg hover:opacity-90 disabled:opacity-50 transition"
+                    className="h-auto gap-2 rounded-md bg-cta px-4 py-2 text-xs font-bold text-ctafg shadow-none hover:bg-cta/90 md:text-xs [&_svg]:size-3.5"
                   >
                     <Lock size={14} />
                     {isSubmitting ? 'Memproses...' : 'Tutup Periode & Simpan Snapshot'}
-                  </button>
+                  </Button>
                 </div>
               </form>
-            </div>
+            </Card>
           ) : (
-            <div className="flex items-center gap-2 rounded-md border border-garis bg-panel2 p-3 text-xs text-tinta3">
+            <Alert role={undefined} className="flex items-center gap-2 rounded-md border border-garis bg-panel2 p-3 text-xs text-tinta3 [&>svg]:static [&>svg~*]:pl-0">
               <ShieldAlert size={16} />
-              <span>Anda hanya memiliki izin melihat status periode (bukan periods.close).</span>
-            </div>
+              <AlertDescription className="text-xs text-tinta3">Anda hanya memiliki izin melihat status periode (bukan periods.close).</AlertDescription>
+            </Alert>
           )}
 
           {/* List of Closures */}
@@ -200,15 +209,15 @@ export const PeriodManager: React.FC<PeriodManagerProps> = ({
               Riwayat Periode Ditutup ({closures.length})
             </h3>
             {closures.length === 0 ? (
-              <p className="rounded-lg border border-dashed border-garis p-4 text-center text-xs text-tinta3">
+              <Card className="rounded-lg border border-dashed border-garis p-4 text-center text-xs text-tinta3 shadow-none">
                 Belum ada periode yang ditutup.
-              </p>
+              </Card>
             ) : (
               <div className="space-y-2">
                 {closures.map((closure) => (
-                  <div
+                  <Card
                     key={closure.id}
-                    className="flex flex-wrap items-center justify-between gap-3 rounded-lg border border-garis bg-panel2/40 p-3 text-xs"
+                    className="flex flex-wrap items-center justify-between gap-3 rounded-lg border border-garis bg-panel2/40 p-3 text-xs shadow-none"
                   >
                     <div>
                       <div className="flex items-center gap-2">
@@ -216,13 +225,13 @@ export const PeriodManager: React.FC<PeriodManagerProps> = ({
                           {closure.year} · {closure.period_type.toUpperCase()} {closure.period_value}
                         </span>
                         {closure.reopened_at ? (
-                          <span className="rounded bg-amber-100 dark:bg-amber-950/60 px-2 py-0.5 text-[10px] font-bold text-amber-700 dark:text-amber-300">
+                          <Badge variant="outline" className="rounded bg-amber-100 px-2 py-0.5 text-[10px] font-bold text-amber-700 dark:bg-amber-950/60 dark:text-amber-300">
                             Dibuka Kembali
-                          </span>
+                          </Badge>
                         ) : (
-                          <span className="rounded bg-blue-100 dark:bg-blue-950/60 px-2 py-0.5 text-[10px] font-bold text-blue-700 dark:text-blue-300 flex items-center gap-1">
+                          <Badge variant="outline" className="flex items-center gap-1 rounded bg-blue-100 px-2 py-0.5 text-[10px] font-bold text-blue-700 dark:bg-blue-950/60 dark:text-blue-300 [&_svg]:size-2.5">
                             <CheckCircle2 size={10} /> Ditutup
-                          </span>
+                          </Badge>
                         )}
                       </div>
                       <p className="mt-1 font-mono text-[11px] text-tinta3">
@@ -235,42 +244,46 @@ export const PeriodManager: React.FC<PeriodManagerProps> = ({
                     </div>
 
                     {canClose && !closure.reopened_at ? (
-                      <button
+                      <Button
                         type="button"
+                        variant="outline"
+                        size="sm"
                         onClick={() => {
                           setReopenTarget(closure);
                           setReopenNote('');
                           setReopenError(null);
                         }}
-                        className="inline-flex items-center gap-1.5 rounded-md border border-garis bg-panel px-3 py-1.5 text-xs font-semibold text-tinta2 hover:bg-panel2 transition"
+                        className="h-auto gap-1.5 rounded-md border-garis bg-panel px-3 py-1.5 text-xs font-semibold text-tinta2 shadow-none hover:bg-panel2 md:text-xs [&_svg]:size-[13px]"
                       >
                         <Unlock size={13} />
                         Buka Kembali
-                      </button>
+                      </Button>
                     ) : null}
-                  </div>
+                  </Card>
                 ))}
               </div>
             )}
           </div>
-        </div>
+        </CardContent>
 
         {/* Footer */}
-        <div className="border-t border-garis bg-panel2 px-5 py-3 flex justify-end">
-          <button
+        <CardFooter className="flex justify-end border-t border-garis bg-panel2 px-5 py-3">
+          <Button
             type="button"
+            variant="outline"
+            size="sm"
             onClick={onClose}
-            className="rounded-md border border-garis bg-panel px-4 py-1.5 text-xs font-semibold text-tinta hover:bg-panel2"
+            className="h-auto rounded-md border-garis bg-panel px-4 py-1.5 text-xs font-semibold text-tinta shadow-none hover:bg-panel2 md:text-xs"
           >
             Tutup
-          </button>
-        </div>
-      </div>
+          </Button>
+        </CardFooter>
+      </Card>
 
       {/* Inline Modal Reopen Confirmation */}
       {reopenTarget ? (
         <div className="fixed inset-0 z-[60] flex items-center justify-center bg-black/60 p-4">
-          <div className="w-full max-w-md rounded-xl border border-garis bg-panel p-5 shadow-2xl space-y-4">
+          <Card className="w-full max-w-md space-y-4 rounded-xl border border-garis bg-panel p-5 shadow-2xl">
             <div className="flex items-center gap-2 text-amber-600 dark:text-amber-400 font-bold text-sm">
               <Unlock size={18} />
               <span>Konfirmasi Buka Kembali Periode</span>
@@ -281,16 +294,16 @@ export const PeriodManager: React.FC<PeriodManagerProps> = ({
             </p>
 
             {reopenError ? (
-              <div className="rounded bg-red-50 dark:bg-red-950/50 p-2 text-xs font-semibold text-red-700 dark:text-red-300">
-                {reopenError}
-              </div>
+              <Alert role={undefined} className="rounded border-0 bg-red-50 p-2 text-xs font-semibold text-red-700 dark:bg-red-950/50 dark:text-red-300">
+                <AlertDescription className="text-xs font-semibold text-red-700 dark:text-red-300">{reopenError}</AlertDescription>
+              </Alert>
             ) : null}
 
             <div>
-              <label className="mb-1 block text-[11px] font-semibold text-tinta3">Alasan Pembukaan Kembali *</label>
-              <textarea
+              <Label className="mb-1 block text-[11px] font-semibold text-tinta3">Alasan Pembukaan Kembali *</Label>
+              <Textarea
                 rows={3}
-                className={selectClass}
+                className="min-h-[72px] text-xs text-tinta md:text-xs focus-visible:ring-cta"
                 placeholder="mis. Koreksi anomali data lapangan berdasarkan verifikasi KSA terbaru..."
                 value={reopenNote}
                 onChange={(e) => setReopenNote(e.target.value)}
@@ -302,24 +315,27 @@ export const PeriodManager: React.FC<PeriodManagerProps> = ({
             </div>
 
             <div className="flex justify-end gap-2 pt-2">
-              <button
+              <Button
                 type="button"
+                variant="outline"
+                size="sm"
                 disabled={isSubmitting}
                 onClick={() => setReopenTarget(null)}
-                className="rounded-md border border-garis px-3 py-1.5 text-xs font-semibold text-tinta2 hover:bg-panel2"
+                className="h-auto border-garis px-3 py-1.5 text-xs font-semibold text-tinta2 shadow-none hover:bg-panel2 md:text-xs"
               >
                 Batal
-              </button>
-              <button
+              </Button>
+              <Button
                 type="button"
+                size="sm"
                 disabled={isSubmitting || reopenNote.trim().length < 10}
                 onClick={handleConfirmReopen}
-                className="rounded-md bg-amber-600 px-3 py-1.5 text-xs font-bold text-white hover:bg-amber-700 disabled:opacity-50"
+                className="h-auto bg-amber-600 px-3 py-1.5 text-xs font-bold text-white shadow-none hover:bg-amber-700 md:text-xs"
               >
                 {isSubmitting ? 'Menyimpan...' : 'Buka Periode'}
-              </button>
+              </Button>
             </div>
-          </div>
+          </Card>
         </div>
       ) : null}
     </div>

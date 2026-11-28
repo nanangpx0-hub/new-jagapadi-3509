@@ -1,5 +1,17 @@
 import { useState, useMemo } from 'react';
 import { ChevronDown, ChevronUp, ArrowUpDown, Eye, EyeOff } from 'lucide-react';
+import { Badge } from '@/components/ui/badge';
+import { Button } from '@/components/ui/button';
+import { Card, CardFooter, CardHeader } from '@/components/ui/card';
+import {
+  Table,
+  TableBody,
+  TableCell,
+  TableFooter,
+  TableHead,
+  TableHeader,
+  TableRow,
+} from '@/components/ui/table';
 import type { PhenomenonMatrixRow, PhenomenonSummary } from '../../lib/api';
 import { isSuppressed, safeNum } from '../../lib/phenomenaCharts';
 
@@ -97,25 +109,29 @@ export function PhenomenaMatrixTable({ summary, defaultOpen = true }: MatrixTabl
   const regency = summary.regency;
 
   return (
-    <div className="rounded-xl border border-garis bg-panel shadow-sm overflow-hidden">
-      <div className="flex items-center justify-between border-b border-garis p-3.5 sm:p-4 bg-panel2/40">
-        <button
+    <Card className="overflow-hidden border-garis bg-panel shadow-sm">
+      <CardHeader className="flex flex-row items-center justify-between gap-2 space-y-0 border-b border-garis bg-panel2/40 p-3.5 sm:p-4">
+        <Button
           type="button"
+          variant="ghost"
+          size="sm"
           onClick={() => setIsOpen((prev) => !prev)}
-          className="flex items-center gap-2 text-left text-sm font-bold text-tinta hover:text-cta"
+          className="h-auto gap-2 rounded-md p-0 text-left text-sm font-bold text-tinta hover:text-cta [&_svg]:size-4"
         >
           {isOpen ? <ChevronUp size={16} /> : <ChevronDown size={16} />}
           <span>Matriks Rekapitulasi per Kecamatan</span>
-          <span className="rounded-full bg-panel2 border border-garis px-2 py-0.5 text-[10px] text-tinta3 font-normal">
+          <Badge variant="outline" className="rounded-full border-garis bg-panel2 px-2 py-0.5 text-[10px] font-normal text-tinta3">
             {rows.length} kecamatan tampil
-          </span>
-        </button>
+          </Badge>
+        </Button>
 
         <div className="flex items-center gap-2 text-xs">
-          <button
+          <Button
             type="button"
+            variant="outline"
+            size="sm"
             onClick={() => setHideEmpty((prev) => !prev)}
-            className={`inline-flex items-center gap-1.5 rounded-lg border px-2.5 py-1 text-xs font-semibold transition-colors ${
+            className={`h-auto gap-1.5 rounded-lg px-2.5 py-1 text-xs font-semibold [&_svg]:size-3.5 ${
               hideEmpty
                 ? 'border-cta/40 bg-cta/10 text-cta'
                 : 'border-garis bg-panel2 text-tinta3 hover:text-tinta'
@@ -124,155 +140,153 @@ export function PhenomenaMatrixTable({ summary, defaultOpen = true }: MatrixTabl
             {hideEmpty ? <EyeOff size={13} /> : <Eye size={13} />}
             <span className="hidden sm:inline">Sembunyikan Kecamatan Tanpa Data</span>
             <span className="sm:hidden">Filter Kosong</span>
-          </button>
+          </Button>
         </div>
-      </div>
+      </CardHeader>
 
       {isOpen && (
         <>
-          <div className="overflow-x-auto">
-            <table className="w-full min-w-[1200px] text-left text-xs">
-              <thead>
-                {/* Grouped Header */}
-                <tr className="border-b border-garis bg-panel2 text-[9px] font-bold uppercase tracking-wider text-tinta3">
-                  <th className="sticky left-0 z-10 bg-panel2 px-3 py-1.5 border-r border-garis">Wilayah</th>
-                  <th colSpan={8} className="px-2 py-1.5 text-center border-r border-garis">Jumlah Laporan Lapangan</th>
-                  <th colSpan={2} className="px-2 py-1.5 text-center border-r border-garis">Luas Terdampak (Ha)</th>
-                  <th colSpan={2} className="px-2 py-1.5 text-center border-r border-garis">Estimasi KSA (Ha)</th>
-                  <th colSpan={2} className="px-2 py-1.5 text-center">Ubinan &amp; Harga</th>
-                </tr>
-                {/* Column Headers */}
-                <tr className="border-b border-garis bg-panel2/60 text-[10px] font-bold uppercase tracking-wider text-tinta3">
-                  <th
-                    className="sticky left-0 z-10 bg-panel2/95 px-3 py-2 cursor-pointer hover:text-cta border-r border-garis"
-                    onClick={() => handleSort('district_name')}
-                  >
-                    <div className="flex items-center gap-1">
-                      <span>Kecamatan</span>
-                      <ArrowUpDown size={11} />
-                    </div>
-                  </th>
-                  <th className="px-2 py-2 text-right cursor-pointer hover:text-cta" onClick={() => handleSort('total_reports')}>
-                    Total
-                  </th>
-                  <th className="px-2 py-2 text-right cursor-pointer hover:text-cta" onClick={() => handleSort('verified_reports')}>
-                    Verif
-                  </th>
-                  <th className="px-2 py-2 text-right cursor-pointer hover:text-cta" onClick={() => handleSort('pest_count')}>
-                    OPT
-                  </th>
-                  <th className="px-2 py-2 text-right cursor-pointer hover:text-cta" onClick={() => handleSort('irrigation_count')}>
-                    Irigasi
-                  </th>
-                  <th className="px-2 py-2 text-right cursor-pointer hover:text-cta" onClick={() => handleSort('fertilizer_count')}>
-                    Pupuk
-                  </th>
-                  <th className="px-2 py-2 text-right cursor-pointer hover:text-cta" onClick={() => handleSort('harvest_count')}>
-                    Panen
-                  </th>
-                  <th className="px-2 py-2 text-right cursor-pointer hover:text-cta" onClick={() => handleSort('weather_count')}>
-                    Cuaca
-                  </th>
-                  <th className="px-2 py-2 text-right cursor-pointer hover:text-cta border-r border-garis" onClick={() => handleSort('equipment_count')}>
-                    Alsintan
-                  </th>
-                  <th className="px-2 py-2 text-right cursor-pointer hover:text-cta" onClick={() => handleSort('affected_pest_ha')}>
-                    OPT (Ha)
-                  </th>
-                  <th className="px-2 py-2 text-right cursor-pointer hover:text-cta border-r border-garis" onClick={() => handleSort('impacted_weather_ha')}>
-                    Cuaca (Ha)
-                  </th>
-                  <th className="px-2 py-2 text-right cursor-pointer hover:text-cta" onClick={() => handleSort('ksa_harvest_ha')}>
-                    Panen
-                  </th>
-                  <th className="px-2 py-2 text-right cursor-pointer hover:text-cta border-r border-garis" onClick={() => handleSort('ksa_puso_ha')}>
-                    Puso
-                  </th>
-                  <th className="px-2 py-2 text-right cursor-pointer hover:text-cta" onClick={() => handleSort('avg_productivity_ton_ha')}>
-                    Produktivitas
-                  </th>
-                  <th className="px-2 py-2 text-right cursor-pointer hover:text-cta" onClick={() => handleSort('avg_farmer_price_rp')}>
-                    Harga Gabah
-                  </th>
-                </tr>
-              </thead>
-              <tbody className="divide-y divide-garis">
-                {rows.map((row) => {
-                  const totalN = safeNum(row.total_reports) ?? 0;
-                  const pusoN = safeNum(row.ksa_puso_ha) ?? 0;
+          <Table className="min-w-[1200px] text-left text-xs">
+            <TableHeader>
+              {/* Grouped Header */}
+              <TableRow className="border-b border-garis bg-panel2 text-[9px] font-bold uppercase tracking-wider text-tinta3">
+                <TableHead className="sticky left-0 z-10 border-r border-garis bg-panel2 px-3 py-1.5">Wilayah</TableHead>
+                <TableHead colSpan={8} className="border-r border-garis px-2 py-1.5 text-center">Jumlah Laporan Lapangan</TableHead>
+                <TableHead colSpan={2} className="border-r border-garis px-2 py-1.5 text-center">Luas Terdampak (Ha)</TableHead>
+                <TableHead colSpan={2} className="border-r border-garis px-2 py-1.5 text-center">Estimasi KSA (Ha)</TableHead>
+                <TableHead colSpan={2} className="px-2 py-1.5 text-center">Ubinan &amp; Harga</TableHead>
+              </TableRow>
+              {/* Column Headers */}
+              <TableRow className="border-b border-garis bg-panel2/60 text-[10px] font-bold uppercase tracking-wider text-tinta3">
+                <TableHead
+                  className="sticky left-0 z-10 cursor-pointer border-r border-garis bg-panel2/95 px-3 py-2 hover:text-cta"
+                  onClick={() => handleSort('district_name')}
+                >
+                  <div className="flex items-center gap-1">
+                    <span>Kecamatan</span>
+                    <ArrowUpDown size={11} />
+                  </div>
+                </TableHead>
+                <TableHead className="cursor-pointer px-2 py-2 text-right hover:text-cta" onClick={() => handleSort('total_reports')}>
+                  Total
+                </TableHead>
+                <TableHead className="cursor-pointer px-2 py-2 text-right hover:text-cta" onClick={() => handleSort('verified_reports')}>
+                  Verif
+                </TableHead>
+                <TableHead className="cursor-pointer px-2 py-2 text-right hover:text-cta" onClick={() => handleSort('pest_count')}>
+                  OPT
+                </TableHead>
+                <TableHead className="cursor-pointer px-2 py-2 text-right hover:text-cta" onClick={() => handleSort('irrigation_count')}>
+                  Irigasi
+                </TableHead>
+                <TableHead className="cursor-pointer px-2 py-2 text-right hover:text-cta" onClick={() => handleSort('fertilizer_count')}>
+                  Pupuk
+                </TableHead>
+                <TableHead className="cursor-pointer px-2 py-2 text-right hover:text-cta" onClick={() => handleSort('harvest_count')}>
+                  Panen
+                </TableHead>
+                <TableHead className="cursor-pointer px-2 py-2 text-right hover:text-cta" onClick={() => handleSort('weather_count')}>
+                  Cuaca
+                </TableHead>
+                <TableHead className="cursor-pointer border-r border-garis px-2 py-2 text-right hover:text-cta" onClick={() => handleSort('equipment_count')}>
+                  Alsintan
+                </TableHead>
+                <TableHead className="cursor-pointer px-2 py-2 text-right hover:text-cta" onClick={() => handleSort('affected_pest_ha')}>
+                  OPT (Ha)
+                </TableHead>
+                <TableHead className="cursor-pointer border-r border-garis px-2 py-2 text-right hover:text-cta" onClick={() => handleSort('impacted_weather_ha')}>
+                  Cuaca (Ha)
+                </TableHead>
+                <TableHead className="cursor-pointer px-2 py-2 text-right hover:text-cta" onClick={() => handleSort('ksa_harvest_ha')}>
+                  Panen
+                </TableHead>
+                <TableHead className="cursor-pointer border-r border-garis px-2 py-2 text-right hover:text-cta" onClick={() => handleSort('ksa_puso_ha')}>
+                  Puso
+                </TableHead>
+                <TableHead className="cursor-pointer px-2 py-2 text-right hover:text-cta" onClick={() => handleSort('avg_productivity_ton_ha')}>
+                  Produktivitas
+                </TableHead>
+                <TableHead className="cursor-pointer px-2 py-2 text-right hover:text-cta" onClick={() => handleSort('avg_farmer_price_rp')}>
+                  Harga Gabah
+                </TableHead>
+              </TableRow>
+            </TableHeader>
+            <TableBody className="divide-y divide-garis">
+              {rows.map((row) => {
+                const totalN = safeNum(row.total_reports) ?? 0;
+                const pusoN = safeNum(row.ksa_puso_ha) ?? 0;
 
-                  // Subtle heatmap alpha
-                  const totalAlpha = totalN > 0 ? Math.min(0.2, (totalN / colMax.total) * 0.25) : 0;
-                  const pusoAlpha = pusoN > 0 ? Math.min(0.25, (pusoN / colMax.puso) * 0.3) : 0;
+                // Subtle heatmap alpha
+                const totalAlpha = totalN > 0 ? Math.min(0.2, (totalN / colMax.total) * 0.25) : 0;
+                const pusoAlpha = pusoN > 0 ? Math.min(0.25, (pusoN / colMax.puso) * 0.3) : 0;
 
-                  return (
-                    <tr key={row.district_id} className="hover:bg-panel2/80 transition-colors">
-                      <td className="sticky left-0 z-1 bg-panel px-3 py-2 font-semibold text-tinta border-r border-garis">
-                        <span className="font-mono text-[10px] text-tinta3 mr-1">{row.district_code}</span>
-                        {row.district_name}
-                      </td>
-                      <td
-                        className="px-2 py-2 text-right font-mono tabular-nums font-bold"
-                        style={{ backgroundColor: totalAlpha > 0 ? `rgba(16, 185, 129, ${totalAlpha})` : undefined }}
-                      >
-                        {row.total_reports}
-                      </td>
-                      <td className="px-2 py-2 text-right font-mono tabular-nums">{row.verified_reports}</td>
-                      <td className="px-2 py-2 text-right font-mono tabular-nums">{row.pest_count}</td>
-                      <td className="px-2 py-2 text-right font-mono tabular-nums">{row.irrigation_count}</td>
-                      <td className="px-2 py-2 text-right font-mono tabular-nums">{row.fertilizer_count}</td>
-                      <td className="px-2 py-2 text-right font-mono tabular-nums">{row.harvest_count}</td>
-                      <td className="px-2 py-2 text-right font-mono tabular-nums">{row.weather_count}</td>
-                      <td className="px-2 py-2 text-right font-mono tabular-nums border-r border-garis">{row.equipment_count}</td>
-                      <td className="px-2 py-2 text-right font-mono tabular-nums">{num(row.affected_pest_ha, 2)}</td>
-                      <td className="px-2 py-2 text-right font-mono tabular-nums border-r border-garis">{num(row.impacted_weather_ha, 2)}</td>
-                      <td className="px-2 py-2 text-right font-mono tabular-nums">{num(row.ksa_harvest_ha, 2)}</td>
-                      <td
-                        className="px-2 py-2 text-right font-mono tabular-nums border-r border-garis"
-                        style={{ backgroundColor: pusoAlpha > 0 ? `rgba(239, 68, 68, ${pusoAlpha})` : undefined }}
-                      >
-                        {pusoN > 0 ? <strong className="text-red-600">{num(row.ksa_puso_ha, 2)}</strong> : '0,00'}
-                      </td>
-                      <td className="px-2 py-2 text-right font-mono tabular-nums">
-                        {num(row.avg_productivity_ku_ha_gkg ?? row.avg_productivity_ton_ha, 2)}
-                      </td>
-                      <td className="px-2 py-2 text-right font-mono tabular-nums">
-                        {row.avg_farmer_price_rp ? `Rp${num(row.avg_farmer_price_rp, 0)}` : '—'}
-                      </td>
-                    </tr>
-                  );
-                })}
-              </tbody>
-              {/* Footer Kabupaten Jember Summary */}
-              <tfoot>
-                <tr className="border-t-2 border-garis bg-panel2 font-bold text-tinta">
-                  <td className="sticky left-0 z-1 bg-panel2 px-3 py-2.5 border-r border-garis">
-                    Kabupaten Jember (Total)
-                  </td>
-                  <td className="px-2 py-2.5 text-right font-mono tabular-nums">{regency.total_reports}</td>
-                  <td className="px-2 py-2.5 text-right font-mono tabular-nums">{regency.verified_reports}</td>
-                  <td className="px-2 py-2.5 text-right font-mono tabular-nums">{regency.pest_count}</td>
-                  <td className="px-2 py-2.5 text-right font-mono tabular-nums">{regency.irrigation_count}</td>
-                  <td className="px-2 py-2.5 text-right font-mono tabular-nums">{regency.fertilizer_count}</td>
-                  <td className="px-2 py-2.5 text-right font-mono tabular-nums">{regency.harvest_count}</td>
-                  <td className="px-2 py-2.5 text-right font-mono tabular-nums">{regency.weather_count}</td>
-                  <td className="px-2 py-2.5 text-right font-mono tabular-nums border-r border-garis">{regency.equipment_count}</td>
-                  <td className="px-2 py-2.5 text-right font-mono tabular-nums">{num(regency.affected_pest_ha, 2)}</td>
-                  <td className="px-2 py-2.5 text-right font-mono tabular-nums border-r border-garis">{num(regency.impacted_weather_ha, 2)}</td>
-                  <td className="px-2 py-2.5 text-right font-mono tabular-nums">{num(regency.ksa_harvest_ha, 2)}</td>
-                  <td className="px-2 py-2.5 text-right font-mono tabular-nums border-r border-garis">{num(regency.ksa_puso_ha, 2)}</td>
-                  <td className="px-2 py-2.5 text-right font-mono tabular-nums">
-                    {num(regency.avg_productivity_ku_ha_gkg ?? regency.avg_productivity_ton_ha, 2)}
-                  </td>
-                  <td className="px-2 py-2.5 text-right font-mono tabular-nums">
-                    {regency.avg_farmer_price_rp ? `Rp${num(regency.avg_farmer_price_rp, 0)}` : '—'}
-                  </td>
-                </tr>
-              </tfoot>
-            </table>
-          </div>
+                return (
+                  <TableRow key={row.district_id} className="transition-colors hover:bg-panel2/80">
+                    <TableCell className="sticky left-0 z-1 border-r border-garis bg-panel px-3 py-2 font-semibold text-tinta">
+                      <span className="mr-1 font-mono text-[10px] text-tinta3">{row.district_code}</span>
+                      {row.district_name}
+                    </TableCell>
+                    <TableCell
+                      className="px-2 py-2 text-right font-mono tabular-nums font-bold"
+                      style={{ backgroundColor: totalAlpha > 0 ? `rgba(16, 185, 129, ${totalAlpha})` : undefined }}
+                    >
+                      {row.total_reports}
+                    </TableCell>
+                    <TableCell className="px-2 py-2 text-right font-mono tabular-nums">{row.verified_reports}</TableCell>
+                    <TableCell className="px-2 py-2 text-right font-mono tabular-nums">{row.pest_count}</TableCell>
+                    <TableCell className="px-2 py-2 text-right font-mono tabular-nums">{row.irrigation_count}</TableCell>
+                    <TableCell className="px-2 py-2 text-right font-mono tabular-nums">{row.fertilizer_count}</TableCell>
+                    <TableCell className="px-2 py-2 text-right font-mono tabular-nums">{row.harvest_count}</TableCell>
+                    <TableCell className="px-2 py-2 text-right font-mono tabular-nums">{row.weather_count}</TableCell>
+                    <TableCell className="border-r border-garis px-2 py-2 text-right font-mono tabular-nums">{row.equipment_count}</TableCell>
+                    <TableCell className="px-2 py-2 text-right font-mono tabular-nums">{num(row.affected_pest_ha, 2)}</TableCell>
+                    <TableCell className="border-r border-garis px-2 py-2 text-right font-mono tabular-nums">{num(row.impacted_weather_ha, 2)}</TableCell>
+                    <TableCell className="px-2 py-2 text-right font-mono tabular-nums">{num(row.ksa_harvest_ha, 2)}</TableCell>
+                    <TableCell
+                      className="border-r border-garis px-2 py-2 text-right font-mono tabular-nums"
+                      style={{ backgroundColor: pusoAlpha > 0 ? `rgba(239, 68, 68, ${pusoAlpha})` : undefined }}
+                    >
+                      {pusoN > 0 ? <strong className="text-red-600">{num(row.ksa_puso_ha, 2)}</strong> : '0,00'}
+                    </TableCell>
+                    <TableCell className="px-2 py-2 text-right font-mono tabular-nums">
+                      {num(row.avg_productivity_ku_ha_gkg ?? row.avg_productivity_ton_ha, 2)}
+                    </TableCell>
+                    <TableCell className="px-2 py-2 text-right font-mono tabular-nums">
+                      {row.avg_farmer_price_rp ? `Rp${num(row.avg_farmer_price_rp, 0)}` : '—'}
+                    </TableCell>
+                  </TableRow>
+                );
+              })}
+            </TableBody>
+            {/* Footer Kabupaten Jember Summary */}
+            <TableFooter className="border-t-2 border-garis bg-panel2 font-bold text-tinta">
+              <TableRow className="border-t-2 border-garis bg-panel2 font-bold text-tinta">
+                <TableCell className="sticky left-0 z-1 border-r border-garis bg-panel2 px-3 py-2.5">
+                  Kabupaten Jember (Total)
+                </TableCell>
+                <TableCell className="px-2 py-2.5 text-right font-mono tabular-nums">{regency.total_reports}</TableCell>
+                <TableCell className="px-2 py-2.5 text-right font-mono tabular-nums">{regency.verified_reports}</TableCell>
+                <TableCell className="px-2 py-2.5 text-right font-mono tabular-nums">{regency.pest_count}</TableCell>
+                <TableCell className="px-2 py-2.5 text-right font-mono tabular-nums">{regency.irrigation_count}</TableCell>
+                <TableCell className="px-2 py-2.5 text-right font-mono tabular-nums">{regency.fertilizer_count}</TableCell>
+                <TableCell className="px-2 py-2.5 text-right font-mono tabular-nums">{regency.harvest_count}</TableCell>
+                <TableCell className="px-2 py-2.5 text-right font-mono tabular-nums">{regency.weather_count}</TableCell>
+                <TableCell className="border-r border-garis px-2 py-2.5 text-right font-mono tabular-nums">{regency.equipment_count}</TableCell>
+                <TableCell className="px-2 py-2.5 text-right font-mono tabular-nums">{num(regency.affected_pest_ha, 2)}</TableCell>
+                <TableCell className="border-r border-garis px-2 py-2.5 text-right font-mono tabular-nums">{num(regency.impacted_weather_ha, 2)}</TableCell>
+                <TableCell className="px-2 py-2.5 text-right font-mono tabular-nums">{num(regency.ksa_harvest_ha, 2)}</TableCell>
+                <TableCell className="border-r border-garis px-2 py-2.5 text-right font-mono tabular-nums">{num(regency.ksa_puso_ha, 2)}</TableCell>
+                <TableCell className="px-2 py-2.5 text-right font-mono tabular-nums">
+                  {num(regency.avg_productivity_ku_ha_gkg ?? regency.avg_productivity_ton_ha, 2)}
+                </TableCell>
+                <TableCell className="px-2 py-2.5 text-right font-mono tabular-nums">
+                  {regency.avg_farmer_price_rp ? `Rp${num(regency.avg_farmer_price_rp, 0)}` : '—'}
+                </TableCell>
+              </TableRow>
+            </TableFooter>
+          </Table>
 
-          <div className="border-t border-garis p-3 text-[11px] text-tinta3 space-y-1 bg-panel2/20">
+          <CardFooter className="block space-y-1 border-t border-garis bg-panel2/20 p-3 text-[11px] text-tinta3">
             <p>
               <strong>Metodologi Area:</strong> Luas mentah: {num(summary.raw_sum_ha, 2)} Ha · Luas setelah deduplikasi: <strong>{num(summary.dedup_ha, 2)} Ha</strong>
             </p>
@@ -281,9 +295,9 @@ export function PhenomenaMatrixTable({ summary, defaultOpen = true }: MatrixTabl
                 <strong>Catatan KSA:</strong> {summary.ksa_level_note}
               </p>
             )}
-          </div>
+          </CardFooter>
         </>
       )}
-    </div>
+    </Card>
   );
 }

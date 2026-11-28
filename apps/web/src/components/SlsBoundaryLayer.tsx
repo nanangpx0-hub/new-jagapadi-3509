@@ -2,6 +2,7 @@ import type { Feature, FeatureCollection, Geometry } from 'geojson';
 import L from 'leaflet';
 import { useEffect } from 'react';
 import { GeoJSON, MapContainer, TileLayer, useMap } from 'react-leaflet';
+import { Card } from '@/components/ui/card';
 import { formatSlsCode, type SlsGeoCollection, type SlsGeoProperties } from '../lib/types';
 
 const JEMBER_CENTER: [number, number] = [-8.172, 113.7];
@@ -81,7 +82,7 @@ export function SlsBoundaryMap({
   heightClass?: string;
 }) {
   return (
-    <div className={`relative z-0 isolate w-full overflow-hidden rounded-md border border-garis ${heightClass}`}>
+    <Card className={`relative z-0 isolate w-full overflow-hidden rounded-md border border-garis shadow-none ${heightClass}`}>
       <MapContainer center={JEMBER_CENTER} zoom={12} scrollWheelZoom={false} className="h-full w-full">
         <TileLayer
           url="https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png"
@@ -90,6 +91,6 @@ export function SlsBoundaryMap({
         <SlsBoundaryLayer data={data} />
         <FitBoundsToSls data={data} />
       </MapContainer>
-    </div>
+    </Card>
   );
 }
