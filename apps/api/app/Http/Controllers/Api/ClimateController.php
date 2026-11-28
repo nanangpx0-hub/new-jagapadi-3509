@@ -20,10 +20,15 @@ final class ClimateController extends Controller
 {
     public function series(Request $request): JsonResponse
     {
+        $toRules = ['nullable', 'date'];
+        if ($request->filled('from')) {
+            $toRules[] = 'after_or_equal:from';
+        }
+
         $validated = $request->validate([
             'district_id' => ['nullable', 'integer', 'exists:districts,id'],
             'from' => ['nullable', 'date'],
-            'to' => ['nullable', 'date', 'after_or_equal:from'],
+            'to' => $toRules,
             'interval' => ['nullable', 'in:harian,bulanan'],
             'source' => ['nullable', 'in:era5,chirps'],
         ]);

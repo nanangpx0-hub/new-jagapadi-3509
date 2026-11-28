@@ -151,7 +151,7 @@ final class SlsController extends Controller
      */
     private function geoResponse(Request $request, string $column, int $id): JsonResponse
     {
-        $simplify = (float) $request->query('simplify', '0.0001');
+        $simplify = max(0.0, min(0.1, (float) $request->query('simplify', '0.0001')));
 
         if (DB::connection()->getDriverName() !== 'pgsql') {
             return response()->json([

@@ -142,6 +142,17 @@ final class PhenomenonController extends Controller
             }
         }
 
+        if ($user !== null && $user->hasRole('viewer') && isset($data['subkategori']) && is_array($data['subkategori'])) {
+            $data['subkategori'] = array_map(
+                static function (array $item): array {
+                    $item['sumber'] = [];
+
+                    return $item;
+                },
+                $data['subkategori']
+            );
+        }
+
         return response()->json(['status' => 'ok', 'data' => $data]);
     }
 
@@ -176,6 +187,12 @@ final class PhenomenonController extends Controller
                     },
                     $data['narratives']
                 );
+            }
+            if ($suppressedIds !== [] && isset($data['ksa_crosscheck']) && is_array($data['ksa_crosscheck'])) {
+                $data['ksa_crosscheck'] = array_values(array_filter(
+                    $data['ksa_crosscheck'],
+                    static fn (array $a): bool => ! in_array($a['district_id'] ?? null, $suppressedIds, true)
+                ));
             }
         }
 
@@ -499,7 +516,7 @@ final class PhenomenonController extends Controller
                 }
                 fputcsv($handle, $headers);
                 foreach ($reports as $report) {
-                    fputcsv($handle, [
+                    fputcsv($handle, array_map([$this, 'sanitizeCsvCell'], [
                         $this->districtCode($report),
                         $this->districtName($report),
                         $this->villageCode($report),
@@ -518,7 +535,7 @@ final class PhenomenonController extends Controller
                         ...$this->areaColumns($report),
                         $report->status,
                         $narratives[$report->district_id] ?? '',
-                    ]);
+                    ]));
                 }
                 fclose($handle);
             }, 200, $this->csvHeaders($filename));
@@ -733,7 +750,7 @@ final class PhenomenonController extends Controller
                 is_array($item['kekuatan_bukti'] ?? null) ? ($item['kekuatan_bukti']['label'] ?? '') : '',
                 $item['perubahan']['luas_panen_q_to_q']['persen'] ?? '',
                 $item['perubahan']['luas_panen_y_on_y']['persen'] ?? '',
-                implode('; ', $rinci), implode(', ', $item['sumber']),
+                implode('; ', $rinci), $canMicrodata ? implode(', ', $item['sumber']) : '',
                 $item['narasi'] ?? '',
             ];
         }
@@ -1212,14 +1229,28 @@ final class PhenomenonController extends Controller
     private function detailSummary(Report $report): string
     {
         return match ($report->report_type) {
-            'pest' => 'OPT: '.$this->optName($report).' ('.$this->pestDetail($report)?->intensity_level.')',
-            'irrigation' => 'Saluran '.$this->irrigationDetail($report)?->channel_type,
+            'pest' => 'OPT: '.$this->optName($report).' ('.($this->pestDetail($report)->intensity_level ?? '').')',
+            'irrigation' => 'Saluran '.($this->irrigationDetail($report)->channel_type ?? ''),
             'fertilizer' => $this->fertilizerDetailSummary($this->fertilizerDetail($report)),
-            'harvest' => $this->harvestDetail($report)?->commodity.' '.$this->harvestDetail($report)?->harvest_volume.' '.$this->harvestDetail($report)?->volume_unit,
-            'weather' => $this->weatherDetail($report)?->weather_condition,
-            'equipment' => $this->equipmentDetail($report)?->equipment_name,
+            'harvest' => trim(($this->harvestDetail($report)->commodity ?? '').' '.($this->harvestDetail($report)->harvest_volume ?? '').' '.($this->harvestDetail($report)->volume_unit ?? '')),
+            'weather' => (string) ($this->weatherDetail($report)->weather_condition ?? ''),
+            'equipment' => (string) ($this->equipmentDetail($report)->equipment_name ?? ''),
             default => '',
         };
+    }
+
+    /** Mencegah CSV formula injection (CWE-1236) pada nilai teks bebas. */
+    private function sanitizeCsvCell(mixed $value): mixed
+    {
+        if (! is_string($value) || $value === '' || is_numeric($value)) {
+            return $value;
+        }
+        $first = $value[0];
+        if (in_array($first, ['=', '+', '-', '@', "\t", "\r"], true)) {
+            return "'".$value;
+        }
+
+        return $value;
     }
 
     private function fertilizerDetailSummary(?ReportFertilizerDetail $detail): string

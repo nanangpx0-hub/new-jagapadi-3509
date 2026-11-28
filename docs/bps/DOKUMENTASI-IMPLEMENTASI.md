@@ -67,7 +67,7 @@ Ubinan, atau penjelasan PDRB. Implementasi ini menetapkan prinsip berikut:
 
 | File | Perubahan |
 |---|---|
-| `pages/PhenomenaPage.tsx` | Banner KSA simulasi, badge status data, tabel anomali, panel HPP, **3 tab** (Rekap / Fenomena PDRB / Evaluasi Akurasi), tombol XLSX |
+| `pages/PhenomenaPage.tsx` | Banner KSA simulasi, badge status data, tabel anomali, panel HPP, **5 tab** (Rekap Fenomena / Fenomena PDRB / Monitoring Lapangan / Evaluasi Akurasi / Arsip Fenomena BPS), tombol XLSX |
 | `components/ReportForm.tsx` | Field Ubinan, kualitas harga/pembeli, dropdown fase & komoditas dari referensi |
 | `pages/ReportsPage.tsx`, `ReportDetailPage.tsx` | Badge "⚠ Mutu" & panel flag kewajaran |
 | `lib/api.ts`, `lib/types.ts` | Fungsi & tipe untuk seluruh endpoint baru |
@@ -84,7 +84,7 @@ Semua nilai di bawah adalah **default sementara** dan wajib dikonfirmasi BPS 350
 | `conversion.gkp_to_gkg` | `0.83` | `BPS_CONVERSION_GKP_TO_GKG` | Konversi GKP→GKG |
 | `conversion.ubinan_plot_m2` | `6.25` | `BPS_CONVERSION_UBINAN_PLOT_M2` | Plot 2,5 × 2,5 m |
 | `ksa.segment_regex` | `/^\d{9}(-[A-C][1-3])?$/` | `BPS_KSA_SEGMENT_REGEX` | Validasi kode segmen |
-| `ksa.segment_prefix_length` | `6` | `BPS_KSA_SEGMENT_PREFIX_LENGTH` | Prefiks kecamatan |
+| `ksa.segment_prefix_length` | `7` | `BPS_KSA_SEGMENT_PREFIX_LENGTH` | Prefiks kecamatan (7 digit kode kecamatan BPS; kompatibilitas 6 digit ditangani di `ReportService::segmentMismatch()`) |
 | `ksa.segment_prefix_match` | `warning` | `BPS_KSA_SEGMENT_PREFIX_MATCH` | Peringatan vs tolak |
 | `ksa.level_note` | teks indikatif | — (konstanta) | Label KSA kecamatan |
 | `crosscheck.min_puso_ha` | `10.0` | `BPS_CROSSCHECK_MIN_PUSO_HA` | Ambang under-reporting |
@@ -349,6 +349,24 @@ Jika `lbs_ha` kosong, aturan berbasis LBS dilewati dan dicatat di `ksa_crosschec
   `penyebab_rinci` terurut menurun berdasarkan luas, dan `kekuatan_bukti` (kuat/sedang/lemah).
 - Filter musim tanam: `?musim_tanam=1..3&tahun_musim=` (MT I = Okt tahun N – Mar tahun N+1) tidak boleh
   digabung dengan bulan/subround/triwulan.
+
+### 5. Data Strategis BPS (KSA, ATAP, Fase Tumbuh, Provitas, Ubinan, Fenomena)
+- **Sumber data mentah (baca saja, di luar repo):** dikonfigurasi lewat `DATA_STRATEGIS_PATH` pada `.env` (contoh di `.env.example`).
+- **Tabel baru:**
+  - `bps_regional_stats`: statistik wilayah panjang (`wilayah_level`, `wilayah_kode`, `indikator`, `komoditas`, `tahun`, `periode_jenis`, `periode`, `nilai`, `satuan`, `status_rilis`, `data_version`, `source_file`, `source_sha256`).
+  - `ubinan_samples`: data mikro ubinan Jember (tanpa PII petugas/responden/URL FASIH; `is_final=true` hanya untuk `APPROVED BY *` & `COMPLETED`).
+  - `bps_field_phenomena`: arsip fenomena KSA & Ubinan khusus Jember (kolom nama & HP PCS/PMS dibuang saat pembacaan; baris uji coba ditolak).
+  - Turunan `bps_releases` (Jember `SR1..SR3`, status `ATAP`) diisi otomatis oleh `atap-padi` untuk panel Evaluasi Akurasi; `ksa_monthly` Jan 2025 Jember diisi oleh `ksa-kecamatan` tanpa menghapus baris simulasi bulan lain.
+- **Aturan presedensi upsert:** `atap > asem > sementara > potensi`; untuk status sama, vintage lebih baru menang.
+- **Privasi & hak akses:** baca memerlukan `reference-data.view`. Untuk peran `viewer`, baris berstatus `sementara`/`potensi` disembunyikan, agregat ubinan dengan `0 < n < min_cell_count` disupresi, koordinat titik ubinan dibulatkan ke `bps.privacy.coord_decimals` (default 3 desimal) sekaligus `provitas_ku_ha` disupresi (`null`, `suppressed: true`) untuk grup `n < min_cell_count` di `StrategicDataController::ubinanPoints()`, dan `id_segmen` serta `nks` pada arsip fenomena disamarkan (`null`) di `StrategicDataController::bpsPhenomena()`.
+- **Pembaruan bulanan (Artisan command idempoten):**
+  ```powershell
+  php artisan data-strategis:import all --dry-run
+  php artisan data-strategis:import all
+  php artisan data-strategis:import ubinan
+  php artisan data-strategis:import fenomena
+  ```
+  Semua impor mencatat riwayat & deduplikasi SHA-256 di `reference_imports` (gunakan `--force` untuk impor ulang).
 
 ---
 

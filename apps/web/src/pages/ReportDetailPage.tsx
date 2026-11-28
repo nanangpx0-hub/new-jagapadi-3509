@@ -94,6 +94,8 @@ export function ReportDetailPage() {
     void queryClient.invalidateQueries({ queryKey: ['report', reportId] });
     void queryClient.invalidateQueries({ queryKey: ['report-followups', reportId] });
     void queryClient.invalidateQueries({ queryKey: ['reports'] });
+    void queryClient.invalidateQueries({ queryKey: ['reports-submitted-count'] });
+    void queryClient.invalidateQueries({ queryKey: ['report-metrics'] });
   };
 
   const handleSaveFollowup = async () => {
@@ -122,7 +124,7 @@ export function ReportDetailPage() {
     }
   };
 
-  const run = async (operation: () => Promise<unknown>, successMessage: string) => {
+  const run = async (operation: () => Promise<unknown>, successMessage: string): Promise<boolean> => {
     setActionError(null);
     try {
       await operation();
@@ -131,8 +133,10 @@ export function ReportDetailPage() {
       setRejectOpen(false);
       setRejectReason('');
       setVerifyNotes('');
+      return true;
     } catch (err) {
       setActionError(err instanceof Error ? err.message : 'Aksi gagal.');
+      return false;
     }
   };
 
@@ -723,8 +727,8 @@ export function ReportDetailPage() {
                   type="button"
                   onClick={() => {
                     if (window.confirm('Hapus laporan ini (soft delete)?')) {
-                      void run(() => deleteReport(report.id), 'Laporan dihapus.').then(() => {
-                        navigate('/reports', { replace: true });
+                      void run(() => deleteReport(report.id), 'Laporan dihapus.').then((ok) => {
+                        if (ok) navigate('/reports', { replace: true });
                       });
                     }
                   }}

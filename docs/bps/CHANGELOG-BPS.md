@@ -26,6 +26,21 @@ manual, Catatan/Keterbatasan.
 
 ---
 
+## [ORKESTRA-2026-11-26] Audit Menyeluruh & Perbaikan Lintas-Layer (P0–P2) — 2026-11-26
+
+**Status:** DONE  
+**Dokumen Rinci:** [`docs/bps/AUDIT-DAN-PERBAIKAN-ORKESTRA-2026-11-26.md`](AUDIT-DAN-PERBAIKAN-ORKESTRA-2026-11-26.md)  
+**Masalah:** Audit orkestra 4 spesialis menemukan celah privasi peran `viewer` (snake_case PII di `PrivacyService`, supresi `ubinanPoints`, penyamaran `bpsPhenomena`, `sumber` PDRB, dan `ksa_crosscheck`), bug presedensi vintage lintas-importer (`FASE` vs `KSA`), penimpaan `ksa_monthly` berstatus `tetap`, defisit semu Neraca Beras tahun berjalan, formula injection CSV/XLSX, `TypeError` pada `detailSummary()`, race condition/validasi numerik laporan, kebocoran cache React Query saat logout, route `/fenomena/cetak` tanpa auth guard, Stored XSS Leaflet, hilangnya `event_date` pada `createReportWithPhotos()`, deadlock edit foto, stale `<GeoJSON>`, grafik `<AreaChart>`/`<Line>`, serta ketidaksesuaian tema gelap & dokumentasi.  
+**Perubahan:**
+- **Backend:** `PrivacyService`, `StrategicDataController`, `PhenomenonController`, `PhenomenonXlsxExportService`, `BpsRegionCode`, `KsaKecamatanImporter`, `AtapPadiImporter`, `DataStrategisImportCommand`, `ImportResult`, `ReferenceImportHistory`, `SpreadsheetHelper`, `PlausibilityCheckService`, `PdrbPhenomenonService`, `ProducerPriceService`, `ReportController`, `ReportService`, `ExtPriceController`, `ClimateController`, `ImageProcessor`, `OptProposalController`, `UserController`, `SlsController`, `HealthController`, `AskAiAssistant`.
+- **Frontend:** `auth.tsx`, `App.tsx`, `api.ts`, `ReportForm.tsx`, `MapView.tsx`, `SlsBoundaryLayer.tsx`, `DistrictChoropleth.tsx`, `MonthlyTrendChart.tsx`, `ReportDetailPage.tsx`, `theme.tsx`, `PhenomenaPage.tsx`, `StrategicDataPage.tsx`, `UsersPage.tsx`, `AppShell.tsx`, `GpsMapPicker.tsx`, `NarrativeCards.tsx`.
+- **Dokumentasi:** `docs/bps/AUDIT-DAN-PERBAIKAN-ORKESTRA-2026-11-26.md` (baru) & sinkronisasi `docs/bps/DOKUMENTASI-IMPLEMENTASI.md`.
+**Test:**
+- Backend: Pint `passed`, PHPStan `0 errors` (120 file), `php artisan test` **292 passed (2.420 assertions)** termasuk tes baru `PrivacyRegressionTest.php` dan `HealthCheckTest` (dengan Redis Laragon aktif).
+- Frontend: `npm run typecheck` (0 error), `npm run lint` (0 warning), `npm run test` **23 passed** (termasuk `api-report-form.test.ts`), `npm run build` (PWA) sukses.
+
+---
+
 ## [UI-8] Visualisasi Rekap Fenomena (grafik, peta, ekspor XLSX/PDF bergrafik) — 2026-11-19
 
 **Status:** DONE  

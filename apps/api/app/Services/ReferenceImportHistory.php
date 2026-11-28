@@ -35,7 +35,12 @@ final class ReferenceImportHistory
         int $updated,
         array $rejected,
         ?User $user,
+        ?int $rejectedTotal = null,
     ): ReferenceImport {
+        $resolvedRejected = $rejectedTotal !== null
+            ? max($rejectedTotal, count($rejected))
+            : count($rejected);
+
         return ReferenceImport::create([
             'type' => $type,
             'file_name' => $fileName,
@@ -43,7 +48,7 @@ final class ReferenceImportHistory
             'rows_total' => $rowsTotal,
             'inserted' => $inserted,
             'updated' => $updated,
-            'rejected' => count($rejected),
+            'rejected' => $resolvedRejected,
             'rejected_rows' => $rejected,
             'imported_by' => $user?->id,
         ]);

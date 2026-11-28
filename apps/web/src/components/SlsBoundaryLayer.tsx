@@ -45,8 +45,11 @@ export function SlsBoundaryLayer({ data }: { data: SlsGeoCollection | null }) {
     );
   };
 
+  const slsKey = `sls-${data.features.length}-${data.features[0]?.properties?.idsubsls ?? ''}-${data.features[data.features.length - 1]?.properties?.idsubsls ?? ''}`;
+
   return (
     <GeoJSON
+      key={slsKey}
       data={data as unknown as FeatureCollection}
       style={SLS_STYLE}
       onEachFeature={onEachFeature}

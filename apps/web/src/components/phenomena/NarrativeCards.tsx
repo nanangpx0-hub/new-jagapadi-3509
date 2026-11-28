@@ -129,7 +129,7 @@ export function NarrativeCards({ narratives, csvUrl, xlsxUrl, printUrl }: Narrat
             href={printUrl}
             target="_blank"
             rel="noopener noreferrer"
-            className="inline-flex min-h-9 items-center gap-1.5 rounded-lg border border-garis bg-panel2 px-3 py-1.5 text-xs font-bold text-cta hover:bg-garis transition-colors"
+            className="no-print inline-flex min-h-9 items-center gap-1.5 rounded-lg border border-garis bg-panel2 px-3 py-1.5 text-xs font-bold text-cta hover:bg-garis transition-colors"
             title="Buka tampilan cetak PDF resolusi tinggi"
           >
             <Printer size={14} /> <span>Unduh PDF</span>

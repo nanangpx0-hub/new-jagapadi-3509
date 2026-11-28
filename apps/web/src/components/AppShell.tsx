@@ -1,5 +1,6 @@
 import {
   Activity,
+  BarChart3,
   Bell,
   Bug,
   ChevronDown,
@@ -73,6 +74,8 @@ const BREADCRUMB: Record<string, string> = {
   '/': 'Beranda',
   '/peta': 'Peta Sebaran GIS',
   '/fenomena': 'Rekap Fenomena BPS',
+  '/harga-iklim': 'Harga & Iklim',
+  '/data-strategis': 'Data Strategis BPS',
   '/referensi/import': 'Data Referensi BPS',
   '/reports': 'Daftar Laporan',
   '/reports/new': 'Buat Laporan Baru',
@@ -133,6 +136,12 @@ const SECTIONS: Array<{
         to: '/harga-iklim',
         label: 'Analisis Harga & Iklim',
         Icon: ChartLine,
+        permission: 'reference-data.view',
+      },
+      {
+        to: '/data-strategis',
+        label: 'Data Strategis BPS',
+        Icon: BarChart3,
         permission: 'reference-data.view',
       },
       {

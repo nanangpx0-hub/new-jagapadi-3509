@@ -9,6 +9,7 @@ import {
 } from 'lucide-react';
 import {
   getAccuracy,
+  getBpsPhenomena,
   getMonitoring,
   getPdrbPhenomena,
   getPhenomenaSummary,
@@ -43,7 +44,8 @@ export function PhenomenaPage() {
   const [quarter, setQuarter] = useState('');
   const [commodity, setCommodity] = useState('padi');
   const [districtId, setDistrictId] = useState('');
-  const [tab, setTab] = useState<'rekap' | 'pdrb' | 'akurasi' | 'monitoring'>('rekap');
+  const [tab, setTab] = useState<'rekap' | 'pdrb' | 'akurasi' | 'monitoring' | 'arsip'>('rekap');
+  const [arsipSumber, setArsipSumber] = useState<string>('');
   const [isPeriodManagerOpen, setIsPeriodManagerOpen] = useState(false);
 
   const { hasPermission } = useAuth();
@@ -105,6 +107,18 @@ export function PhenomenaPage() {
         commodity: commodity || undefined,
       }),
     enabled: tab === 'akurasi',
+  });
+
+  const bpsPhenomenaQuery = useQuery({
+    queryKey: ['bps-phenomena', arsipSumber, districtId, year, commodity],
+    queryFn: () =>
+      getBpsPhenomena({
+        sumber: arsipSumber || undefined,
+        tahun: Number(year) || undefined,
+        district_id: districtId ? Number(districtId) : undefined,
+        komoditas: commodity || undefined,
+      }),
+    enabled: tab === 'arsip',
   });
 
   const summary = summaryQuery.data;
@@ -252,6 +266,7 @@ export function PhenomenaPage() {
               ['pdrb', 'Fenomena PDRB'],
               ['monitoring', 'Monitoring Lapangan'],
               ['akurasi', 'Evaluasi Akurasi'],
+              ['arsip', 'Arsip Fenomena BPS'],
             ] as const
           ).map(([key, label]) => (
             <button
@@ -335,12 +350,76 @@ export function PhenomenaPage() {
           isLoading={monitoringQuery.isLoading}
           isError={monitoringQuery.isError}
         />
-      ) : (
+      ) : tab === 'akurasi' ? (
         <AccuracyTab
           data={accuracyQuery.data}
           isLoading={accuracyQuery.isLoading}
           isError={accuracyQuery.isError}
         />
+      ) : (
+        <div className="space-y-4 rounded-xl border border-garis bg-panel p-5">
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <div>
+              <h2 className="font-display text-base font-bold text-tinta">Arsip Fenomena KSA &amp; Ubinan BPS</h2>
+              <p className="text-xs text-tinta3">
+                Catatan fenomena lapangan resmi Kabupaten Jember (identitas petugas dan nomor HP telah disaring).
+              </p>
+            </div>
+            <select
+              value={arsipSumber}
+              onChange={(e) => setArsipSumber(e.target.value)}
+              className="rounded-md border border-garis bg-panel2 px-2.5 py-1.5 text-xs text-tinta"
+              aria-label="Sumber fenomena BPS"
+            >
+              <option value="">Semua Sumber (KSA &amp; Ubinan)</option>
+              <option value="ksa">KSA Padi</option>
+              <option value="ubinan">Survei Ubinan</option>
+            </select>
+          </div>
+          {bpsPhenomenaQuery.isLoading ? (
+            <div className="flex h-40 items-center justify-center">
+              <Loader2 size={24} className="animate-spin text-tinta3" />
+            </div>
+          ) : bpsPhenomenaQuery.isError ? (
+            <div className="rounded-lg border border-red-200 bg-red-50/70 p-4 text-center text-xs text-red-700 dark:border-red-900 dark:bg-red-950/40 dark:text-red-300">
+              Gagal memuat arsip fenomena BPS. Periksa koneksi atau hak akses Anda.
+            </div>
+          ) : (bpsPhenomenaQuery.data?.data ?? []).length === 0 ? (
+            <div className="rounded-lg border border-dashed border-garis py-10 text-center text-xs text-tinta3">
+              Belum ada arsip fenomena KSA/Ubinan BPS untuk filter terpilih.
+            </div>
+          ) : (
+            <div className="space-y-2.5">
+              {bpsPhenomenaQuery.data!.data.map((item) => (
+                <div key={item.id} className="rounded-lg border border-garis bg-panel p-3.5 text-xs">
+                  <div className="flex flex-wrap items-center justify-between gap-2 text-tinta3">
+                    <div className="flex items-center gap-2">
+                      <span className="rounded bg-cta/15 px-2 py-0.5 font-bold uppercase text-cta">
+                        {item.sumber}
+                      </span>
+                      <span className="font-semibold text-tinta">
+                        {item.district_name ?? 'Jember'}
+                        {item.desa_nama ? ` · ${item.desa_nama}` : ''}
+                      </span>
+                      {item.komoditas && <span className="capitalize">({item.komoditas})</span>}
+                    </div>
+                    <span>{item.tanggal_pelaksanaan ?? '-'}</span>
+                  </div>
+                  {item.fenomena_titik && (
+                    <p className="mt-2 text-tinta">
+                      <strong className="text-tinta2">Titik amatan:</strong> {item.fenomena_titik}
+                    </p>
+                  )}
+                  {item.fenomena_sekitar && (
+                    <p className="mt-1 text-tinta">
+                      <strong className="text-tinta2">Sekitar titik:</strong> {item.fenomena_sekitar}
+                    </p>
+                  )}
+                </div>
+              ))}
+            </div>
+          )}
+        </div>
       )}
 
       {/* Period Manager Drawer / Modal */}

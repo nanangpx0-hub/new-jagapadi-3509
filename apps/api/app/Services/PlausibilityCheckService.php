@@ -4,11 +4,13 @@ declare(strict_types=1);
 
 namespace App\Services;
 
+use App\Models\BpsRegionalStat;
 use App\Models\Report;
 use App\Models\ReportHarvestDetail;
 use App\Models\ReportPestDetail;
 use App\Models\ReportWeatherDetail;
 use App\Models\Sls;
+use App\Models\UbinanSample;
 
 /**
  * Pemeriksaan kewajaran otomatis saat submit (P1-6).
@@ -36,6 +38,7 @@ final class PlausibilityCheckService
         $harvestDetail = $report->getRelationValue('harvestDetail');
         if ($harvestDetail instanceof ReportHarvestDetail) {
             $flags = array_merge($flags, $this->checkProductivity($commodity, $harvestDetail));
+            $flags = array_merge($flags, $this->checkBpsProvitasCrossCheck($report, $commodity, $harvestDetail));
             $flags = array_merge($flags, $this->checkPrice($commodity, $harvestDetail));
         }
 
@@ -82,6 +85,105 @@ final class PlausibilityCheckService
                 .' di luar rentang wajar '.number_format($min, 2, ',', '.').'–'.number_format($max, 2, ',', '.').' ton/ha.',
             'nilai' => round((float) $value, 2),
             'batas' => $min.'–'.$max,
+        ]];
+    }
+
+    /**
+     * P1-2: Validasi silang produktivitas laporan lapangan (ku/ha GKG) terhadap
+     * median ubinan BPS kecamatan dan provitas kabupaten Jember (S5).
+     * Konversi GKP->GKG padi memakai faktor 0,8602 dari sheet Konversi Evaluasi Provitas BPS Jatim.
+     *
+     * @return list<array{kode: string, pesan: string, nilai: float, batas: string}>
+     */
+    private function checkBpsProvitasCrossCheck(Report $report, string $commodity, ReportHarvestDetail $detail): array
+    {
+        if ($detail->productivity_ku_ha_gkg === null) {
+            return [];
+        }
+        $reportedGkg = (float) $detail->productivity_ku_ha_gkg;
+        if ($reportedGkg <= 0) {
+            return [];
+        }
+
+        $date = $report->report_date ?? $report->created_at ?? now();
+        $month = (int) $date->month;
+        $year = (int) $date->year;
+        $subround = $month <= 4 ? 1 : ($month <= 8 ? 2 : 3);
+        $isPadi = $commodity === 'padi' || str_starts_with($commodity, 'padi_');
+        // Faktor GKP->GKG padi dari sheet Konversi (Evaluasi Provitas BPS Jatim: 0,8602).
+        $factor = $isPadi ? (float) config('bps.data_strategis.gkp_to_gkg_bps', 0.8602) : 1.0;
+        $thresholdPct = (float) config('bps.plausibility.bps_provitas_deviation_pct', 25.0);
+
+        $targetCommodities = match ($commodity) {
+            'padi', 'padi_sawah' => ['padi_sawah', 'padi'],
+            default => [$commodity],
+        };
+
+        // 1. Cari median ubinan BPS kecamatan + subround yang sama (hanya final, tahun <= tahun laporan)
+        $refGkg = null;
+        $refLabel = '';
+        if ($report->district_id > 0) {
+            $ubinanVals = UbinanSample::query()
+                ->where('district_id', $report->district_id)
+                ->where('subround', $subround)
+                ->where('tahun', '<=', $year)
+                ->whereIn('komoditas_kode', $targetCommodities)
+                ->where('is_final', true)
+                ->whereNotNull('provitas_ku_ha')
+                ->pluck('provitas_ku_ha')
+                ->map(static fn ($v): float => (float) $v)
+                ->sort()
+                ->values()
+                ->all();
+
+            $n = count($ubinanVals);
+            if ($n > 0) {
+                $mid = intdiv($n, 2);
+                $medianGkp = $n % 2 === 1 ? $ubinanVals[$mid] : ($ubinanVals[$mid - 1] + $ubinanVals[$mid]) / 2.0;
+                $refGkg = $medianGkp * $factor;
+                $refLabel = 'median ubinan BPS kecamatan (SR'.$subround.')';
+            }
+        }
+
+        // 2. Fallback: provitas kabupaten Jember (3509) dari Evaluasi Provitas BPS (S5)
+        if ($refGkg === null) {
+            $stat = BpsRegionalStat::query()
+                ->where('wilayah_kode', '3509')
+                ->where('indikator', 'provitas_ku_ha')
+                ->whereIn('komoditas', $targetCommodities)
+                ->where('periode_jenis', 'subround')
+                ->where('periode', $subround)
+                ->where('tahun', '<=', $year)
+                ->orderByDesc('tahun')
+                ->first(['nilai', 'tahun']);
+
+            if ($stat !== null && (float) $stat->nilai > 0) {
+                $refGkg = (float) $stat->nilai * $factor;
+                $refLabel = 'provitas BPS Kab. Jember (SR'.$subround.' '.$stat->tahun.')';
+            }
+        }
+
+        if ($refGkg === null || $refGkg <= 0) {
+            return [];
+        }
+
+        $devPct = abs($reportedGkg - $refGkg) / $refGkg * 100.0;
+        if ($devPct <= $thresholdPct) {
+            return [];
+        }
+
+        return [[
+            'kode' => 'deviasi_provitas_bps',
+            'pesan' => sprintf(
+                'Provitas laporan %s ku/ha GKG menyimpang %.1f%% dari %s (%s ku/ha GKG; batas ±%.0f%%).',
+                number_format($reportedGkg, 2, ',', '.'),
+                $devPct,
+                $refLabel,
+                number_format($refGkg, 2, ',', '.'),
+                $thresholdPct
+            ),
+            'nilai' => round($reportedGkg, 2),
+            'batas' => round($refGkg * (1 - $thresholdPct / 100.0), 2).'–'.round($refGkg * (1 + $thresholdPct / 100.0), 2),
         ]];
     }
 

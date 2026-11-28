@@ -278,7 +278,20 @@ final class PhenomenonXlsxExportService
         $sheet->setTitle($title);
         $sheet->fromArray($headers, null, 'A1');
         if ($rows !== []) {
-            $sheet->fromArray($rows, null, 'A2');
+            $safeRows = array_map(
+                static fn (array $row): array => array_map(static function (mixed $cell): mixed {
+                    if (! is_string($cell) || $cell === '' || is_numeric($cell)) {
+                        return $cell;
+                    }
+                    if (in_array($cell[0], ['=', '+', '-', '@', "\t", "\r"], true)) {
+                        return "'".$cell;
+                    }
+
+                    return $cell;
+                }, $row),
+                $rows
+            );
+            $sheet->fromArray($safeRows, null, 'A2');
         }
     }
 }

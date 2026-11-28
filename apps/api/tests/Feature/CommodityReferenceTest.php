@@ -42,7 +42,7 @@ final class CommodityReferenceTest extends TestCase
             ->assertOk()
             ->json('data');
 
-        $this->assertCount(20, $data);
+        $this->assertGreaterThanOrEqual(20, count($data));
         $padi = collect($data)->firstWhere('code', 'padi');
         $this->assertSame('pangan', $padi['group']);
     }

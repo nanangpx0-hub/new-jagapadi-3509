@@ -27,7 +27,11 @@ final class UserController extends Controller
         $query = User::with(['roles:id,name', 'assignedDistrict:id,code,name'])->orderByDesc('created_at');
 
         if ($role = trim((string) $request->query('role', ''))) {
-            $query->role($role);
+            if (in_array($role, self::ROLES, true)) {
+                $query->role($role);
+            } else {
+                $query->whereRaw('1 = 0');
+            }
         }
 
         if ($search = trim((string) $request->query('search', ''))) {

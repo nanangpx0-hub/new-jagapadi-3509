@@ -49,23 +49,21 @@ class ReportService
         $dateYmd = $carbonDate->format('Ymd');
 
         return DB::transaction(function () use ($reportType, $prefix, $dateYmd): string {
-            /** @var ReportNumberCounter|null $counter */
+            // Pastikan baris counter ada secara atomik agar lockForUpdate tidak bentrok pada request paralel pertama.
+            ReportNumberCounter::insertOrIgnore([
+                'report_type' => $reportType,
+                'date_ymd' => $dateYmd,
+                'last_number' => 0,
+            ]);
+
+            /** @var ReportNumberCounter $counter */
             $counter = ReportNumberCounter::where('report_type', $reportType)
                 ->where('date_ymd', $dateYmd)
                 ->lockForUpdate()
-                ->first();
+                ->firstOrFail();
 
-            if (! $counter) {
-                $counter = ReportNumberCounter::create([
-                    'report_type' => $reportType,
-                    'date_ymd' => $dateYmd,
-                    'last_number' => 1,
-                ]);
-                $seq = 1;
-            } else {
-                $counter->increment('last_number');
-                $seq = $counter->last_number;
-            }
+            $counter->increment('last_number');
+            $seq = $counter->last_number;
 
             $seqPadded = str_pad((string) $seq, 4, '0', STR_PAD_LEFT);
 
@@ -566,29 +564,48 @@ class ReportService
      */
     public function submitReport(Report $report, User $actor): Report
     {
-        if (! in_array($report->status, ['Draf', 'Ditolak'], true)) {
-            throw ValidationException::withMessages([
-                'status' => ["Hanya laporan berstatus 'Draf' atau 'Ditolak' yang dapat dikirim."],
-            ]);
-        }
-
-        // Penegakan PRD: minimal 1 foto bukti lapangan sebelum Submitted
-        $photoCount = ReportPhoto::where('report_id', $report->id)->count();
-        if ($photoCount < 1) {
-            throw ValidationException::withMessages([
-                'photos' => ['Minimal 1 foto bukti lapangan wajib diunggah sebelum laporan dikirim.'],
-            ]);
-        }
-
         return DB::transaction(function () use ($report, $actor): Report {
-            $fromStatus = $report->status;
+            /** @var Report $locked */
+            $locked = Report::whereKey($report->id)->lockForUpdate()->firstOrFail();
+
+            if (! in_array($locked->status, ['Draf', 'Ditolak'], true)) {
+                throw ValidationException::withMessages([
+                    'status' => ["Hanya laporan berstatus 'Draf' atau 'Ditolak' yang dapat dikirim."],
+                ]);
+            }
+
+            // Penegakan PRD: minimal 1 foto bukti lapangan sebelum Submitted
+            $photoCount = ReportPhoto::where('report_id', $locked->id)->count();
+            if ($photoCount < 1) {
+                throw ValidationException::withMessages([
+                    'photos' => ['Minimal 1 foto bukti lapangan wajib diunggah sebelum laporan dikirim.'],
+                ]);
+            }
+
+            // Pastikan detail domain sesuai tipe laporan sudah ada sebelum Submitted.
+            $detailRelation = match ($locked->report_type) {
+                'pest' => 'pestDetail',
+                'irrigation' => 'irrigationDetail',
+                'fertilizer' => 'fertilizerDetail',
+                'harvest' => 'harvestDetail',
+                'weather' => 'weatherDetail',
+                'equipment' => 'equipmentDetail',
+                default => null,
+            };
+            if ($detailRelation !== null && ! $locked->{$detailRelation}()->exists()) {
+                throw ValidationException::withMessages([
+                    $locked->report_type.'_detail' => ['Detail laporan wajib dilengkapi sebelum dikirim.'],
+                ]);
+            }
+
+            $fromStatus = $locked->status;
 
             // P1-6: pemeriksaan kewajaran tidak memblokir submit, hanya ditandai.
-            $report->loadMissing(['pestDetail', 'weatherDetail', 'harvestDetail']);
-            $qualityFlags = $this->plausibilityCheckService->check($report);
+            $locked->loadMissing(['pestDetail', 'weatherDetail', 'harvestDetail']);
+            $qualityFlags = $this->plausibilityCheckService->check($locked);
 
             // J-3: laporan susulan pada periode tertutup ditandai (tidak diblokir).
-            $referenceDate = $report->event_date ?? $report->report_date;
+            $referenceDate = $locked->event_date ?? $locked->report_date;
             if ($referenceDate && PeriodClosure::isDateClosed((string) $referenceDate)) {
                 $qualityFlags[] = [
                     'kode' => 'late_for_closed_period',
@@ -599,24 +616,24 @@ class ReportService
             }
 
             // Generate nomor laporan jika belum ada
-            $reportNumber = $report->report_number;
+            $reportNumber = $locked->report_number;
             if (! $reportNumber) {
-                $dateYmd = Carbon::parse($report->report_date)->format('Ymd');
-                $reportNumber = $this->generateReportNumber($report->report_type, $dateYmd);
+                $dateYmd = Carbon::parse($locked->report_date)->format('Ymd');
+                $reportNumber = $this->generateReportNumber($locked->report_type, $dateYmd);
             }
 
             // PostGIS re-check pada transisi ke Submitted (PRD §4)
-            $mismatch = $report->is_coordinate_mismatch;
-            if ($report->latitude !== null && $report->longitude !== null) {
+            $mismatch = $locked->is_coordinate_mismatch;
+            if ($locked->latitude !== null && $locked->longitude !== null) {
                 $mismatch = $this->checkCoordinateMismatch(
-                    (float) $report->longitude,
-                    (float) $report->latitude,
-                    (int) $report->district_id,
-                    $report->village_id !== null ? (int) $report->village_id : null
+                    (float) $locked->longitude,
+                    (float) $locked->latitude,
+                    (int) $locked->district_id,
+                    $locked->village_id !== null ? (int) $locked->village_id : null
                 );
             }
 
-            $report->update([
+            $locked->update([
                 'status' => 'Submitted',
                 'report_number' => $reportNumber,
                 'is_coordinate_mismatch' => $mismatch,
@@ -624,14 +641,14 @@ class ReportService
             ]);
 
             ReportStatusHistory::create([
-                'report_id' => $report->id,
+                'report_id' => $locked->id,
                 'from_status' => $fromStatus,
                 'to_status' => 'Submitted',
                 'actor_id' => $actor->id,
                 'notes' => $fromStatus === 'Ditolak' ? 'Laporan diperbaiki dan dikirim ulang (resubmit).' : 'Draf dikirim untuk verifikasi.',
             ]);
 
-            $this->logReportActivity('submitted', $report, $actor);
+            $this->logReportActivity('submitted', $locked, $actor);
 
             $verifierIds = User::query()
                 ->where('is_active', true)
@@ -643,10 +660,10 @@ class ReportService
                 'report_submitted',
                 'Laporan Baru Menunggu Verifikasi',
                 "Laporan {$reportNumber} telah dikirim oleh {$actor->name}.",
-                $report->id
+                $locked->id
             );
 
-            return $report->fresh();
+            return $locked->fresh();
         });
     }
 
@@ -666,15 +683,18 @@ class ReportService
      */
     public function verifyReport(Report $report, User $actor, ?string $notes = null): Report
     {
-        $this->assertNotSelfVerification($report, $actor);
-        if ($report->status !== Report::STATUS_SUBMITTED) {
-            throw ValidationException::withMessages([
-                'status' => ["Hanya laporan berstatus 'Submitted' yang dapat diverifikasi."],
-            ]);
-        }
-
         return DB::transaction(function () use ($report, $actor, $notes): Report {
-            $report->update([
+            /** @var Report $locked */
+            $locked = Report::whereKey($report->id)->lockForUpdate()->firstOrFail();
+
+            $this->assertNotSelfVerification($locked, $actor);
+            if ($locked->status !== Report::STATUS_SUBMITTED) {
+                throw ValidationException::withMessages([
+                    'status' => ["Hanya laporan berstatus 'Submitted' yang dapat diverifikasi."],
+                ]);
+            }
+
+            $locked->update([
                 'status' => Report::STATUS_VERIFIED,
                 'verified_by' => $actor->id,
                 'verified_at' => now(),
@@ -682,24 +702,24 @@ class ReportService
             ]);
 
             ReportStatusHistory::create([
-                'report_id' => $report->id,
+                'report_id' => $locked->id,
                 'from_status' => Report::STATUS_SUBMITTED,
                 'to_status' => Report::STATUS_VERIFIED,
                 'actor_id' => $actor->id,
                 'notes' => $notes ?? 'Laporan terverifikasi valid.',
             ]);
 
-            $this->logReportActivity('verified', $report, $actor);
+            $this->logReportActivity('verified', $locked, $actor);
 
             $this->notifyUsers(
-                [$report->user_id],
+                [$locked->user_id],
                 'report_verified',
                 'Laporan Diverifikasi',
-                "Laporan {$report->report_number} telah diverifikasi oleh {$actor->name}.",
-                $report->id
+                "Laporan {$locked->report_number} telah diverifikasi oleh {$actor->name}.",
+                $locked->id
             );
 
-            return $report->fresh();
+            return $locked->fresh();
         });
     }
 
@@ -708,13 +728,6 @@ class ReportService
      */
     public function rejectReport(Report $report, User $actor, string $reason): Report
     {
-        $this->assertNotSelfVerification($report, $actor);
-        if ($report->status !== Report::STATUS_SUBMITTED) {
-            throw ValidationException::withMessages([
-                'status' => ["Hanya laporan berstatus 'Submitted' yang dapat ditolak."],
-            ]);
-        }
-
         if (strlen(trim($reason)) < 5) {
             throw ValidationException::withMessages([
                 'reason' => ['Alasan penolakan minimal 5 karakter.'],
@@ -722,7 +735,17 @@ class ReportService
         }
 
         return DB::transaction(function () use ($report, $actor, $reason): Report {
-            $report->update([
+            /** @var Report $locked */
+            $locked = Report::whereKey($report->id)->lockForUpdate()->firstOrFail();
+
+            $this->assertNotSelfVerification($locked, $actor);
+            if ($locked->status !== Report::STATUS_SUBMITTED) {
+                throw ValidationException::withMessages([
+                    'status' => ["Hanya laporan berstatus 'Submitted' yang dapat ditolak."],
+                ]);
+            }
+
+            $locked->update([
                 'status' => 'Ditolak',
                 'verified_by' => $actor->id,
                 'verified_at' => now(),
@@ -730,24 +753,24 @@ class ReportService
             ]);
 
             ReportStatusHistory::create([
-                'report_id' => $report->id,
+                'report_id' => $locked->id,
                 'from_status' => 'Submitted',
                 'to_status' => 'Ditolak',
                 'actor_id' => $actor->id,
                 'notes' => $reason,
             ]);
 
-            $this->logReportActivity('rejected', $report, $actor);
+            $this->logReportActivity('rejected', $locked, $actor);
 
             $this->notifyUsers(
-                [$report->user_id],
+                [$locked->user_id],
                 'report_rejected',
                 'Laporan Ditolak — Perlu Perbaikan',
-                "Laporan {$report->report_number} ditolak: {$reason}",
-                $report->id
+                "Laporan {$locked->report_number} ditolak: {$reason}",
+                $locked->id
             );
 
-            return $report->fresh();
+            return $locked->fresh();
         });
     }
 
@@ -787,23 +810,26 @@ class ReportService
             // Koordinat berubah → update geom & re-check mismatch
             $coordsChanged = array_key_exists('latitude', $data) || array_key_exists('longitude', $data) || array_key_exists('village_id', $data) || array_key_exists('district_id', $data);
             if ($coordsChanged) {
-                $lat = $update['latitude'] ?? $report->latitude;
-                $lng = $update['longitude'] ?? $report->longitude;
-                $districtId = (int) ($update['district_id'] ?? $report->district_id);
-                $villageIdRaw = $update['village_id'] ?? $report->village_id;
+                $lat = array_key_exists('latitude', $update) ? $update['latitude'] : $report->latitude;
+                $lng = array_key_exists('longitude', $update) ? $update['longitude'] : $report->longitude;
+                $districtId = (int) (array_key_exists('district_id', $update) ? $update['district_id'] : $report->district_id);
+                $villageIdRaw = array_key_exists('village_id', $update) ? $update['village_id'] : $report->village_id;
                 $villageId = $villageIdRaw !== null ? (int) $villageIdRaw : null;
 
                 if ($lat !== null && $lng !== null) {
                     $update['is_coordinate_mismatch'] = $this->checkCoordinateMismatch((float) $lng, (float) $lat, $districtId, $villageId);
+                } else {
+                    $update['is_coordinate_mismatch'] = false;
                 }
             }
 
             // Prefiks segmen KSA mengikuti perubahan segmen/kecamatan (P1-2).
             if (array_key_exists('ksa_segment_code', $data) || array_key_exists('district_id', $data)) {
-                $segmentCode = isset($update['ksa_segment_code'])
-                    ? (string) $update['ksa_segment_code']
-                    : ($report->ksa_segment_code !== null ? (string) $report->ksa_segment_code : null);
-                $districtId = (int) ($update['district_id'] ?? $report->district_id);
+                $rawSegment = array_key_exists('ksa_segment_code', $update)
+                    ? $update['ksa_segment_code']
+                    : $report->ksa_segment_code;
+                $segmentCode = $rawSegment !== null && $rawSegment !== '' ? (string) $rawSegment : null;
+                $districtId = (int) (array_key_exists('district_id', $update) ? $update['district_id'] : $report->district_id);
                 $segmentMismatch = $this->segmentMismatch($segmentCode, $districtId);
                 $this->enforceSegmentPolicy($segmentMismatch);
                 $update['is_segment_mismatch'] = $segmentMismatch;
@@ -813,11 +839,15 @@ class ReportService
                 $report->update($update);
             }
 
-            if ($update !== [] && DB::connection()->getDriverName() === 'pgsql' && (isset($update['latitude']) || isset($update['longitude'])) && $report->latitude !== null && $report->longitude !== null) {
-                DB::statement(
-                    'UPDATE reports SET geom = ST_SetSRID(ST_Point(?, ?), 4326) WHERE id = ?',
-                    [(float) $report->longitude, (float) $report->latitude, $report->id]
-                );
+            if ($update !== [] && DB::connection()->getDriverName() === 'pgsql' && (array_key_exists('latitude', $update) || array_key_exists('longitude', $update))) {
+                if ($report->latitude !== null && $report->longitude !== null) {
+                    DB::statement(
+                        'UPDATE reports SET geom = ST_SetSRID(ST_Point(?, ?), 4326) WHERE id = ?',
+                        [(float) $report->longitude, (float) $report->latitude, $report->id]
+                    );
+                } else {
+                    DB::statement('UPDATE reports SET geom = NULL WHERE id = ?', [$report->id]);
+                }
             }
 
             // Detail domain: ganti utuh bila dikirim

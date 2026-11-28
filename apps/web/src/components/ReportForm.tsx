@@ -74,11 +74,18 @@ export function ReportForm({
   const [reportType, setReportType] = useState<ReportType>(
     (report?.report_type as ReportType) ?? 'pest',
   );
+  const todayLocalYmd = () => {
+    const now = new Date();
+    const y = now.getFullYear();
+    const m = String(now.getMonth() + 1).padStart(2, '0');
+    const d = String(now.getDate()).padStart(2, '0');
+    return `${y}-${m}-${d}`;
+  };
   const [reportDate, setReportDate] = useState(
-    report?.report_date ?? new Date().toISOString().slice(0, 10),
+    report?.report_date ?? todayLocalYmd(),
   );
   const [eventDate, setEventDate] = useState(
-    report?.event_date ?? report?.report_date ?? new Date().toISOString().slice(0, 10),
+    report?.event_date ?? report?.report_date ?? todayLocalYmd(),
   );
   const [district, setDistrict] = useState<DistrictItem | null>(() => {
     if (report?.district) return report.district;
@@ -542,7 +549,8 @@ export function ReportForm({
       if (!unitCount) return 'Isi jumlah unit.';
       if (!conditionStatus) return 'Pilih kondisi alat.';
     }
-    if (photos.length === 0) return 'Minimal 1 foto bukti lapangan wajib diunggah sebelum mengirim.';
+    const existingPhotosCount = mode === 'edit' ? (report?.photos?.length ?? 0) : 0;
+    if (existingPhotosCount + photos.length === 0) return 'Minimal 1 foto bukti lapangan wajib diunggah sebelum mengirim.';
     return null;
   };
 

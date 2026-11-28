@@ -18,9 +18,9 @@ final class PrivacyService
 
     /** Kolom yang mengandung data pribadi / lokasi presisi. */
     private const PII_COLUMNS = [
-        'user', 'verifiedByUser', 'user_id', 'verified_by',
+        'user', 'verifiedByUser', 'verified_by_user', 'user_id', 'verified_by',
         'location_name', 'address_detail', 'notes', 'verification_notes',
-        'submitted_ip', 'client_uuid', 'photos', 'followups', 'statusHistories',
+        'submitted_ip', 'client_uuid', 'photos', 'followups', 'statusHistories', 'status_histories',
     ];
 
     /** @param array<string, mixed> $report */

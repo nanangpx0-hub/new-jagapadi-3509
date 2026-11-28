@@ -2,7 +2,7 @@ import React, { lazy, Suspense, useState } from 'react';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { BrowserRouter, Navigate, Route, Routes } from 'react-router-dom';
 import { AppShell } from './components/AppShell';
-import { AuthProvider } from './lib/auth';
+import { AuthProvider, useAuth } from './lib/auth';
 import { ThemeProvider } from './lib/theme';
 import { AkunPage } from './pages/AkunPage';
 import { AuditLogsPage } from './pages/AuditLogsPage';
@@ -23,6 +23,15 @@ import { Sprout, Loader2 } from 'lucide-react';
 const PhenomenaPage = lazy(() => import('./pages/PhenomenaPage'));
 const PhenomenaPrintPage = lazy(() => import('./pages/PhenomenaPrintPage'));
 const ExternalDataPage = lazy(() => import('./pages/ExternalDataPage'));
+const StrategicDataPage = lazy(() => import('./pages/StrategicDataPage'));
+
+function RequireAuth({ children }: { children: React.ReactNode }) {
+  const { isAuthenticated } = useAuth();
+  if (!isAuthenticated) {
+    return <Navigate to="/login" replace />;
+  }
+  return <>{children}</>;
+}
 
 function PageLoader() {
   return (
@@ -65,9 +74,11 @@ export default function App() {
               <Route
                 path="/fenomena/cetak"
                 element={
-                  <Suspense fallback={<PageLoader />}>
-                    <PhenomenaPrintPage />
-                  </Suspense>
+                  <RequireAuth>
+                    <Suspense fallback={<PageLoader />}>
+                      <PhenomenaPrintPage />
+                    </Suspense>
+                  </RequireAuth>
                 }
               />
               <Route element={<AppShell />}>
@@ -93,6 +104,14 @@ export default function App() {
                   element={
                     <Suspense fallback={<PageLoader />}>
                       <ExternalDataPage />
+                    </Suspense>
+                  }
+                />
+                <Route
+                  path="/data-strategis"
+                  element={
+                    <Suspense fallback={<PageLoader />}>
+                      <StrategicDataPage />
                     </Suspense>
                   }
                 />

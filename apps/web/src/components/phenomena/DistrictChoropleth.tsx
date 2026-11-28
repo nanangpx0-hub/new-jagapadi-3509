@@ -62,7 +62,7 @@ function AnomalyMarker({
           border: 2px solid white;
           font-weight: bold;
           font-size: 11px;
-        " title="Anomali KSA: ${name}">
+        " title="Anomali KSA: ${name.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;')}">
           ⚠
         </div>
       `,
@@ -257,10 +257,11 @@ export function DistrictChoropleth({
     const countText = suppressed ? '<3 (tersupresi)' : `${count} laporan`;
     const verifiedText = suppressed ? '<3' : `${verified}`;
 
+    const esc = (s: string) => s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
     layer.bindTooltip(
       `
       <div style="padding: 2px 4px; font-family: inherit;">
-        <strong style="font-size: 12px;">${p.code} — ${p.name}</strong><br/>
+        <strong style="font-size: 12px;">${esc(String(p.code ?? ''))} — ${esc(String(p.name ?? ''))}</strong><br/>
         <span style="font-size: 11px;">Total: <b>${countText}</b> (Terverifikasi: ${verifiedText})</span><br/>
         <span style="font-size: 11px;">Terdampak OPT: <b>${pestHa} Ha</b></span>
       </div>
@@ -374,7 +375,7 @@ export function DistrictChoropleth({
             />
             {geoData && (
               <GeoJSON
-                key={`geojson-${selectedDistrictId}-${isDark}`}
+                key={`geojson-${selectedDistrictId}-${isDark}-${summary.period_label}-${summary.regency.total_reports}-${summary.regency.affected_pest_ha}`}
                 data={geoData as GeoJSON.GeoJsonObject}
                 style={styleFeature}
                 onEachFeature={onEachFeature}

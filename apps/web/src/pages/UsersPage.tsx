@@ -38,6 +38,7 @@ export function UsersPage() {
   const [page, setPage] = useState(1);
   const [modal, setModal] = useState<{ mode: 'create' | 'edit'; user?: UserItem } | null>(null);
   const [formError, setFormError] = useState<string | null>(null);
+  const [actionError, setActionError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
 
   const query = useQuery({
@@ -50,6 +51,7 @@ export function UsersPage() {
         per_page: 15,
       }),
     placeholderData: (previous) => previous,
+    enabled: hasPermission('users.manage'),
   });
   const users = query.data?.data ?? [];
   const meta = query.data?.meta;
@@ -58,15 +60,33 @@ export function UsersPage() {
 
   const toggleMutation = useMutation({
     mutationFn: (id: number) => toggleUserStatus(id),
-    onSuccess: () => void queryClient.invalidateQueries({ queryKey: ['users'] }),
+    onSuccess: () => {
+      setActionError(null);
+      void queryClient.invalidateQueries({ queryKey: ['users'] });
+    },
+    onError: (err) => {
+      setActionError(err instanceof Error ? err.message : 'Gagal mengubah status pengguna.');
+    },
   });
   const deleteMutation = useMutation({
     mutationFn: (id: number) => deleteUser(id),
-    onSuccess: () => void queryClient.invalidateQueries({ queryKey: ['users'] }),
+    onSuccess: () => {
+      setActionError(null);
+      void queryClient.invalidateQueries({ queryKey: ['users'] });
+    },
+    onError: (err) => {
+      setActionError(err instanceof Error ? err.message : 'Gagal menghapus pengguna.');
+    },
   });
   const resetMutation = useMutation({
     mutationFn: (id: number) => resetUserPassword(id),
-    onSuccess: () => void queryClient.invalidateQueries({ queryKey: ['users'] }),
+    onSuccess: () => {
+      setActionError(null);
+      void queryClient.invalidateQueries({ queryKey: ['users'] });
+    },
+    onError: (err) => {
+      setActionError(err instanceof Error ? err.message : 'Gagal mereset kata sandi pengguna.');
+    },
   });
 
   const invalidate = () => void queryClient.invalidateQueries({ queryKey: ['users'] });
@@ -182,6 +202,23 @@ export function UsersPage() {
         </label>
       </div>
 
+      {actionError && (
+        <div
+          role="alert"
+          className="flex items-center justify-between gap-3 rounded-md border border-chip-ditolak-bg bg-chip-ditolak-bg/40 px-4 py-3 text-sm font-semibold text-chip-ditolak-fg"
+        >
+          <span>{actionError}</span>
+          <button
+            type="button"
+            onClick={() => setActionError(null)}
+            aria-label="Tutup pesan error"
+            className="flex h-7 w-7 shrink-0 items-center justify-center rounded-md text-chip-ditolak-fg/80 transition-colors hover:bg-chip-ditolak-bg/60 hover:text-chip-ditolak-fg"
+          >
+            <X size={16} aria-hidden="true" />
+          </button>
+        </div>
+      )}
+
       {query.isLoading ? (
         <div className="flex h-48 items-center justify-center">
           <Loader2 size={28} className="animate-spin text-tinta3" aria-hidden="true" />
@@ -268,7 +305,8 @@ export function UsersPage() {
                             type="button"
                             onClick={() => {
                               if (window.confirm('Reset kata sandi ke "password"?')) {
-                                void resetMutation.mutateAsync(user.id).catch(() => undefined);
+                                setActionError(null);
+                                resetMutation.mutate(user.id);
                               }
                             }}
                             aria-label="Reset password"
@@ -280,7 +318,8 @@ export function UsersPage() {
                             type="button"
                             onClick={() => {
                               if (window.confirm(user.is_active ? 'Nonaktifkan akun ini?' : 'Aktifkan kembali akun ini?')) {
-                                void toggleMutation.mutateAsync(user.id).catch(() => undefined);
+                                setActionError(null);
+                                toggleMutation.mutate(user.id);
                               }
                             }}
                             aria-label={user.is_active ? 'Nonaktifkan' : 'Aktifkan'}
@@ -292,7 +331,8 @@ export function UsersPage() {
                             type="button"
                             onClick={() => {
                               if (window.confirm('Hapus akun (soft delete)?')) {
-                                void deleteMutation.mutateAsync(user.id).catch(() => undefined);
+                                setActionError(null);
+                                deleteMutation.mutate(user.id);
                               }
                             }}
                             aria-label="Hapus"
@@ -360,7 +400,8 @@ export function UsersPage() {
                         type="button"
                         onClick={() => {
                           if (window.confirm('Reset kata sandi ke "password"?')) {
-                            void resetMutation.mutateAsync(user.id).catch(() => undefined);
+                            setActionError(null);
+                            resetMutation.mutate(user.id);
                           }
                         }}
                         className="min-h-10 rounded-md border border-garis px-3 text-xs font-bold text-tinta2"
@@ -371,7 +412,8 @@ export function UsersPage() {
                         type="button"
                         onClick={() => {
                           if (window.confirm(user.is_active ? 'Nonaktifkan?' : 'Aktifkan?')) {
-                            void toggleMutation.mutateAsync(user.id).catch(() => undefined);
+                            setActionError(null);
+                            toggleMutation.mutate(user.id);
                           }
                         }}
                         className="min-h-10 rounded-md border border-garis px-3 text-xs font-bold text-tinta2"
@@ -382,7 +424,8 @@ export function UsersPage() {
                         type="button"
                         onClick={() => {
                           if (window.confirm('Hapus akun?')) {
-                            void deleteMutation.mutateAsync(user.id).catch(() => undefined);
+                            setActionError(null);
+                            deleteMutation.mutate(user.id);
                           }
                         }}
                         className="min-h-10 rounded-md border border-garis px-3 text-xs font-bold text-err"

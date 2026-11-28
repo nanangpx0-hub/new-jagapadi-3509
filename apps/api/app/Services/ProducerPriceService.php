@@ -30,8 +30,11 @@ final class ProducerPriceService
                 if (! $detail instanceof ReportHarvestDetail || $detail->farmer_price_per_kg === null) {
                     continue;
                 }
-                $kualitas = $detail->price_quality ?? $detail->yield_type;
-                if (! is_string($kualitas) || strtolower($kualitas) !== strtolower($quality)) {
+                $kualitas = trim((string) ($detail->price_quality ?? $detail->yield_type ?? ''));
+                $normalized = in_array(strtoupper($kualitas), ['GKP', 'GKG'], true)
+                    ? strtoupper($kualitas)
+                    : 'lainnya';
+                if (strtolower($normalized) !== strtolower($quality)) {
                     continue;
                 }
                 $volume = (float) $detail->harvest_volume;

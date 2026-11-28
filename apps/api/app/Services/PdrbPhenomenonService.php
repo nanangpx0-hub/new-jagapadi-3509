@@ -86,8 +86,12 @@ final class PdrbPhenomenonService
         if (($current['harga_produsen_rata2'] ?? null) !== null) {
             $teks .= ', harga produsen Rp'.$current['harga_produsen_rata2'].'/kg';
         }
-        $teks .= '. Perubahan q-to-q produksi '.($previous['produksi_estimasi_ton'] ?? 0)
-           .' ton, y-on-y '.($yearAgo['produksi_estimasi_ton'] ?? 0).' ton. '
+        $curProd = (float) ($current['produksi_estimasi_ton'] ?? 0);
+        $deltaQtq = round($curProd - (float) ($previous['produksi_estimasi_ton'] ?? 0), 2);
+        $deltaYoy = round($curProd - (float) ($yearAgo['produksi_estimasi_ton'] ?? 0), 2);
+        $fmtDelta = static fn (float $d): string => ($d > 0 ? '+' : '').$d;
+        $teks .= '. Perubahan q-to-q produksi '.$fmtDelta($deltaQtq)
+           .' ton, y-on-y '.$fmtDelta($deltaYoy).' ton. '
             .'(bukti lapangan: '.$label.', '.$laporan.' laporan dari '.$kecamatan.' kecamatan).';
         if ($current['ksa_simulasi'] ?? false) {
             $teks .= ' PERINGATAN: angka KSA berstatus simulasi, bukan angka resmi BPS.';

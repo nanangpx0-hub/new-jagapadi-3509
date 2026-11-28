@@ -32,7 +32,7 @@ final class ReferenceImportHistoryTest extends TestCase
             ->assertOk()->assertJsonPath('data.inserted', 1);
 
         $this->assertSame(1, ReferenceImport::where('type', 'ksa')->count());
-        $record = ReferenceImport::firstOrFail();
+        $record = ReferenceImport::where('type', 'ksa')->latest('id')->firstOrFail();
         $this->assertSame(64, strlen((string) $record->file_sha256));
         $this->assertSame($admin->id, $record->imported_by);
 

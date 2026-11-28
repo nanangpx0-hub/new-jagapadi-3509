@@ -1,6 +1,6 @@
-import { useMemo } from 'react';
+import { useEffect, useMemo } from 'react';
 import L from 'leaflet';
-import { MapContainer, Marker, TileLayer, useMapEvents } from 'react-leaflet';
+import { MapContainer, Marker, TileLayer, useMap, useMapEvents } from 'react-leaflet';
 import { MapPin } from 'lucide-react';
 import { SlsBoundaryLayer } from './SlsBoundaryLayer';
 import type { SlsGeoCollection } from '../lib/types';
@@ -21,6 +21,19 @@ function ClickHandler({ onSelect }: { onSelect: (lat: number, lng: number) => vo
       onSelect(e.latlng.lat, e.latlng.lng);
     },
   });
+  return null;
+}
+
+function MapViewSync({ center, hasPoint }: { center: [number, number]; hasPoint: boolean }) {
+  const map = useMap();
+  const [lat, lng] = center;
+
+  useEffect(() => {
+    if (hasPoint) {
+      map.setView([lat, lng], Math.max(map.getZoom(), 15), { animate: true });
+    }
+  }, [map, lat, lng, hasPoint]);
+
   return null;
 }
 
@@ -54,6 +67,7 @@ export function GpsMapPicker({
           attribution='&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors'
         />
         <ClickHandler onSelect={onSelect} />
+        <MapViewSync center={center} hasPoint={hasPoint} />
         <SlsBoundaryLayer data={slsBoundary ?? null} />
         {hasPoint && <Marker position={center} icon={pinIcon} />}
       </MapContainer>

@@ -126,6 +126,12 @@ final class OptProposalController extends Controller
     /** Tolak usulan dengan catatan wajib. */
     public function reject(Request $request, OptProposal $optProposal): JsonResponse
     {
+        if ($optProposal->status === 'Disetujui') {
+            return response()->json([
+                'message' => 'Usulan OPT yang sudah disetujui tidak dapat ditolak.',
+            ], 422);
+        }
+
         /** @var User $actor */
         $actor = $request->user();
 

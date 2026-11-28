@@ -634,6 +634,7 @@ export async function createReportWithPhotos(
   form.append('report_type', payload.report_type);
   form.append('action', payload.action ?? 'submit');
   if (payload.report_date) form.append('report_date', payload.report_date);
+  if (payload.event_date) form.append('event_date', payload.event_date);
   form.append('district_id', String(payload.district_id));
   if (payload.village_id) form.append('village_id', String(payload.village_id));
   if (payload.sls_id) form.append('sls_id', String(payload.sls_id));
@@ -1244,4 +1245,205 @@ export async function getPhenomenaTrend(params: PhenomenaParams = {}): Promise<P
     `/api/v1/phenomena/trend${qs ? `?${qs}` : ''}`,
   );
   return res.data;
+}
+
+// ==================== DATA STRATEGIS BPS ====================
+
+export interface BpsRegionalStatRow {
+  id: number;
+  wilayah_level: 'prov' | 'kab' | 'kec';
+  wilayah_kode: string;
+  wilayah_nama: string;
+  indikator: string;
+  komoditas: string;
+  tahun: number;
+  periode_jenis: 'bulan' | 'subround' | 'tahun';
+  periode: number;
+  nilai: number;
+  satuan: string;
+  status_rilis: 'atap' | 'asem' | 'sementara' | 'potensi';
+  data_version: string;
+  source_file: string;
+}
+
+export interface BpsStatsResponse {
+  data: BpsRegionalStatRow[];
+  meta: {
+    total: number;
+    has_provisional: boolean;
+    sources: string[];
+  };
+}
+
+export interface BpsRankingItem {
+  rank: number;
+  wilayah_kode: string;
+  wilayah_nama: string;
+  nilai: number;
+  satuan: string;
+  share_pct: number;
+  status_rilis: string;
+  is_jember: boolean;
+}
+
+export interface BpsRankingResponse {
+  data: {
+    ranking: BpsRankingItem[];
+    jember: BpsRankingItem | null;
+    total_jatim: number;
+  };
+  meta: {
+    indikator: string;
+    komoditas: string;
+    tahun: number;
+    periode_jenis: string;
+    periode: number;
+    total_kabkota: number;
+    source_file: string | null;
+    status_rilis: string | null;
+  };
+}
+
+export interface HarvestOutlookResponse {
+  data: {
+    wilayah_kode: string;
+    wilayah_nama?: string;
+    bulan_dasar: string | null;
+    status_rilis?: string;
+    source_file?: string;
+    outlook: Array<{
+      horizon_bulan: number;
+      tahun: number;
+      bulan: number;
+      fase_sumber: string;
+      indikator_sumber: string;
+      potensi_luas_panen_ha: number | null;
+      luas_panen_aktual_ha: number | null;
+      status_aktual: string | null;
+      selisih_ha: number | null;
+    }>;
+  };
+  meta: {
+    metode: string;
+    catatan: string;
+  };
+}
+
+export interface RiceBalanceResponse {
+  data: {
+    wilayah_kode: string;
+    tahun: number;
+    bulanan: Array<{
+      bulan: number;
+      produksi_beras_ton: number | null;
+      penduduk_jiwa: number | null;
+      kebutuhan_beras_ton: number | null;
+      surplus_defisit_ton: number | null;
+      status_rilis: string | null;
+    }>;
+    tahunan: {
+      produksi_beras_ton: number;
+      kebutuhan_beras_ton: number;
+      surplus_defisit_ton: number;
+    };
+  };
+  meta: {
+    has_provisional: boolean;
+    konsumsi_kg_kapita_tahun: number | null;
+    konsumsi_tahun: number | null;
+    konsumsi_sumber: string | null;
+    penduduk_tahun_dipakai: number;
+    penduduk_sumber: string | null;
+  };
+}
+
+export interface UbinanSummaryRow {
+  district_id: number;
+  district_code: string | null;
+  district_name: string | null;
+  tahun: number;
+  subround: number;
+  komoditas_kode: string;
+  n_sampel: number | string;
+  rata_rata_ku_ha: number | null;
+  median_ku_ha: number | null;
+  min_ku_ha: number | null;
+  maks_ku_ha: number | null;
+  suppressed: boolean;
+}
+
+export interface BpsPhenomenonItem {
+  id: number;
+  sumber: 'ksa' | 'ubinan';
+  tanggal_pelaksanaan: string | null;
+  submitted_at: string | null;
+  district_id: number | null;
+  district_name: string | null;
+  desa_nama: string | null;
+  id_segmen: string | null;
+  nks: string | null;
+  jenis_sampel: string | null;
+  komoditas: string | null;
+  fenomena_titik: string | null;
+  fenomena_sekitar: string | null;
+  source_file: string;
+}
+
+export async function getBpsStats(params: Record<string, string | number | undefined>): Promise<BpsStatsResponse> {
+  const q = new URLSearchParams();
+  Object.entries(params).forEach(([k, v]) => {
+    if (v !== undefined && v !== '') q.set(k, String(v));
+  });
+  return apiFetch<BpsStatsResponse>(`/api/v1/reference/bps-stats?${q.toString()}`);
+}
+
+export async function getBpsRanking(params: {
+  indikator?: string;
+  komoditas?: string;
+  tahun?: number;
+  periode_jenis?: string;
+  periode?: number;
+}): Promise<BpsRankingResponse> {
+  const q = new URLSearchParams();
+  Object.entries(params).forEach(([k, v]) => {
+    if (v !== undefined && v !== '') q.set(k, String(v));
+  });
+  return apiFetch<BpsRankingResponse>(`/api/v1/reference/bps-stats/ranking?${q.toString()}`);
+}
+
+export async function getHarvestOutlook(wilayahKode = '3509'): Promise<HarvestOutlookResponse> {
+  return apiFetch<HarvestOutlookResponse>(`/api/v1/analytics/harvest-outlook?wilayah_kode=${encodeURIComponent(wilayahKode)}`);
+}
+
+export async function getRiceBalance(tahun?: number, wilayahKode = '3509'): Promise<RiceBalanceResponse> {
+  const q = new URLSearchParams({ wilayah_kode: wilayahKode });
+  if (tahun) q.set('tahun', String(tahun));
+  return apiFetch<RiceBalanceResponse>(`/api/v1/analytics/rice-balance?${q.toString()}`);
+}
+
+export async function getUbinanSummary(params: {
+  tahun?: number;
+  subround?: number;
+  komoditas_kode?: string;
+  district_id?: number;
+} = {}): Promise<{ data: UbinanSummaryRow[]; meta: { total_groups: number; total_samples: number; privacy_threshold: number | null } }> {
+  const q = new URLSearchParams();
+  Object.entries(params).forEach(([k, v]) => {
+    if (v !== undefined && v !== '') q.set(k, String(v));
+  });
+  return apiFetch(`/api/v1/reference/ubinan?${q.toString()}`);
+}
+
+export async function getBpsPhenomena(params: {
+  sumber?: string;
+  tahun?: number;
+  district_id?: number;
+  komoditas?: string;
+  q?: string;
+} = {}): Promise<{ data: BpsPhenomenonItem[]; meta: { total: number } }> {
+  const q = new URLSearchParams();
+  Object.entries(params).forEach(([k, v]) => {
+    if (v !== undefined && v !== '') q.set(k, String(v));
+  });
+  return apiFetch(`/api/v1/reference/bps-phenomena?${q.toString()}`);
 }

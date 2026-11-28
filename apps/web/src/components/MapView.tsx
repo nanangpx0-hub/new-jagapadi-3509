@@ -40,6 +40,14 @@ export interface PestClusterCollection {
   };
 }
 
+function escapeHtml(value: string): string {
+  return value
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;');
+}
+
 export function ClusterLayer({ clusters }: { clusters: PestClusterCollection }) {
   const style: L.StyleFunction = () => ({
     color: '#ea580c',
@@ -52,12 +60,15 @@ export function ClusterLayer({ clusters }: { clusters: PestClusterCollection }) 
   const onEachFeature = (feature: Feature<Geometry, PestClusterFeatureProps>, layer: L.Layer) => {
     const p = feature.properties;
     layer.bindPopup(
-      `Potensi Outbreak: ${p.opt_name} - ${p.point_count} titik laporan dalam ${p.days} hari terakhir (Total ${p.total_affected_ha.toLocaleString('id-ID')} ha)`,
+      `Potensi Outbreak: ${escapeHtml(String(p.opt_name ?? ''))} - ${p.point_count} titik laporan dalam ${p.days} hari terakhir (Total ${p.total_affected_ha.toLocaleString('id-ID')} ha)`,
     );
   };
 
+  const layerKey = `clusters-${clusters.meta?.days ?? 0}-${clusters.features.length}-${clusters.features.map((f) => f.properties.cluster_id).join(',')}`;
+
   return (
     <GeoJSON
+      key={layerKey}
       // eslint-disable-next-line @typescript-eslint/no-explicit-any
       data={clusters as any}
       style={style}

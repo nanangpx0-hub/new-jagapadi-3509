@@ -21,6 +21,7 @@ use App\Http\Controllers\Api\PhenomenonController;
 use App\Http\Controllers\Api\ReferenceController;
 use App\Http\Controllers\Api\ReportController;
 use App\Http\Controllers\Api\SlsController;
+use App\Http\Controllers\Api\StrategicDataController;
 use App\Http\Controllers\Api\UserController;
 use Illuminate\Support\Facades\Route;
 
@@ -123,6 +124,17 @@ Route::middleware(['auth:sanctum', 'password.changed', 'ai.readonly'])->group(fu
         // Inflasi & IHK Kabupaten Jember (tabel dinamis WebAPI BPS).
         Route::get('/inflation/series', [BpsIndicatorController::class, 'inflation'])
             ->middleware('permission:reference-data.view')->name('reference.inflation.series');
+        // Data strategis BPS (KSA, ATAP, fase padi, provitas, ubinan, fenomena).
+        Route::get('/bps-stats', [StrategicDataController::class, 'stats'])
+            ->middleware('permission:reference-data.view')->name('reference.bps-stats');
+        Route::get('/bps-stats/ranking', [StrategicDataController::class, 'ranking'])
+            ->middleware('permission:reference-data.view')->name('reference.bps-stats.ranking');
+        Route::get('/ubinan', [StrategicDataController::class, 'ubinanSummary'])
+            ->middleware('permission:reference-data.view')->name('reference.ubinan');
+        Route::get('/ubinan/points', [StrategicDataController::class, 'ubinanPoints'])
+            ->middleware('permission:reference-data.view')->name('reference.ubinan.points');
+        Route::get('/bps-phenomena', [StrategicDataController::class, 'bpsPhenomena'])
+            ->middleware('permission:reference-data.view')->name('reference.bps-phenomena');
         Route::get('/metadata', [ReferenceController::class, 'metadata'])
             ->middleware('permission:reference-data.view')->name('reference.metadata');
         Route::get('/imports', [ReferenceController::class, 'imports'])
@@ -151,6 +163,10 @@ Route::middleware(['auth:sanctum', 'password.changed', 'ai.readonly'])->group(fu
             ->middleware('permission:reports.verify')->name('analytics.mitra-workload');
         Route::get('/monitoring', [AnalyticsController::class, 'monitoring'])
             ->middleware('permission:reports.verify')->name('analytics.monitoring');
+        Route::get('/harvest-outlook', [StrategicDataController::class, 'harvestOutlook'])
+            ->middleware('permission:reference-data.view')->name('analytics.harvest-outlook');
+        Route::get('/rice-balance', [StrategicDataController::class, 'riceBalance'])
+            ->middleware('permission:reference-data.view')->name('analytics.rice-balance');
     });
 
     // Template fenomena pendukung PDRB (v1) — P2-1

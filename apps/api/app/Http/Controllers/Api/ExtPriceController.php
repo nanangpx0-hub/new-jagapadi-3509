@@ -47,11 +47,16 @@ final class ExtPriceController extends Controller
      */
     public function series(Request $request): JsonResponse
     {
+        $toRules = ['nullable', 'date'];
+        if ($request->filled('from')) {
+            $toRules[] = 'after_or_equal:from';
+        }
+
         $validated = $request->validate([
             'kode' => ['nullable', 'string', 'max:500'],
             'item_id' => ['nullable', 'string', 'max:200'],
             'from' => ['nullable', 'date'],
-            'to' => ['nullable', 'date', 'after_or_equal:from'],
+            'to' => $toRules,
             'interval' => ['nullable', 'in:harian,bulanan'],
             'kabkota' => ['nullable', 'string', 'max:40'],
             'termasuk_pencilan' => ['nullable', 'boolean'],
@@ -63,12 +68,23 @@ final class ExtPriceController extends Controller
         $kabkota = (string) ($validated['kabkota'] ?? config('siskaperbapo.kabkota'));
         $interval = (string) ($validated['interval'] ?? 'bulanan');
         $kodes = array_values(array_filter(array_map('trim', explode(',', (string) ($validated['kode'] ?? '')))));
-        $ids = array_values(array_filter(array_map('intval', explode(',', (string) ($validated['item_id'] ?? '')))));
+        $ids = array_values(array_filter(
+            array_map(
+                static fn (string $v): int => ctype_digit(trim($v)) ? (int) trim($v) : 0,
+                explode(',', (string) ($validated['item_id'] ?? ''))
+            ),
+            static fn (int $id): bool => $id > 0
+        ));
 
         $query = ExtPriceObservation::query()
             ->where('source', 'siskaperbapo')->where('level', 'konsumen')
             ->where('kabkota', $kabkota)->where('market', '')
             ->where(function ($q) use ($kodes, $ids): void {
+                if ($kodes === [] && $ids === []) {
+                    $q->whereRaw('1 = 0');
+
+                    return;
+                }
                 if ($kodes !== []) {
                     $q->orWhereIn('kode', $kodes);
                 }

@@ -28,6 +28,8 @@ final class AskAiAssistant implements ShouldQueue
 
     public int $tries = 1;
 
+    public int $timeout = 150;
+
     public function __construct(public readonly int $aiQueryId)
     {
         $this->timeout = (int) config('ai.timeout') + 30;
