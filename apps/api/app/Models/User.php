@@ -29,6 +29,7 @@ class User extends Authenticatable
         'email',
         'phone',
         'nip',
+        'mitra_code',
         'password',
         'is_active',
         'must_change_password',

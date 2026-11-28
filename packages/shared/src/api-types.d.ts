@@ -4,6 +4,111 @@
  */
 
 export interface paths {
+    "/v1/ai/status": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Status fitur & kesiapan sidecar/LLM */
+        get: operations["ai.status"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/ai/queries": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Riwayat pertanyaan milik sendiri (terbaru dulu) */
+        get: operations["ai.queries.index"];
+        put?: never;
+        /** Ajukan pertanyaan (diproses di queue) */
+        post: operations["ai.queries.store"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/ai/queries/{aiQuery}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Ambil hasil pertanyaan milik sendiri */
+        get: operations["ai.queries.show"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/analytics/accuracy": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["analytics.accuracy"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/analytics/mitra-workload": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Beban kerja mitra tanpa data pribadi berlebih (P3-4) */
+        get: operations["analytics.mitra-workload"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/analytics/monitoring": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Monitoring kelengkapan & ketepatan waktu pelaporan per kecamatan (J-7).
+         *     Query agregat — tanpa N+1
+         */
+        get: operations["analytics.monitoring"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/audit-logs": {
         parameters: {
             query?: never;
@@ -106,6 +211,74 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/v1/reference/bmkg/forecast": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["reference.bmkg.forecast"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/reference/bmkg/alerts": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Peringatan dini cuaca BMKG yang mengenai kecamatan di Jember.
+         *     Default hanya yang masih berlaku; `riwayat=1` untuk 30 hari terakhir
+         */
+        get: operations["reference.bmkg.alerts"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/reference/inflation/series": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["reference.inflation.series"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/reference/climate/series": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["reference.climate.series"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/districts": {
         parameters: {
             query?: never;
@@ -152,6 +325,63 @@ export interface paths {
          *     Publik/referensi form — tidak memerlukan autentikasi
          */
         get: operations["regions.locate"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/regions/summary": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Ringkasan cakupan master wilayah (dihitung dari database, bukan angka tetap):
+         *     kecamatan, desa/kelurahan, sub-SLS aktif (unit terkecil), dan SLS induk
+         */
+        get: operations["regions.summary"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/reference/prices/items": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Daftar item yang tersedia beserta rentang tanggal */
+        get: operations["reference.prices.items"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/reference/prices/series": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Deret harga per hari atau rata-rata bulanan untuk satu/lebih item.
+         *     `kode` (mis. beras_medium) atau `item_id` (ID SISKAPERBAPO), dipisah koma
+         */
+        get: operations["reference.prices.series"];
         put?: never;
         post?: never;
         delete?: never;
@@ -265,6 +495,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/opts/{opt}/photo": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Unggah / ganti foto OPT (WebP ≤1280 px). Atribusi wajib diisi agar sumber foto jelas */
+        post: operations["opts.photo"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/opt-proposals": {
         parameters: {
             query?: never;
@@ -317,6 +564,54 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/v1/periods": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["periods.index"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/periods/close": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["periods.close"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/periods/{closure}/reopen": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["periods.reopen"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/reports/pest-clusters": {
         parameters: {
             query?: never;
@@ -332,6 +627,91 @@ export interface paths {
          *     buffer 2.000 m di sekitar centroid tiap kluster untuk Leaflet.
          */
         get: operations["reports.pest-clusters"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/phenomena/pdrb": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Template fenomena pendukung PDRB Lapangan Usaha A (P2-1) */
+        get: operations["phenomena.pdrb"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/phenomena/district-geo": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** FeatureCollection GeoJSON batas 31 kecamatan di Kabupaten Jember (UI-8) */
+        get: operations["phenomena.v1.district-geo"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/phenomena/trend": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Tren bulanan laporan per domain (Jan–Des) dan pembanding tahun lalu (UI-8) */
+        get: operations["phenomena.v1.trend"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/phenomena/district-geo": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** FeatureCollection GeoJSON batas 31 kecamatan di Kabupaten Jember (UI-8) */
+        get: operations["phenomena.district-geo"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/phenomena/trend": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Tren bulanan laporan per domain (Jan–Des) dan pembanding tahun lalu (UI-8) */
+        get: operations["phenomena.trend"];
         put?: never;
         post?: never;
         delete?: never;
@@ -366,6 +746,190 @@ export interface paths {
         get: operations["phenomena.export"];
         put?: never;
         post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/phenomena/export-xlsx": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Ekspor XLSX multi-sheet (P2-3) */
+        get: operations["phenomena.export.xlsx"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/phenomena/export-microdata": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["phenomena.export.microdata"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/reference/ksa": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["reference.ksa.index"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/reference/ksa-phases": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Daftar fase KSA yang aktif untuk satu komoditas (P1-2) */
+        get: operations["reference.ksa-phases"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/reference/crop-phases": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Daftar fase tanaman (pertumbuhan OPT) yang aktif untuk satu komoditas */
+        get: operations["reference.crop-phases"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/reference/commodities": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Daftar komoditas aktif — satu sumber kebenaran (P1-5) */
+        get: operations["reference.commodities"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/reference/metadata": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Metadata SDI (read-only) dari konfigurasi (P3-1) */
+        get: operations["reference.metadata"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/reference/imports": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Riwayat impor referensi (J-5) */
+        get: operations["reference.imports"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/reference/ksa/import": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["reference.ksa.import"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/reference/lbs/import": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Impor Luas Baku Sawah (LBS) per kecamatan dari CSV (P1-3) */
+        post: operations["reference.lbs.import"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/reference/bps-releases/import": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Impor rilis resmi BPS (ARAM/ATAP) dari CSV (P2-5) */
+        post: operations["reference.bps-releases.import"];
         delete?: never;
         options?: never;
         head?: never;
@@ -490,6 +1054,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/reports/{report}/weather-comparison": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Pembanding laporan cuaca dengan data cuaca eksternal (prakiraan BMKG, estimasi
+         *     CHIRPS & ERA5) pada wilayah dan tanggal kejadian. Akses sama dengan detail laporan
+         */
+        get: operations["reports.weather-comparison"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/reports/{report}/verify": {
         parameters: {
             query?: never;
@@ -558,6 +1142,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/districts/{district}/sls-geo": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Batas poligon SLS (GeoJSON FeatureCollection) di bawah satu kecamatan.
+         *     Mendukung ?simplify=<derajat> untuk generalisasi geometri (default 0,0001°)
+         */
+        get: operations["districts.sls-geo"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/villages/{village}/sls": {
         parameters: {
             query?: never;
@@ -570,6 +1174,26 @@ export interface paths {
          *     Mendukung ?search=<nama/kode> dan ?per_page= (default 500, maks 1000)
          */
         get: operations["villages.sls"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/villages/{village}/sls-geo": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Batas poligon SLS (GeoJSON FeatureCollection) di bawah satu desa/kelurahan.
+         *     Mendukung ?simplify=<derajat> untuk generalisasi geometri (default 0,0001°)
+         */
+        get: operations["villages.sls-geo"];
         put?: never;
         post?: never;
         delete?: never;
@@ -685,6 +1309,33 @@ export interface components {
             /** Format: date-time */
             updated_at: string | null;
         };
+        /** Commodity */
+        Commodity: {
+            id: number;
+            code: string;
+            name: string;
+            group: string;
+            bps_kbli: string | null;
+            is_active: boolean;
+            /** Format: date-time */
+            created_at: string | null;
+            /** Format: date-time */
+            updated_at: string | null;
+            pdrb_subkategori: string | null;
+        };
+        /** CropPhase */
+        CropPhase: {
+            id: number;
+            commodity: string;
+            code: string;
+            label: string;
+            sort_order: number;
+            is_active: boolean;
+            /** Format: date-time */
+            created_at: string | null;
+            /** Format: date-time */
+            updated_at: string | null;
+        };
         /** District */
         District: {
             id: number;
@@ -695,6 +1346,46 @@ export interface components {
             longitude: number | null;
             source: string;
             source_feature_id: string | null;
+            /** Format: date-time */
+            created_at: string | null;
+            /** Format: date-time */
+            updated_at: string | null;
+            lbs_ha: number | null;
+            lbs_source: string | null;
+            lbs_year: number | null;
+            kemendagri_code: string | null;
+        };
+        /** ExtPriceObservation */
+        ExtPriceObservation: {
+            id: number;
+            source: string;
+            level: string;
+            /** Format: date-time */
+            date: string;
+            kabkota: string;
+            market: string;
+            source_item_id: number;
+            item_name: string;
+            item_group: string | null;
+            unit: string | null;
+            kode: string | null;
+            commodity: string | null;
+            price: number;
+            /** Format: date-time */
+            created_at: string | null;
+            /** Format: date-time */
+            updated_at: string | null;
+            is_outlier: boolean | null;
+            outlier_reason: string | null;
+        };
+        /** KsaPhase */
+        KsaPhase: {
+            id: number;
+            commodity: string;
+            code: number;
+            label: string;
+            sort_order: number;
+            is_active: boolean;
             /** Format: date-time */
             created_at: string | null;
             /** Format: date-time */
@@ -725,6 +1416,11 @@ export interface components {
             deleted_at: string | null;
             attack_signs: string | null;
             management: string | null;
+            illustration_url: string | null;
+            photo_credit: string | null;
+            photo_license: string | null;
+            photo_license_url: string | null;
+            photo_source_url: string | null;
         };
         /** OptProposal */
         OptProposal: {
@@ -743,6 +1439,42 @@ export interface components {
             reviewed_at: string | null;
             review_notes: string | null;
             created_opt_id: number | null;
+            /** Format: date-time */
+            created_at: string | null;
+            /** Format: date-time */
+            updated_at: string | null;
+        };
+        /** PeriodClosure */
+        PeriodClosure: {
+            id: number;
+            year: number;
+            period_type: string;
+            period_value: string;
+            closed_by: number | null;
+            /** Format: date-time */
+            closed_at: string | null;
+            reopened_by: number | null;
+            /** Format: date-time */
+            reopened_at: string | null;
+            note: string | null;
+            snapshot_hash: string;
+            /** Format: date-time */
+            created_at: string | null;
+            /** Format: date-time */
+            updated_at: string | null;
+        };
+        /** ReferenceImport */
+        ReferenceImport: {
+            id: number;
+            type: string;
+            file_name: string;
+            file_sha256: string;
+            rows_total: number;
+            inserted: number;
+            updated: number;
+            rejected: number;
+            rejected_rows: unknown[];
+            imported_by: number | null;
             /** Format: date-time */
             created_at: string | null;
             /** Format: date-time */
@@ -783,6 +1515,12 @@ export interface components {
             ksa_segment_code: string | null;
             ksa_phase: string | null;
             statistical_impacts: string[] | null;
+            is_segment_mismatch: boolean;
+            quality_flags: unknown[] | null;
+            sls_idsls_snapshot: string | null;
+            sls_period_snapshot: string | null;
+            /** Format: date */
+            event_date: string | null;
             subround: number;
             quarter: number;
         };
@@ -816,24 +1554,6 @@ export interface components {
             /** Format: date-time */
             updated_at: string | null;
         };
-        /** Sls */
-        Sls: {
-            id: number;
-            district_id: number;
-            village_id: number;
-            idsls: string;
-            code: string;
-            name: string;
-            kk: number | null;
-            muatan: number | null;
-            luas: number | null;
-            /** Format: date-time */
-            created_at: string | null;
-            /** Format: date-time */
-            updated_at: string | null;
-            latitude: number | null;
-            longitude: number | null;
-        };
         /** Village */
         Village: {
             id: number;
@@ -849,6 +1569,7 @@ export interface components {
             updated_at: string | null;
             latitude: number | null;
             longitude: number | null;
+            kemendagri_code: string | null;
         };
     };
     responses: {
@@ -900,6 +1621,351 @@ export interface components {
 }
 export type $defs = Record<string, never>;
 export interface operations {
+    "ai.status": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @constant */
+                        status: "ok";
+                        data: {
+                            enabled: boolean;
+                            sidecar: {
+                                [key: string]: unknown;
+                            } | null;
+                            disclaimer: string;
+                        };
+                    };
+                };
+            };
+            401: components["responses"]["AuthenticationException"];
+        };
+    };
+    "ai.queries.index": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @constant */
+                        status: "ok";
+                        data: {
+                            id: string;
+                            question: string;
+                            status: string;
+                            answer: string | null;
+                            agent: {
+                                id: string | null;
+                                name: string | null;
+                            } | null;
+                            confidence: number | null;
+                            classifier: string | null;
+                            sources: unknown[];
+                            tool_calls: {
+                                name: string;
+                                status: string;
+                                duration_ms: string;
+                            }[];
+                            /** @description Angka yang tidak terverifikasi terhadap data sumber; klien wajib menampilkan peringatan. */
+                            unverified_numbers: unknown[];
+                            model: string | null;
+                            duration_ms: number | null;
+                            /** @enum {string|null} */
+                            error: "Asisten AI gagal memproses pertanyaan." | null;
+                            disclaimer: string;
+                            created_at: string | null;
+                            finished_at: string | null;
+                        }[];
+                    };
+                };
+            };
+            401: components["responses"]["AuthenticationException"];
+        };
+    };
+    "ai.queries.store": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    question: string;
+                };
+            };
+        };
+        responses: {
+            202: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @constant */
+                        status: "ok";
+                        data: {
+                            id: string;
+                            question: string;
+                            status: string;
+                            answer: string | null;
+                            agent: {
+                                id: string | null;
+                                name: string | null;
+                            } | null;
+                            confidence: number | null;
+                            classifier: string | null;
+                            sources: unknown[];
+                            tool_calls: {
+                                name: string;
+                                status: string;
+                                duration_ms: string;
+                            }[];
+                            /** @description Angka yang tidak terverifikasi terhadap data sumber; klien wajib menampilkan peringatan. */
+                            unverified_numbers: unknown[];
+                            model: string | null;
+                            duration_ms: number | null;
+                            /** @enum {string|null} */
+                            error: "Asisten AI gagal memproses pertanyaan." | null;
+                            disclaimer: string;
+                            created_at: string | null;
+                            finished_at: string | null;
+                        };
+                    };
+                };
+            };
+            401: components["responses"]["AuthenticationException"];
+            422: components["responses"]["ValidationException"];
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        message: string;
+                        /** @constant */
+                        code: "ai_rate_limited";
+                    };
+                };
+            };
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @constant */
+                        message: "Asisten AI belum diaktifkan di server ini.";
+                        /** @constant */
+                        code: "ai_disabled";
+                    };
+                };
+            };
+        };
+    };
+    "ai.queries.show": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description The ai query UUID */
+                aiQuery: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @constant */
+                        status: "ok";
+                        data: {
+                            id: string;
+                            question: string;
+                            status: string;
+                            answer: string;
+                            agent: {
+                                id: string;
+                                name: string;
+                            } | null;
+                            confidence: string;
+                            classifier: string;
+                            sources: unknown[];
+                            tool_calls: {
+                                name: string;
+                                status: string;
+                                duration_ms: string;
+                            }[];
+                            /** @description Angka yang tidak terverifikasi terhadap data sumber; klien wajib menampilkan peringatan. */
+                            unverified_numbers: string;
+                            model: string;
+                            duration_ms: string;
+                            /** @enum {string|null} */
+                            error: "Asisten AI gagal memproses pertanyaan." | null;
+                            disclaimer: string;
+                            created_at: string | null;
+                            finished_at: string | null;
+                        };
+                    };
+                };
+            };
+            401: components["responses"]["AuthenticationException"];
+            404: components["responses"]["ModelNotFoundException"];
+        };
+    };
+    "analytics.accuracy": {
+        parameters: {
+            query?: {
+                year?: number;
+                commodity?: string;
+                indicator?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @constant */
+                        status: "ok";
+                        data: {
+                            indikator: string;
+                            komoditas: string;
+                            tahun: string;
+                            periode: string;
+                            status: string;
+                            sumber: string;
+                            nilai_internal: number | null;
+                            nilai_bps: number;
+                            selisih_abs: number | null;
+                            selisih_persen: number | null;
+                        }[];
+                        meta: {
+                            total: number;
+                        };
+                    };
+                };
+            };
+            401: components["responses"]["AuthenticationException"];
+            422: components["responses"]["ValidationException"];
+        };
+    };
+    "analytics.mitra-workload": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @constant */
+                        status: "ok";
+                        data: {
+                            mitra_code: string;
+                            total_laporan: number;
+                            laporan_per_bulan: string;
+                            ditolak: number;
+                            tingkat_penolakan_pct: number;
+                            median_verifikasi_jam: null | number;
+                        }[];
+                        meta: {
+                            total: number;
+                        };
+                    };
+                };
+            };
+            401: components["responses"]["AuthenticationException"];
+        };
+    };
+    "analytics.monitoring": {
+        parameters: {
+            query?: {
+                year?: number;
+                month?: number;
+                quarter?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @constant */
+                        status: "ok";
+                        data: {
+                            kecamatan: {
+                                district_id: string;
+                                district_code: string;
+                                district_name: string;
+                                jumlah_laporan: number;
+                                jumlah_terverifikasi: number;
+                                median_lag_lapor_hari: number | null;
+                                median_lag_verifikasi_hari: number | null;
+                                backlog_submitted: number;
+                                ksa_luas_panen_ha: number;
+                                ksa_luas_puso_ha: number;
+                                silent: boolean;
+                            }[];
+                            ringkasan: {
+                                persen_kecamatan_terlapor: number;
+                                persen_laporan_terverifikasi: number;
+                                median_lag_lapor_hari: number | null;
+                                median_lag_verifikasi_hari: number | null;
+                                /** @constant */
+                                total_backlog: 0;
+                                total_kecamatan: number;
+                            };
+                        };
+                    };
+                };
+            };
+            401: components["responses"]["AuthenticationException"];
+            422: components["responses"]["ValidationException"];
+        };
+    };
     "audit-logs.index": {
         parameters: {
             query?: never;
@@ -1145,6 +2211,212 @@ export interface operations {
             422: components["responses"]["ValidationException"];
         };
     };
+    "reference.bmkg.forecast": {
+        parameters: {
+            query?: {
+                district_id?: number | null;
+                days?: number | null;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @constant */
+                        status: "ok";
+                        data: {
+                            district_id: string;
+                            kode: string;
+                            nama: string;
+                            hari: unknown[][];
+                        }[];
+                        kabupaten: unknown[][];
+                        meta: {
+                            /** @constant */
+                            sumber: "BMKG";
+                            atribusi: string;
+                            /** @constant */
+                            catatan: "Prakiraan cuaca BMKG, bukan hasil pengamatan lapangan.";
+                            /** @constant */
+                            zona_waktu: "Asia/Jakarta";
+                            hari: number;
+                            ditarik_pada: string | null;
+                            analisis_bmkg: string | null;
+                            status_penarikan: string | null;
+                            kedaluwarsa: boolean;
+                        };
+                    };
+                };
+            };
+            401: components["responses"]["AuthenticationException"];
+            422: components["responses"]["ValidationException"];
+        };
+    };
+    "reference.bmkg.alerts": {
+        parameters: {
+            query?: {
+                riwayat?: boolean | null;
+                district_id?: number | null;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @constant */
+                        status: "ok";
+                        data: {
+                            id: number;
+                            kode: string;
+                            kejadian: string;
+                            judul: string | null;
+                            deskripsi: string | null;
+                            tingkat: string | null;
+                            urgensi: string | null;
+                            kepastian: string | null;
+                            mulai: string | null;
+                            berakhir: string | null;
+                            aktif: boolean;
+                            infografis: string | null;
+                            kecamatan: {
+                                id: number;
+                                nama: string;
+                            }[];
+                        }[];
+                        meta: {
+                            /** @constant */
+                            sumber: "BMKG";
+                            atribusi: string;
+                            /** @constant */
+                            catatan: "Peringatan dini cuaca (nowcasting) BMKG; kecamatan terdampak ditentukan dari irisan poligon peringatan dengan wilayah Jember.";
+                        };
+                    };
+                };
+            };
+            401: components["responses"]["AuthenticationException"];
+            422: components["responses"]["ValidationException"];
+        };
+    };
+    "reference.inflation.series": {
+        parameters: {
+            query?: {
+                var_id?: number | null;
+                from?: number | null;
+                to?: number | null;
+                tahunan?: boolean | null;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @constant */
+                        status: "ok";
+                        data: {
+                            var_id: string;
+                            judul: string;
+                            satuan: string;
+                            baris: string;
+                            turunan: string;
+                            titik: {
+                                periode: string;
+                                nilai: string;
+                                tahun_dasar: string;
+                            }[];
+                        }[];
+                        meta: {
+                            /** @constant */
+                            sumber: "BPS";
+                            atribusi: string;
+                            /** @constant */
+                            catatan: "Tahun dasar IHK berganti (2012=100 s.d. 2019, 2018=100 2020–2023, 2022=100 sejak 2024); angka IHK tidak boleh disambung antartahun dasar — gunakan laju inflasi.";
+                            terkonfigurasi: boolean;
+                            penarikan_terakhir: string | null;
+                        };
+                    };
+                };
+            };
+            401: components["responses"]["AuthenticationException"];
+            422: components["responses"]["ValidationException"];
+        };
+    };
+    "reference.climate.series": {
+        parameters: {
+            query?: {
+                district_id?: number | null;
+                from?: string | null;
+                to?: string | null;
+                interval?: "harian" | "bulanan" | null;
+                source?: "era5" | "chirps" | null;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @constant */
+                        status: "ok";
+                        data: {
+                            periode: string;
+                            hujan_mm: number | null;
+                            hujan_normal_mm: number | null;
+                            anomali_hujan_pct: number | null;
+                            hari_hujan: number;
+                            hujan_harian_maks_mm: number | null;
+                            suhu_maks_c: number | null;
+                            suhu_min_c: number | null;
+                            kelembapan_pct: number | null;
+                            et0_mm: number | null;
+                            jumlah_hari: number;
+                        }[];
+                        meta: {
+                            sumber: string;
+                            atribusi: string;
+                            /** @enum {string} */
+                            catatan: "Estimasi curah hujan satelit+pos hujan, rata-rata poligon kecamatan; rata-rata kabupaten = rata-rata kecamatan. Bukan pengamatan stasiun BMKG. Hanya curah hujan." | "Estimasi reanalisis pada titik pusat kecamatan; rata-rata kabupaten = rata-rata kecamatan. Bukan pengamatan stasiun BMKG.";
+                            /** @enum {string} */
+                            cakupan: "kabupaten" | "kecamatan";
+                            district_id: number | null;
+                            interval: string;
+                            tanggal_awal: string | null;
+                            tanggal_akhir: string | null;
+                            penarikan_terakhir: string | null;
+                        };
+                    };
+                };
+            };
+            401: components["responses"]["AuthenticationException"];
+            422: components["responses"]["ValidationException"];
+        };
+    };
     "districts.index": {
         parameters: {
             query?: never;
@@ -1238,6 +2510,117 @@ export interface operations {
                     };
                 };
             };
+            422: components["responses"]["ValidationException"];
+        };
+    };
+    "regions.summary": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @constant */
+                        status: "ok";
+                        data: {
+                            total_districts: number;
+                            total_villages: number;
+                            total_sls: number;
+                            total_sls_induk: number;
+                            period: string | null;
+                        };
+                    };
+                };
+            };
+        };
+    };
+    "reference.prices.items": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @constant */
+                        status: "ok";
+                        data: components["schemas"]["ExtPriceObservation"][];
+                        meta: {
+                            /** @constant */
+                            sumber: "SISKAPERBAPO";
+                            atribusi: string;
+                            /** @constant */
+                            tingkat: "konsumen";
+                            kabkota: string;
+                            /** @constant */
+                            catatan: "Rata-rata harga konsumen dari pasar yang dipantau; susunan pasar dapat berubah antartahun.";
+                            tanggal_awal: unknown;
+                            tanggal_akhir: unknown;
+                            jumlah_tanggal: number;
+                            penarikan_terakhir: string | null;
+                        };
+                    };
+                };
+            };
+            401: components["responses"]["AuthenticationException"];
+        };
+    };
+    "reference.prices.series": {
+        parameters: {
+            query?: {
+                kode?: string | null;
+                item_id?: string | null;
+                from?: string | null;
+                to?: string | null;
+                interval?: "harian" | "bulanan" | null;
+                kabkota?: string | null;
+                termasuk_pencilan?: boolean | null;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @constant */
+                        status: "ok";
+                        data: {
+                            periode: string;
+                            item_id: number;
+                            kode: string;
+                            nama: string;
+                            satuan: string;
+                            harga: number;
+                            harga_min: number;
+                            harga_maks: number;
+                            jumlah_hari: number;
+                        }[];
+                        meta: unknown[];
+                    };
+                };
+            };
+            401: components["responses"]["AuthenticationException"];
             422: components["responses"]["ValidationException"];
         };
     };
@@ -1409,19 +2792,28 @@ export interface operations {
             content: {
                 "application/json": {
                     code: string;
-                    name: string;
+                    name?: string;
                     scientific_name?: string | null;
                     local_name?: string | null;
                     /** @enum {string} */
-                    category: "hama" | "penyakit" | "gulma";
+                    category?: "hama" | "penyakit" | "gulma";
                     /** @enum {string|null} */
                     danger_level?: "Rendah" | "Sedang" | "Tinggi" | null;
-                    target_crop?: string | null;
+                    /** @enum {string} */
+                    target_crop?: "padi" | "jagung" | "kedelai" | "ubi_kayu" | "ubi_jalar";
                     etl_reference?: number | null;
                     etl_unit?: string | null;
                     description?: string | null;
+                    attack_signs?: string | null;
+                    management?: string | null;
                     recommendations?: string | null;
-                    photo_url?: string | null;
+                    references?: string | null;
+                    photo_credit?: string | null;
+                    photo_license?: string | null;
+                    /** Format: uri */
+                    photo_license_url?: string | null;
+                    /** Format: uri */
+                    photo_source_url?: string | null;
                     is_active?: boolean;
                 };
             };
@@ -1485,6 +2877,7 @@ export interface operations {
         requestBody?: {
             content: {
                 "application/json": {
+                    code?: string;
                     name?: string;
                     scientific_name?: string | null;
                     local_name?: string | null;
@@ -1492,12 +2885,21 @@ export interface operations {
                     category?: "hama" | "penyakit" | "gulma";
                     /** @enum {string|null} */
                     danger_level?: "Rendah" | "Sedang" | "Tinggi" | null;
-                    target_crop?: string | null;
+                    /** @enum {string} */
+                    target_crop?: "padi" | "jagung" | "kedelai" | "ubi_kayu" | "ubi_jalar";
                     etl_reference?: number | null;
                     etl_unit?: string | null;
                     description?: string | null;
+                    attack_signs?: string | null;
+                    management?: string | null;
                     recommendations?: string | null;
-                    photo_url?: string | null;
+                    references?: string | null;
+                    photo_credit?: string | null;
+                    photo_license?: string | null;
+                    /** Format: uri */
+                    photo_license_url?: string | null;
+                    /** Format: uri */
+                    photo_source_url?: string | null;
                     is_active?: boolean;
                 };
             };
@@ -1513,7 +2915,7 @@ export interface operations {
                         status: "ok";
                         /** @constant */
                         message: "Master OPT berhasil diperbarui.";
-                        data: components["schemas"]["Opt"];
+                        data: components["schemas"]["Opt"] | null;
                     };
                 };
             };
@@ -1551,6 +2953,53 @@ export interface operations {
             404: components["responses"]["ModelNotFoundException"];
         };
     };
+    "opts.photo": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description The opt ID */
+                opt: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "multipart/form-data": {
+                    /**
+                     * Format: binary
+                     * @description Maximum file size: 8192 kilobytes.
+                     */
+                    photo: string;
+                    photo_credit: string;
+                    photo_license?: string | null;
+                    /** Format: uri */
+                    photo_license_url?: string | null;
+                    /** Format: uri */
+                    photo_source_url?: string | null;
+                };
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @constant */
+                        status: "ok";
+                        /** @constant */
+                        message: "Foto OPT berhasil diunggah.";
+                        data: components["schemas"]["Opt"] | null;
+                    };
+                };
+            };
+            401: components["responses"]["AuthenticationException"];
+            404: components["responses"]["ModelNotFoundException"];
+            422: components["responses"]["ValidationException"];
+        };
+    };
     "opt-proposals.index": {
         parameters: {
             query?: never;
@@ -1573,6 +3022,17 @@ export interface operations {
                 };
             };
             401: components["responses"]["AuthenticationException"];
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @constant */
+                        message: "Anda tidak memiliki akses ke daftar usulan OPT.";
+                    };
+                };
+            };
         };
     };
     "opt-proposals.store": {
@@ -1590,7 +3050,8 @@ export interface operations {
                     local_name?: string | null;
                     /** @enum {string} */
                     category?: "hama" | "penyakit" | "gulma";
-                    target_crop?: string;
+                    /** @enum {string} */
+                    target_crop?: "padi" | "jagung" | "kedelai" | "ubi_kayu" | "ubi_jalar";
                     attack_signs?: string | null;
                     description?: string | null;
                 };
@@ -1625,7 +3086,36 @@ export interface operations {
             };
             cookie?: never;
         };
-        requestBody?: never;
+        requestBody?: {
+            content: {
+                "application/json": {
+                    code?: string;
+                    name?: string;
+                    scientific_name?: string | null;
+                    local_name?: string | null;
+                    /** @enum {string} */
+                    category?: "hama" | "penyakit" | "gulma";
+                    /** @enum {string|null} */
+                    danger_level?: "Rendah" | "Sedang" | "Tinggi" | null;
+                    /** @enum {string} */
+                    target_crop?: "padi" | "jagung" | "kedelai" | "ubi_kayu" | "ubi_jalar";
+                    etl_reference?: number | null;
+                    etl_unit?: string | null;
+                    description?: string | null;
+                    attack_signs?: string | null;
+                    management?: string | null;
+                    recommendations?: string | null;
+                    references?: string | null;
+                    photo_credit?: string | null;
+                    photo_license?: string | null;
+                    /** Format: uri */
+                    photo_license_url?: string | null;
+                    /** Format: uri */
+                    photo_source_url?: string | null;
+                    is_active?: boolean;
+                };
+            };
+        };
         responses: {
             200: {
                 headers: {
@@ -1643,17 +3133,7 @@ export interface operations {
             };
             401: components["responses"]["AuthenticationException"];
             404: components["responses"]["ModelNotFoundException"];
-            422: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": {
-                        /** @constant */
-                        message: "Usulan ini sudah disetujui.";
-                    };
-                };
-            };
+            422: components["responses"]["ValidationException"];
         };
     };
     "opt-proposals.reject": {
@@ -1685,6 +3165,100 @@ export interface operations {
                         /** @constant */
                         message: "Usulan OPT ditolak.";
                         data: components["schemas"]["OptProposal"];
+                    };
+                };
+            };
+            401: components["responses"]["AuthenticationException"];
+            404: components["responses"]["ModelNotFoundException"];
+            422: components["responses"]["ValidationException"];
+        };
+    };
+    "periods.index": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @constant */
+                        status: "ok";
+                        data: components["schemas"]["PeriodClosure"][];
+                    };
+                };
+            };
+            401: components["responses"]["AuthenticationException"];
+        };
+    };
+    "periods.close": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    year: number;
+                    /** @enum {string} */
+                    period_type: "month" | "quarter" | "subround" | "year";
+                    period_value: string;
+                    note?: string | null;
+                };
+            };
+        };
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @constant */
+                        status: "ok";
+                        data: components["schemas"]["PeriodClosure"];
+                    };
+                };
+            };
+            401: components["responses"]["AuthenticationException"];
+            422: components["responses"]["ValidationException"];
+        };
+    };
+    "periods.reopen": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description The closure ID */
+                closure: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    note: string;
+                };
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @constant */
+                        status: "ok";
+                        data: components["schemas"]["PeriodClosure"];
                     };
                 };
             };
@@ -1750,7 +3324,89 @@ export interface operations {
             422: components["responses"]["ValidationException"];
         };
     };
-    "phenomena.summary": {
+    "phenomena.pdrb": {
+        parameters: {
+            query: {
+                year?: number;
+                quarter: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @constant */
+                        status: "ok";
+                        data: unknown[];
+                    };
+                };
+            };
+            401: components["responses"]["AuthenticationException"];
+            422: components["responses"]["ValidationException"];
+        };
+    };
+    "phenomena.v1.district-geo": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @constant */
+                        type: "FeatureCollection";
+                        features: ({
+                            /** @constant */
+                            type: "Feature";
+                            properties: {
+                                id: number;
+                                code: string;
+                                name: string;
+                                centroid: {
+                                    latitude: number;
+                                    longitude: number;
+                                } | null;
+                            };
+                            geometry: unknown;
+                        } | {
+                            /** @constant */
+                            type: "Feature";
+                            properties: {
+                                id: number;
+                                code: string;
+                                name: string;
+                                centroid: {
+                                    latitude: number;
+                                    longitude: number;
+                                } | null;
+                            };
+                            geometry: null;
+                        })[];
+                        meta: {
+                            count: number;
+                            simplify: unknown;
+                        };
+                    };
+                };
+            };
+            401: components["responses"]["AuthenticationException"];
+        };
+    };
+    "phenomena.v1.trend": {
         parameters: {
             query?: never;
             header?: never;
@@ -1768,62 +3424,9 @@ export interface operations {
                         /** @constant */
                         status: "ok";
                         data: {
-                            period_label: string;
-                            coverage: {
-                                total_districts: number;
-                                reporting_districts: number;
-                                blank_spot_districts: unknown[];
-                            };
-                            matrix: {
-                                district_id: number;
-                                district_code: string;
-                                district_name: string;
-                                total_reports: number;
-                                verified_reports: number;
-                                pest_count: number;
-                                irrigation_count: number;
-                                fertilizer_count: number;
-                                harvest_count: number;
-                                weather_count: number;
-                                equipment_count: number;
-                                affected_pest_ha: number;
-                                impacted_weather_ha: number;
-                                harvest_area_ha: number;
-                                avg_productivity_ton_ha: number | null;
-                                avg_farmer_price_rp: number | null;
-                                above_etl_count: number;
-                                narrative: string;
-                                ksa_harvest_ha: number;
-                                ksa_puso_ha: number;
-                                ksa_production_ton: number;
-                            }[];
-                            regency: {
-                                /** @constant */
-                                district_id: 0;
-                                /** @constant */
-                                district_code: "3509";
-                                /** @constant */
-                                district_name: "Kabupaten Jember";
-                                total_reports: number;
-                                verified_reports: number;
-                                pest_count: number;
-                                irrigation_count: number;
-                                fertilizer_count: number;
-                                harvest_count: number;
-                                weather_count: number;
-                                equipment_count: number;
-                                affected_pest_ha: number;
-                                impacted_weather_ha: number;
-                                harvest_area_ha: number;
-                                avg_productivity_ton_ha: number | null;
-                                avg_farmer_price_rp: number | null;
-                                above_etl_count: number;
-                                ksa_harvest_ha: number;
-                                ksa_puso_ha: number;
-                                ksa_production_ton: number;
-                            };
-                            ksa_anomalies: unknown[];
-                            narratives: unknown[];
+                            year: number;
+                            months: string[];
+                            previous_year: string[];
                         };
                     };
                 };
@@ -1831,7 +3434,157 @@ export interface operations {
             401: components["responses"]["AuthenticationException"];
         };
     };
+    "phenomena.district-geo": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @constant */
+                        type: "FeatureCollection";
+                        features: ({
+                            /** @constant */
+                            type: "Feature";
+                            properties: {
+                                id: number;
+                                code: string;
+                                name: string;
+                                centroid: {
+                                    latitude: number;
+                                    longitude: number;
+                                } | null;
+                            };
+                            geometry: unknown;
+                        } | {
+                            /** @constant */
+                            type: "Feature";
+                            properties: {
+                                id: number;
+                                code: string;
+                                name: string;
+                                centroid: {
+                                    latitude: number;
+                                    longitude: number;
+                                } | null;
+                            };
+                            geometry: null;
+                        })[];
+                        meta: {
+                            count: number;
+                            simplify: unknown;
+                        };
+                    };
+                };
+            };
+            401: components["responses"]["AuthenticationException"];
+        };
+    };
+    "phenomena.trend": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @constant */
+                        status: "ok";
+                        data: {
+                            year: number;
+                            months: string[];
+                            previous_year: string[];
+                        };
+                    };
+                };
+            };
+            401: components["responses"]["AuthenticationException"];
+        };
+    };
+    "phenomena.summary": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @constant */
+                        status: "ok";
+                        data: unknown[];
+                    };
+                };
+            };
+            401: components["responses"]["AuthenticationException"];
+        };
+    };
     "phenomena.export": {
+        parameters: {
+            query?: {
+                with_metadata?: boolean;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    "Transfer-Encoding": "chunked";
+                    [name: string]: unknown;
+                };
+                content: {
+                    "text/csv; charset=UTF-8": string;
+                };
+            };
+            401: components["responses"]["AuthenticationException"];
+        };
+    };
+    "phenomena.export.xlsx": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    "Transfer-Encoding": "chunked";
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet": string;
+                };
+            };
+            401: components["responses"]["AuthenticationException"];
+        };
+    };
+    "phenomena.export.microdata": {
         parameters: {
             query?: never;
             header?: never;
@@ -1850,6 +3603,323 @@ export interface operations {
                 };
             };
             401: components["responses"]["AuthenticationException"];
+        };
+    };
+    "reference.ksa.index": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @constant */
+                        status: "ok";
+                        data: {
+                            id: number;
+                            district_id: number;
+                            year: number;
+                            month: number;
+                            commodity: string;
+                            harvest_area_ha: number;
+                            puso_area_ha: number;
+                            bera_area_ha: number;
+                            planted_area_ha: number;
+                            estimated_production_ton: number;
+                            /** Format: date-time */
+                            created_at: string | null;
+                            /** Format: date-time */
+                            updated_at: string | null;
+                            source: string;
+                            release_status: string;
+                            /** Format: date */
+                            released_at: string | null;
+                            data_version: string | null;
+                            imported_by: number | null;
+                            /** Format: date-time */
+                            imported_at: string | null;
+                            kode_kecamatan: string;
+                            is_simulated: boolean;
+                        }[];
+                        meta: {
+                            total: number;
+                        };
+                    };
+                };
+            };
+            401: components["responses"]["AuthenticationException"];
+        };
+    };
+    "reference.ksa-phases": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @constant */
+                        status: "ok";
+                        data: components["schemas"]["KsaPhase"][];
+                        meta: {
+                            commodity: string;
+                            total: number;
+                        };
+                    };
+                };
+            };
+            401: components["responses"]["AuthenticationException"];
+        };
+    };
+    "reference.crop-phases": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @constant */
+                        status: "ok";
+                        data: components["schemas"]["CropPhase"][];
+                        meta: {
+                            /** @constant */
+                            commodity: "padi";
+                            total: number;
+                            fallback: boolean;
+                        };
+                    };
+                };
+            };
+            401: components["responses"]["AuthenticationException"];
+        };
+    };
+    "reference.commodities": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @constant */
+                        status: "ok";
+                        data: components["schemas"]["Commodity"][];
+                        meta: {
+                            total: number;
+                        };
+                    };
+                };
+            };
+            401: components["responses"]["AuthenticationException"];
+        };
+    };
+    "reference.metadata": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @constant */
+                        status: "ok";
+                        data: string;
+                    };
+                };
+            };
+            401: components["responses"]["AuthenticationException"];
+        };
+    };
+    "reference.imports": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @constant */
+                        status: "ok";
+                        data: components["schemas"]["ReferenceImport"][];
+                    };
+                };
+            };
+            401: components["responses"]["AuthenticationException"];
+        };
+    };
+    "reference.ksa.import": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "multipart/form-data": {
+                    /**
+                     * Format: binary
+                     * @description Maximum file size: 5120 kilobytes.
+                     */
+                    file: string;
+                    /** @default false */
+                    force?: boolean;
+                };
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @constant */
+                        status: "ok";
+                        data: {
+                            /** @constant */
+                            inserted: 0;
+                            /** @constant */
+                            updated: 0;
+                            rejected: string[];
+                        };
+                    };
+                };
+            };
+            401: components["responses"]["AuthenticationException"];
+            422: components["responses"]["ValidationException"];
+        };
+    };
+    "reference.lbs.import": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "multipart/form-data": {
+                    /**
+                     * Format: binary
+                     * @description Maximum file size: 5120 kilobytes.
+                     */
+                    file: string;
+                    /** @default false */
+                    force?: boolean;
+                };
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @constant */
+                        status: "ok";
+                        data: {
+                            updated: number;
+                            rejected: {
+                                baris: number;
+                                /** @constant */
+                                alasan: "Data LBS tidak valid.";
+                            }[];
+                        };
+                    };
+                };
+            };
+            401: components["responses"]["AuthenticationException"];
+            422: components["responses"]["ValidationException"];
+        };
+    };
+    "reference.bps-releases.import": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "multipart/form-data": {
+                    /**
+                     * Format: binary
+                     * @description Maximum file size: 5120 kilobytes.
+                     */
+                    file: string;
+                    /** @default false */
+                    force?: boolean;
+                };
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @constant */
+                        status: "ok";
+                        data: {
+                            inserted: number;
+                            updated: number;
+                            rejected: {
+                                baris: number;
+                                /** @constant */
+                                alasan: "Data rilis BPS tidak valid.";
+                            }[];
+                        };
+                    };
+                };
+            };
+            401: components["responses"]["AuthenticationException"];
+            422: components["responses"]["ValidationException"];
         };
     };
     "reports.index": {
@@ -1874,7 +3944,7 @@ export interface operations {
                     "application/json": {
                         /** @constant */
                         status: "ok";
-                        data: components["schemas"]["Report"][];
+                        data: unknown[] | components["schemas"]["Report"][];
                         meta: {
                             current_page: number;
                             last_page: number;
@@ -1906,6 +3976,8 @@ export interface operations {
                     action?: "draft" | "submit" | null;
                     /** Format: date-time */
                     report_date?: string | null;
+                    /** Format: date-time */
+                    event_date?: string | null;
                     district_id: number;
                     village_id?: number | null;
                     sls_id?: number | null;
@@ -1914,14 +3986,10 @@ export interface operations {
                     latitude?: number | null;
                     longitude?: number | null;
                     notes?: string | null;
-                    /**
-                     * @description Konteks Statistik BPS (KSA / Ubinan / PDRB)
-                     * @enum {string|null}
-                     */
-                    commodity?: "padi" | "jagung" | "kedelai" | "tembakau" | "tebu" | "edamame" | "cabai" | "hortikultura" | "lainnya" | "non_komoditas" | null;
+                    /** @description Konteks Statistik BPS (KSA / Ubinan / PDRB) */
+                    commodity?: string | null;
                     ksa_segment_code?: string | null;
-                    /** @enum {string|null} */
-                    ksa_phase?: "Vegetatif 1" | "Vegetatif 2" | "Generatif" | "Panen" | "Persiapan Lahan" | "Bera" | "Puso" | "Bukan Sawah" | null;
+                    ksa_phase?: string | null;
                     statistical_impacts?: ("luas_panen" | "produktivitas" | "jadwal_tanam" | "harga_petani" | "alih_fungsi_lahan")[] | null;
                     /** @description Foto lampiran (opsional untuk draf; wajib minimal 1 saat submit) */
                     photos?: string[];
@@ -1957,9 +4025,9 @@ export interface operations {
                     fertilizer_detail?: {
                         /** @enum {string} */
                         fertilizer_type?: "Urea" | "NPK Phonska" | "ZA" | "SP-36" | "Organik" | "Lainnya";
-                        dosage_amount?: number;
-                        /** @enum {string} */
-                        dosage_unit?: "kg/ha" | "liter/ha" | "kuintal/ha" | "kg";
+                        dosage_amount?: number | null;
+                        /** @enum {string|null} */
+                        dosage_unit?: "kg/ha" | "liter/ha" | "kuintal/ha" | "kg" | null;
                         /** @enum {string|null} */
                         application_method?: "Tebar" | "Kocor" | "Semprot" | "Benam" | null;
                         /** @enum {string|null} */
@@ -1975,6 +4043,19 @@ export interface operations {
                         /** @enum {string} */
                         volume_unit?: "ton" | "kuintal" | "kg";
                         farmer_price_per_kg?: number | null;
+                        /**
+                         * @description Panen versi Ubinan (P1-1); padi wajib mencantumkan jenis hasil & metode.
+                         * @enum {string|null}
+                         */
+                        yield_type?: "GKP" | "GKG" | "pipilan_kering" | "tongkol_basah" | "segar" | "lainnya" | null;
+                        /** @enum {string|null} */
+                        price_quality?: "GKP" | "GKG" | "lainnya" | null;
+                        /** @enum {string|null} */
+                        buyer_type?: "tengkulak" | "penggilingan" | "Bulog" | "lainnya" | null;
+                        /** @enum {string|null} */
+                        measurement_method?: "ubinan_2_5x2_5" | "timbang" | "taksiran_petani" | null;
+                        plot_weight_kg?: number | null;
+                        plot_size_m2?: number | null;
                     };
                     /** @description §5.6 Cuaca */
                     weather_detail?: {
@@ -2030,6 +4111,17 @@ export interface operations {
                 };
             };
             401: components["responses"]["AuthenticationException"];
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @constant */
+                        message: "UUID klien sudah digunakan oleh laporan pengguna lain.";
+                    };
+                };
+            };
             422: components["responses"]["ValidationException"];
         };
     };
@@ -2087,7 +4179,7 @@ export interface operations {
                     "application/json": {
                         /** @constant */
                         status: "ok";
-                        data: components["schemas"]["Report"];
+                        data: string | components["schemas"]["Report"];
                     };
                 };
             };
@@ -2123,6 +4215,8 @@ export interface operations {
                     report_type?: "pest" | "irrigation" | "fertilizer" | "harvest" | "weather" | "equipment";
                     /** Format: date-time */
                     report_date?: string;
+                    /** Format: date-time */
+                    event_date?: string;
                     district_id?: number;
                     village_id?: number | null;
                     sls_id?: number | null;
@@ -2131,11 +4225,9 @@ export interface operations {
                     latitude?: number | null;
                     longitude?: number | null;
                     notes?: string | null;
-                    /** @enum {string|null} */
-                    commodity?: "padi" | "jagung" | "kedelai" | "tembakau" | "tebu" | "edamame" | "cabai" | "hortikultura" | "lainnya" | "non_komoditas" | null;
+                    commodity?: string | null;
                     ksa_segment_code?: string | null;
-                    /** @enum {string|null} */
-                    ksa_phase?: "Vegetatif 1" | "Vegetatif 2" | "Generatif" | "Panen" | "Persiapan Lahan" | "Bera" | "Puso" | "Bukan Sawah" | null;
+                    ksa_phase?: string | null;
                     statistical_impacts?: ("luas_panen" | "produktivitas" | "jadwal_tanam" | "harga_petani" | "alih_fungsi_lahan")[] | null;
                     pest_detail?: {
                         opt_id?: number;
@@ -2164,23 +4256,39 @@ export interface operations {
                         action_taken?: string | null;
                     };
                     fertilizer_detail?: {
-                        fertilizer_type?: string | null;
+                        /** @enum {string|null} */
+                        fertilizer_type?: "Urea" | "NPK Phonska" | "ZA" | "SP-36" | "Organik" | "Lainnya" | null;
                         dosage_amount?: number | null;
-                        dosage_unit?: string | null;
-                        application_method?: string | null;
-                        availability_status?: string | null;
+                        /** @enum {string|null} */
+                        dosage_unit?: "kg/ha" | "liter/ha" | "kuintal/ha" | "kg" | null;
+                        /** @enum {string|null} */
+                        application_method?: "Tebar" | "Kocor" | "Semprot" | "Benam" | null;
+                        /** @enum {string|null} */
+                        availability_status?: "Tersedia" | "Langka" | "Terlambat" | "Harga Tinggi" | null;
                         related_opt_id?: number | null;
                     };
                     harvest_detail?: {
-                        commodity?: string | null;
+                        commodity?: string;
                         variety?: string | null;
                         harvest_area_ha?: number | null;
                         harvest_volume?: number | null;
-                        volume_unit?: string | null;
+                        /** @enum {string|null} */
+                        volume_unit?: "ton" | "kuintal" | "kg" | null;
                         farmer_price_per_kg?: number | null;
+                        /** @enum {string|null} */
+                        yield_type?: "GKP" | "GKG" | "pipilan_kering" | "tongkol_basah" | "segar" | "lainnya" | null;
+                        /** @enum {string|null} */
+                        price_quality?: "GKP" | "GKG" | "lainnya" | null;
+                        /** @enum {string|null} */
+                        buyer_type?: "tengkulak" | "penggilingan" | "Bulog" | "lainnya" | null;
+                        /** @enum {string|null} */
+                        measurement_method?: "ubinan_2_5x2_5" | "timbang" | "taksiran_petani" | null;
+                        plot_weight_kg?: number | null;
+                        plot_size_m2?: number | null;
                     };
                     weather_detail?: {
-                        weather_condition?: string | null;
+                        /** @enum {string|null} */
+                        weather_condition?: "Cerah" | "Berawan" | "Hujan Ringan" | "Hujan Lebat" | "Angin Kencang" | "Banjir" | "Kekeringan" | null;
                         temperature_c?: number | null;
                         humidity_pct?: number | null;
                         rainfall_mm?: number | null;
@@ -2189,10 +4297,12 @@ export interface operations {
                         impacted_area_ha?: number | null;
                     };
                     equipment_detail?: {
-                        equipment_category?: string | null;
+                        /** @enum {string|null} */
+                        equipment_category?: "Traktor Roda 2" | "Traktor Roda 4" | "Pompa Air" | "Combine Harvester" | "Transplanter" | "Sprayer" | "Lainnya" | null;
                         equipment_name?: string | null;
                         unit_count?: number | null;
-                        condition_status?: string | null;
+                        /** @enum {string|null} */
+                        condition_status?: "Baik" | "Rusak Ringan" | "Rusak Berat" | "Hilang/Tidak Aktif" | null;
                         ownership_group?: string | null;
                     };
                 };
@@ -2385,6 +4495,9 @@ export interface operations {
                     "application/json": {
                         /** @constant */
                         message: "Anda tidak memiliki akses ke laporan ini.";
+                    } | {
+                        /** @constant */
+                        message: "Anda tidak memiliki akses ke tindak lanjut laporan ini.";
                     };
                 };
             };
@@ -2445,6 +4558,83 @@ export interface operations {
             };
             404: components["responses"]["ModelNotFoundException"];
             422: components["responses"]["ValidationException"];
+        };
+    };
+    "reports.weather-comparison": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description The report ID */
+                report: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @constant */
+                        status: "ok";
+                        data: {
+                            tanggal: string | null;
+                            kondisi_laporan: string | null;
+                            sumber: unknown[];
+                            /** @enum {string} */
+                            kesimpulan: "sesuai" | "berbeda";
+                            pesan: string | "Tidak ada pertentangan jelas antara laporan dan data cuaca eksternal.";
+                        } | {
+                            tanggal: string | null;
+                            kondisi_laporan: string | null;
+                            sumber: unknown[];
+                            /** @constant */
+                            kesimpulan: "tidak_ada_data";
+                            /** @constant */
+                            pesan: "Belum ada data cuaca eksternal untuk tanggal dan wilayah laporan ini.";
+                        } | {
+                            tanggal: string | null;
+                            kondisi_laporan: string | null;
+                            sumber: string[];
+                            /** @constant */
+                            kesimpulan: "tidak_ada_data";
+                            /** @constant */
+                            pesan: "Belum ada data cuaca eksternal untuk tanggal dan wilayah laporan ini.";
+                        };
+                        meta: {
+                            /** @constant */
+                            catatan: "Data eksternal adalah prakiraan/estimasi tingkat desa atau kecamatan, bukan pengamatan di lokasi laporan. Hanya sebagai bahan verifikasi.";
+                        };
+                    };
+                };
+            };
+            401: components["responses"]["AuthenticationException"];
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @constant */
+                        message: "Anda tidak memiliki akses ke laporan ini.";
+                    };
+                };
+            };
+            404: components["responses"]["ModelNotFoundException"];
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @constant */
+                        message: "Pembanding cuaca hanya untuk laporan cuaca.";
+                    };
+                };
+            };
         };
     };
     "reports.verify": {
@@ -2575,11 +4765,73 @@ export interface operations {
                             district_id: string;
                             code: string;
                             name: string;
+                            /** @description total_sls = jumlah sub-SLS (unit terkecil Wilkerstat); total_sls_induk = idsls unik. */
                             total_sls: number;
+                            total_sls_induk: number;
                             total_villages: number;
                             total_kk: number;
                             total_muatan: number;
                             total_luas_ha: number;
+                        };
+                    };
+                };
+            };
+            404: components["responses"]["ModelNotFoundException"];
+        };
+    };
+    "districts.sls-geo": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description The district ID */
+                district: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @constant */
+                        type: "FeatureCollection";
+                        features: {
+                            /** @constant */
+                            type: "Feature";
+                            properties: {
+                                idsls: string;
+                                idsubsls: string;
+                                kdsubsls: string;
+                                code: string;
+                                name: string;
+                                kk: number | null;
+                                muatan: number | null;
+                                luas: number | null;
+                                village_id: number;
+                                district_id: number;
+                                village_name: string;
+                                district_name: string;
+                            };
+                            geometry: unknown;
+                        }[];
+                        meta: {
+                            count: number;
+                            simplify: number;
+                        };
+                    } | {
+                        /** @constant */
+                        type: "FeatureCollection";
+                        features: string[];
+                        meta: {
+                            /** @constant */
+                            count: 0;
+                            simplify: number;
+                            /** @constant */
+                            note: "Geometri batas SLS hanya tersedia pada PostgreSQL/PostGIS.";
                         };
                     };
                 };
@@ -2607,12 +4859,73 @@ export interface operations {
                     "application/json": {
                         /** @constant */
                         status: "ok";
-                        data: components["schemas"]["Sls"][];
+                        data: Record<string, never>[];
                         summary: {
                             total_sls: number;
+                            total_sls_induk: number;
                             total_kk: number;
                             total_muatan: number;
                             total_luas_ha: number;
+                        };
+                    };
+                };
+            };
+            404: components["responses"]["ModelNotFoundException"];
+        };
+    };
+    "villages.sls-geo": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description The village ID */
+                village: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @constant */
+                        type: "FeatureCollection";
+                        features: {
+                            /** @constant */
+                            type: "Feature";
+                            properties: {
+                                idsls: string;
+                                idsubsls: string;
+                                kdsubsls: string;
+                                code: string;
+                                name: string;
+                                kk: number | null;
+                                muatan: number | null;
+                                luas: number | null;
+                                village_id: number;
+                                district_id: number;
+                                village_name: string;
+                                district_name: string;
+                            };
+                            geometry: unknown;
+                        }[];
+                        meta: {
+                            count: number;
+                            simplify: number;
+                        };
+                    } | {
+                        /** @constant */
+                        type: "FeatureCollection";
+                        features: string[];
+                        meta: {
+                            /** @constant */
+                            count: 0;
+                            simplify: number;
+                            /** @constant */
+                            note: "Geometri batas SLS hanya tersedia pada PostgreSQL/PostGIS.";
                         };
                     };
                 };
@@ -2665,6 +4978,7 @@ export interface operations {
                     email: string;
                     phone?: string | null;
                     nip?: string | null;
+                    mitra_code?: string | null;
                     password: string;
                     /** @enum {string} */
                     role: "superadmin" | "admin" | "operator" | "statistisi" | "petugas" | "viewer";
@@ -2689,6 +5003,7 @@ export interface operations {
                             email: string;
                             phone: string | null;
                             nip: string | null;
+                            mitra_code: string | null;
                             is_active: boolean;
                             must_change_password: boolean;
                             assigned_district_id: number | null;
@@ -2748,6 +5063,7 @@ export interface operations {
                             email: string;
                             phone: string | null;
                             nip: string | null;
+                            mitra_code: string | null;
                             is_active: boolean;
                             must_change_password: boolean;
                             assigned_district_id: number | null;
@@ -2788,6 +5104,7 @@ export interface operations {
                     email?: string;
                     phone?: string | null;
                     nip?: string | null;
+                    mitra_code?: string | null;
                     /** @enum {string} */
                     role?: "superadmin" | "admin" | "operator" | "statistisi" | "petugas" | "viewer";
                     assigned_district_id?: number | null;

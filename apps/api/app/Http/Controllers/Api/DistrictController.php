@@ -14,6 +14,27 @@ use Illuminate\Http\Request;
 final class DistrictController extends Controller
 {
     /**
+     * Ringkasan cakupan master wilayah (dihitung dari database, bukan angka tetap):
+     * kecamatan, desa/kelurahan, sub-SLS aktif (unit terkecil), dan SLS induk.
+     */
+    public function summary(): JsonResponse
+    {
+        $period = Sls::activePeriod();
+        $sls = Sls::query()->aktif()->when($period !== null, fn ($q) => $q->where('period', $period));
+
+        return response()->json([
+            'status' => 'ok',
+            'data' => [
+                'total_districts' => District::count(),
+                'total_villages' => Village::count(),
+                'total_sls' => (clone $sls)->count(),
+                'total_sls_induk' => (clone $sls)->distinct()->count('idsls'),
+                'period' => $period,
+            ],
+        ]);
+    }
+
+    /**
      * Menampilkan daftar 31 kecamatan di Kabupaten Jember beserta koordinat dan jumlah desa.
      */
     public function index(): JsonResponse
@@ -91,7 +112,13 @@ final class DistrictController extends Controller
 
         $nearestSls = null;
         $slsDistance = null;
-        foreach (Sls::where('village_id', $nearestVillage->id)
+        // P3-3: reverse-geocoding hanya memakai SLS periode aktif.
+        $activePeriod = Sls::activePeriod();
+        $slsQuery = Sls::where('village_id', $nearestVillage->id)->aktif();
+        if ($activePeriod !== null) {
+            $slsQuery->where('period', $activePeriod);
+        }
+        foreach ($slsQuery
             ->whereNotNull('latitude')
             ->whereNotNull('longitude')
             ->get() as $sls) {

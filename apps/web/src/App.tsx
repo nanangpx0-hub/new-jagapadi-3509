@@ -1,8 +1,8 @@
-import { useState } from 'react';
+import React, { lazy, Suspense, useState } from 'react';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { BrowserRouter, Navigate, Route, Routes } from 'react-router-dom';
 import { AppShell } from './components/AppShell';
-import { AuthProvider } from './lib/auth';
+import { AuthProvider, useAuth } from './lib/auth';
 import { ThemeProvider } from './lib/theme';
 import { AkunPage } from './pages/AkunPage';
 import { AuditLogsPage } from './pages/AuditLogsPage';
@@ -10,7 +10,7 @@ import { HomePage } from './pages/HomePage';
 import { LoginPage } from './pages/LoginPage';
 import { MapPage } from './pages/MapPage';
 import { OptsPage } from './pages/OptsPage';
-import { PhenomenaPage } from './pages/PhenomenaPage';
+import { ReferenceImportPage } from './pages/ReferenceImportPage';
 import { ReportDetailPage } from './pages/ReportDetailPage';
 import { ReportEditPage } from './pages/ReportEditPage';
 import { ReportNewPage } from './pages/ReportNewPage';
@@ -18,7 +18,29 @@ import { ReportsPage } from './pages/ReportsPage';
 import { StatusPage } from './pages/StatusPage';
 import { UsersPage } from './pages/UsersPage';
 import { WilayahPage } from './pages/WilayahPage';
-import { Sprout } from 'lucide-react';
+import { Sprout, Loader2 } from 'lucide-react';
+import { Button } from '@/components/ui/button';
+
+const PhenomenaPage = lazy(() => import('./pages/PhenomenaPage'));
+const PhenomenaPrintPage = lazy(() => import('./pages/PhenomenaPrintPage'));
+const ExternalDataPage = lazy(() => import('./pages/ExternalDataPage'));
+const StrategicDataPage = lazy(() => import('./pages/StrategicDataPage'));
+
+function RequireAuth({ children }: { children: React.ReactNode }) {
+  const { isAuthenticated } = useAuth();
+  if (!isAuthenticated) {
+    return <Navigate to="/login" replace />;
+  }
+  return <>{children}</>;
+}
+
+function PageLoader() {
+  return (
+    <div className="flex h-64 items-center justify-center">
+      <Loader2 size={32} className="animate-spin text-tinta3" />
+    </div>
+  );
+}
 
 function NotFound() {
   return (
@@ -26,9 +48,9 @@ function NotFound() {
       <Sprout size={40} className="text-tinta3" aria-hidden="true" />
       <h1 className="font-display text-2xl font-bold text-tinta">Halaman tidak ditemukan</h1>
       <p className="max-w-sm text-sm text-tinta2">Alamat yang Anda buka tidak tersedia. Periksa kembali tautan Anda.</p>
-      <a href="/" className="mt-2 inline-flex min-h-11 items-center rounded-md bg-cta px-5 text-sm font-bold text-ctafg">
-        Kembali ke Beranda
-      </a>
+      <Button asChild className="mt-2 inline-flex min-h-11 items-center rounded-md bg-cta px-5 text-sm font-bold text-ctafg hover:bg-cta/90">
+        <a href="/">Kembali ke Beranda</a>
+      </Button>
     </div>
   );
 }
@@ -50,6 +72,16 @@ export default function App() {
           <BrowserRouter>
             <Routes>
               <Route path="/login" element={<LoginPage />} />
+              <Route
+                path="/fenomena/cetak"
+                element={
+                  <RequireAuth>
+                    <Suspense fallback={<PageLoader />}>
+                      <PhenomenaPrintPage />
+                    </Suspense>
+                  </RequireAuth>
+                }
+              />
               <Route element={<AppShell />}>
                 <Route path="/" element={<HomePage />} />
                 <Route path="/reports" element={<ReportsPage />} />
@@ -60,7 +92,31 @@ export default function App() {
                 <Route path="/opts" element={<OptsPage />} />
                 <Route path="/users" element={<UsersPage />} />
                 <Route path="/peta" element={<MapPage />} />
-                <Route path="/fenomena" element={<PhenomenaPage />} />
+                <Route
+                  path="/fenomena"
+                  element={
+                    <Suspense fallback={<PageLoader />}>
+                      <PhenomenaPage />
+                    </Suspense>
+                  }
+                />
+                <Route
+                  path="/harga-iklim"
+                  element={
+                    <Suspense fallback={<PageLoader />}>
+                      <ExternalDataPage />
+                    </Suspense>
+                  }
+                />
+                <Route
+                  path="/data-strategis"
+                  element={
+                    <Suspense fallback={<PageLoader />}>
+                      <StrategicDataPage />
+                    </Suspense>
+                  }
+                />
+                <Route path="/referensi/import" element={<ReferenceImportPage />} />
                 <Route path="/audit-logs" element={<AuditLogsPage />} />
                 <Route path="/status" element={<StatusPage />} />
                 <Route path="/akun" element={<AkunPage />} />

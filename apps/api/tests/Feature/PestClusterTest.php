@@ -53,7 +53,10 @@ final class PestClusterTest extends TestCase
         $user = User::where('email', 'admin@jagapadi.test')->firstOrFail();
         $district = District::firstOrFail();
         $village = Village::where('district_id', $district->id)->firstOrFail();
-        $opt = Opt::firstOrFail();
+        $opt = Opt::create([
+            'code' => 'UJI-CLUSTER-'.substr(uniqid(), -6), 'name' => 'OPT Uji Kluster',
+            'category' => 'Hama', 'is_active' => true,
+        ]);
         $today = now()->toDateString();
 
         // Tiga titik berdekatan (dalam eps 0.02°) + satu titik jauh + Ringan + Draf (harus terfilter).
@@ -64,7 +67,7 @@ final class PestClusterTest extends TestCase
         $this->makePestReport($user, $district, $village, $opt, 'Submitted', 'Ringan', 113.643, -8.219, 9.0, $today);
         $this->makePestReport($user, $district, $village, $opt, 'Draf', 'Berat', 113.644, -8.218, 9.0, $today);
 
-        $response = $this->actingAs($user)->getJson('/api/reports/pest-clusters?days=7');
+        $response = $this->actingAs($user)->getJson('/api/reports/pest-clusters?days=7&opt_id='.$opt->id);
 
         $response
             ->assertOk()
@@ -84,20 +87,23 @@ final class PestClusterTest extends TestCase
         $user = User::where('email', 'admin@jagapadi.test')->firstOrFail();
         $district = District::firstOrFail();
         $village = Village::where('district_id', $district->id)->firstOrFail();
-        $opt = Opt::firstOrFail();
+        $opt = Opt::create([
+            'code' => 'UJI-CLUSTER-'.substr(uniqid(), -6), 'name' => 'OPT Uji Kluster',
+            'category' => 'Hama', 'is_active' => true,
+        ]);
         $oldDate = now()->subDays(30)->toDateString();
 
         $this->makePestReport($user, $district, $village, $opt, 'Submitted', 'Berat', 113.642, -8.218, 2.0, $oldDate);
         $this->makePestReport($user, $district, $village, $opt, 'Submitted', 'Berat', 113.645, -8.219, 2.0, $oldDate);
 
         $this->actingAs($user)
-            ->getJson('/api/reports/pest-clusters?days=7')
+            ->getJson('/api/reports/pest-clusters?days=7&opt_id='.$opt->id)
             ->assertOk()
             ->assertJsonPath('meta.total_points', 0)
             ->assertJsonPath('features', []);
 
         $this->actingAs($user)
-            ->getJson('/api/reports/pest-clusters?days=30')
+            ->getJson('/api/reports/pest-clusters?days=30&opt_id='.$opt->id)
             ->assertOk()
             ->assertJsonPath('meta.total_points', 2);
     }

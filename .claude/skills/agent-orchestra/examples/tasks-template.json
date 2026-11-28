@@ -1,0 +1,58 @@
+{
+  "workers": [
+    {
+      "id": "backend-api",
+      "role": "Backend & Security Auditor",
+      "agent": "backend-auditor",
+      "model": "opencode/deepseek-v4.1-flash-free",
+      "fallbacks": [
+        "opencode/tidepool-alpha-free",
+        "opencode/beam-free"
+      ],
+      "prompt": "Lakukan audit read-only pada lapisan backend, autentikasi, otorisasi/RBAC, validasi input, keamanan query database, dan integritas logika bisnis. JANGAN membaca .env (boleh .env.example). Cantumkan path file aktual, nama fungsi/kelas, serta klasifikasi dampak P0/P1/P2."
+    },
+    {
+      "id": "frontend-web",
+      "role": "Frontend & UX Auditor",
+      "agent": "frontend-auditor",
+      "model": "opencode/mimo-v2.6-flash-free",
+      "fallbacks": [
+        "opencode/tidepool-alpha-free",
+        "opencode/beam-free"
+      ],
+      "prompt": "Lakukan audit read-only pada lapisan frontend (views/pages/components/assets JS-CSS), kontrak API vs backend, potensi DOM XSS, propagasi CSRF/auth token, aksesibilitas dasar, dan responsivitas UI. Cantumkan path file aktual serta klasifikasi P0/P1/P2."
+    },
+    {
+      "id": "arch-infra",
+      "role": "Architect & Infra Analyst",
+      "agent": "architect-analyst",
+      "model": "opencode/tidepool-alpha-free",
+      "fallbacks": [
+        "opencode/beam-free",
+        "opencode/iceman-free"
+      ],
+      "prompt": "Lakukan analisis read-only pada arsitektur sistem, integrasi layanan eksternal, konfigurasi Docker/Web Server/deploy scripts, manajemen env, serta keselarasan dokumentasi vs implementasi aktual. JANGAN membaca .env rahasia. Klasifikasikan temuan ke P0/P1/P2."
+    },
+    {
+      "id": "qa-verifier",
+      "role": "QA & Test Verifier",
+      "agent": "qa-verifier",
+      "model": "opencode/mimo-v2.6-flash-free",
+      "fallbacks": [
+        "opencode/hy4-flash-free",
+        "opencode/beam-free"
+      ],
+      "prompt": "Lakukan audit read-only pada cakupan pengujian (unit/feature/e2e), konfigurasi linter/static analysis, edge cases yang belum teruji, serta higiene repositori (.gitignore, artefak/dump sensitif). Klasifikasikan temuan ke P0/P1/P2."
+    }
+  ],
+  "synthesizer": {
+    "agent": "orchestrator",
+    "model": "opencode/beam-free",
+    "fallbacks": [
+      "opencode/tidepool-alpha-free",
+      "opencode/iceman-free"
+    ],
+    "outputFile": "<path-laporan-akhir.md>",
+    "prompt": "Gabungkan laporan keempat worker terlampir menjadi satu dokumen analisis final Bahasa Indonesia yang ringkas, akurat, bebas duplikasi, dengan klasifikasi P0 (Wajib), P1 (Penting), P2 (Opsional), matriks kondisi per layer, inkonsistensi dokumentasi vs kode, serta roadmap perbaikan bertahap."
+  }
+}

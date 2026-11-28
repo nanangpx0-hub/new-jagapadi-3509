@@ -1,4 +1,4 @@
-import type { DistrictItem, OptItem, Paginated, Report, SlsItem, VillageItem } from './types';
+import type { DistrictItem, OptItem, Paginated, Report, SlsGeoCollection, SlsItem, VillageItem } from './types';
 
 export type { SlsItem };
 
@@ -130,6 +130,44 @@ export async function locateRegionByGps(latitude: number, longitude: number): Pr
   return res.data;
 }
 
+export interface CommodityItem {
+  code: string;
+  name: string;
+  group: string;
+  bps_kbli: string | null;
+}
+
+export async function listCommodities(): Promise<CommodityItem[]> {
+  const res = await apiFetch<{ status: string; data: CommodityItem[] }>('/api/v1/reference/commodities');
+  return res.data;
+}
+
+export interface KsaPhaseItem {
+  code: number;
+  label: string;
+  sort_order: number;
+}
+
+export async function listKsaPhases(commodity: string): Promise<KsaPhaseItem[]> {
+  const res = await apiFetch<{ status: string; data: KsaPhaseItem[] }>(
+    `/api/v1/reference/ksa-phases?commodity=${encodeURIComponent(commodity)}`,
+  );
+  return res.data;
+}
+
+export interface CropPhaseItem {
+  code: string;
+  label: string;
+  sort_order: number;
+}
+
+export async function listCropPhases(commodity: string): Promise<CropPhaseItem[]> {
+  const res = await apiFetch<{ status: string; data: CropPhaseItem[] }>(
+    `/api/v1/reference/crop-phases?commodity=${encodeURIComponent(commodity)}`,
+  );
+  return res.data;
+}
+
 export async function listOpts(params?: { category?: string; search?: string }): Promise<OptItem[]> {
   const query = new URLSearchParams();
   if (params?.category) query.set('category', params.category);
@@ -141,18 +179,24 @@ export async function listOpts(params?: { category?: string; search?: string }):
 
 /* ---------- Master OPT & Usulan ---------- */
 
-export async function createOpt(payload: {
-  code: string;
+/** Isian form OPT lengkap (tambah, edit, dan koreksi saat menyetujui usulan). */
+export interface OptFormPayload {
+  code?: string;
   name: string;
   scientific_name?: string | null;
   local_name?: string | null;
   category: string;
-  target_crop?: string | null;
+  target_crop: string;
   danger_level?: string | null;
+  etl_reference?: number | null;
+  etl_unit?: string | null;
   description?: string | null;
   attack_signs?: string | null;
+  management?: string | null;
   is_active?: boolean;
-}): Promise<OptItem> {
+}
+
+export async function createOpt(payload: OptFormPayload & { code: string }): Promise<OptItem> {
   const res = await apiFetch<{ status: string; data: OptItem }>('/api/opts', {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
@@ -163,13 +207,32 @@ export async function createOpt(payload: {
 
 export async function updateOpt(
   id: number,
-  payload: Partial<OptItem>,
+  payload: Partial<OptFormPayload>,
 ): Promise<OptItem> {
   const res = await apiFetch<{ status: string; data: OptItem }>(`/api/opts/${id}`, {
     method: 'PUT',
     headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify(payload),
   });
+  return res.data;
+}
+
+export async function deleteOpt(id: number): Promise<void> {
+  await apiFetch(`/api/opts/${id}`, { method: 'DELETE' });
+}
+
+/** Unggah / ganti foto OPT. Kredit pembuat wajib; lisensi & tautan opsional. */
+export async function uploadOptPhoto(
+  id: number,
+  photo: File,
+  attribution: { photo_credit: string; photo_license?: string; photo_license_url?: string; photo_source_url?: string },
+): Promise<OptItem> {
+  const form = new FormData();
+  form.append('photo', photo, photo.name);
+  for (const [key, value] of Object.entries(attribution)) {
+    if (value) form.append(key, value);
+  }
+  const res = await apiFetch<{ status: string; data: OptItem }>(`/api/opts/${id}/photo`, { method: 'POST', body: form });
   return res.data;
 }
 
@@ -216,9 +279,12 @@ export async function createOptProposal(payload: {
   return res.data;
 }
 
-export async function approveOptProposal(id: number): Promise<OptProposal> {
+/** Setujui usulan; `overrides` = koreksi peninjau (kode, bahaya, ambang kendali, PHT, ...). */
+export async function approveOptProposal(id: number, overrides: Partial<OptFormPayload> = {}): Promise<OptProposal> {
   const res = await apiFetch<{ status: string; data: OptProposal }>(`/api/opt-proposals/${id}/approve`, {
     method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify(overrides),
   });
   return res.data;
 }
@@ -389,6 +455,10 @@ export interface ListReportsParams {
   quarter?: number;
   commodity?: string;
   statistical_impact?: string;
+  /** Hanya laporan yang punya titik GPS (peta sebaran). */
+  has_coordinates?: boolean;
+  /** Tingkat keparahan laporan hama (Ringan/Sedang/Berat/Puso). */
+  intensity_level?: string;
 }
 
 export async function getReportMetrics(params: { report_type?: string; district_id?: number; subround?: number; quarter?: number } = {}): Promise<{
@@ -464,6 +534,8 @@ export async function listReports(params: ListReportsParams = {}): Promise<Pagin
   if (params.quarter) query.set('quarter', String(params.quarter));
   if (params.commodity) query.set('commodity', params.commodity);
   if (params.statistical_impact) query.set('statistical_impact', params.statistical_impact);
+  if (params.has_coordinates) query.set('has_coordinates', '1');
+  if (params.intensity_level) query.set('intensity_level', params.intensity_level);
   const qs = query.toString();
   const res = await apiFetch<Paginated<Record<string, unknown>>>(`/api/reports${qs ? `?${qs}` : ''}`);
   return { ...res, data: (res.data ?? []).map(normalizeReport) };
@@ -519,6 +591,7 @@ export interface ReportFormPayload {
   report_type: string;
   action?: 'draft' | 'submit';
   report_date?: string;
+  event_date?: string | null;
   district_id: number;
   village_id?: number | null;
   sls_id?: number | null;
@@ -561,6 +634,7 @@ export async function createReportWithPhotos(
   form.append('report_type', payload.report_type);
   form.append('action', payload.action ?? 'submit');
   if (payload.report_date) form.append('report_date', payload.report_date);
+  if (payload.event_date) form.append('event_date', payload.event_date);
   form.append('district_id', String(payload.district_id));
   if (payload.village_id) form.append('village_id', String(payload.village_id));
   if (payload.sls_id) form.append('sls_id', String(payload.sls_id));
@@ -648,11 +722,26 @@ export async function archiveReport(id: number): Promise<Report> {
 
 /* ---------- SLS (Satuan Lingkungan Setempat / RT-RW-Dusun) ---------- */
 
+/** Cakupan master wilayah dari database (total_sls = sub-SLS aktif, unit terkecil). */
+export interface RegionSummary {
+  total_districts: number;
+  total_villages: number;
+  total_sls: number;
+  total_sls_induk: number;
+  period: string | null;
+}
+
+export async function regionSummary(): Promise<RegionSummary> {
+  const res = await apiFetch<{ status: string; data: RegionSummary }>('/api/regions/summary');
+  return res.data;
+}
+
 export interface SlsListResponse {
   status: string;
   data: SlsItem[];
   summary: {
     total_sls: number;
+    total_sls_induk: number;
     total_kk: number;
     total_muatan: number;
     total_luas_ha: number;
@@ -671,6 +760,7 @@ export interface SlsDistrictStats {
   code: string;
   name: string;
   total_sls: number;
+  total_sls_induk: number;
   total_villages: number;
   total_kk: number;
   total_muatan: number;
@@ -682,6 +772,25 @@ export async function districtSlsStats(districtId: number): Promise<SlsDistrictS
     `/api/districts/${districtId}/sls-stats`,
   );
   return res.data;
+}
+
+/**
+ * Batas poligon SLS per desa/kelurahan (GeoJSON FeatureCollection).
+ * `simplify` = toleransi generalisasi geometri dalam derajat (mis. 0.0001).
+ */
+export async function villageSlsGeo(villageId: number, simplify?: number): Promise<SlsGeoCollection> {
+  const query = new URLSearchParams();
+  if (simplify != null) query.set('simplify', String(simplify));
+  const qs = query.toString();
+  return apiFetch<SlsGeoCollection>(`/api/villages/${villageId}/sls-geo${qs ? `?${qs}` : ''}`);
+}
+
+/** Batas poligon SLS per kecamatan (GeoJSON FeatureCollection). */
+export async function districtSlsGeo(districtId: number, simplify?: number): Promise<SlsGeoCollection> {
+  const query = new URLSearchParams();
+  if (simplify != null) query.set('simplify', String(simplify));
+  const qs = query.toString();
+  return apiFetch<SlsGeoCollection>(`/api/districts/${districtId}/sls-geo${qs ? `?${qs}` : ''}`);
 }
 
 /** URL publik file foto laporan (disk public Laravel, di-symlink ke /storage). */
@@ -768,7 +877,10 @@ export interface PhenomenonMatrixRow {
   affected_pest_ha: number;
   impacted_weather_ha: number;
   harvest_area_ha: number;
+  raw_sum_ha?: number;
+  dedup_ha?: number;
   avg_productivity_ton_ha: number | null;
+  avg_productivity_ku_ha_gkg?: number | null;
   avg_farmer_price_rp: number | null;
   above_etl_count: number;
   ksa_harvest_ha?: number;
@@ -777,8 +889,86 @@ export interface PhenomenonMatrixRow {
   narrative?: string;
 }
 
+export interface PhenomenonComparisonMetrics {
+  total_reports: number | string;
+  verified_reports: number | string;
+  affected_pest_ha: number | null;
+  impacted_weather_ha: number | null;
+  dedup_ha: number | null;
+  reporting_districts: number | string;
+  suppressed?: boolean;
+}
+
+export interface PhenomenonComparison {
+  /** null untuk periode tahun penuh: periode sebelumnya = tahun lalu (cukup y-on-y). */
+  previous_label: string | null;
+  year_ago_label: string;
+  previous: PhenomenonComparisonMetrics | null;
+  year_ago: PhenomenonComparisonMetrics;
+}
+
+export interface DistrictGeoProperties {
+  id: number;
+  code: string;
+  name: string;
+  centroid?: { latitude: number; longitude: number } | null;
+}
+
+export interface DistrictGeoFeature {
+  type: 'Feature';
+  properties: DistrictGeoProperties;
+  geometry: {
+    type: string;
+    coordinates: unknown;
+  } | null;
+}
+
+export interface DistrictGeoCollection {
+  type: 'FeatureCollection';
+  features: DistrictGeoFeature[];
+  meta?: { count: number; simplify: number };
+}
+
+export interface PhenomenonTrendMonth {
+  month: number;
+  total: number | string;
+  pest: number | string;
+  irrigation: number | string;
+  fertilizer: number | string;
+  harvest: number | string;
+  weather: number | string;
+  equipment: number | string;
+  affected_ha: number | null;
+  suppressed?: boolean;
+}
+
+export interface PhenomenonTrend {
+  year: number;
+  months: PhenomenonTrendMonth[];
+  previous_year: PhenomenonTrendMonth[];
+}
+
 export interface PhenomenonSummary {
   period_label: string;
+  period_closed?: boolean;
+  closed_at?: string | null;
+  snapshot_hash?: string;
+  live_delta?: { total_laporan: number; luas_panen_ha: number };
+  data_status: 'terverifikasi' | 'termasuk_belum_terverifikasi';
+  ksa_level_note: string;
+  comparison?: PhenomenonComparison | null;
+  harga_produsen: {
+    hpp_gabah_gkp: number;
+    hpp_gabah_gkg: number;
+    per_kualitas: Array<{
+      kualitas: string;
+      harga_rata_tertimbang: number | null;
+      volume_kg: number;
+      hpp: number;
+      selisih: number | null;
+      selisih_persen: number | null;
+    }>;
+  };
   coverage: {
     total_districts: number;
     reporting_districts: number;
@@ -786,18 +976,211 @@ export interface PhenomenonSummary {
   };
   matrix: PhenomenonMatrixRow[];
   regency: PhenomenonMatrixRow;
+  /** @deprecated gunakan ksa_crosscheck */
   ksa_anomalies: Array<{
     district_id: number;
     district_code: string;
     district_name: string;
     ksa_puso_ha: number;
   }>;
+  ksa_crosscheck?: Array<{
+    district_id: number;
+    district_code: string;
+    district_name: string;
+    type: 'under_reporting' | 'over_reporting' | 'harvest_deviation';
+    severity: 'tinggi' | 'sedang' | 'rendah';
+    ksa_value: number;
+    field_value: number;
+    threshold: number;
+    explanation: string;
+  }>;
+  ksa_crosscheck_notes?: string[];
+  raw_sum_ha: number;
+  dedup_ha: number;
+  ksa_meta: {
+    source: string | null;
+    release_status: string | null;
+    data_version: string | null;
+    is_simulated: boolean;
+  };
   narratives: Array<{
     district_id: number;
     district_code: string;
     district_name: string;
     narrative: string;
   }>;
+}
+
+export interface ReferenceImport {
+  id: number;
+  type: string;
+  file_name: string;
+  file_sha256: string;
+  rows_total: number;
+  inserted: number;
+  updated: number;
+  rejected: number;
+  rejected_rows: Array<{ baris: number; alasan: string }>;
+  imported_by: number | null;
+  created_at: string;
+  importedBy?: { id: number; name: string } | null;
+}
+
+export async function listReferenceImports(): Promise<ReferenceImport[]> {
+  const res = await apiFetch<{ status: string; data: ReferenceImport[] }>('/api/v1/reference/imports');
+  return res.data;
+}
+
+export async function importReference(
+  type: 'ksa' | 'lbs' | 'bps_release',
+  file: File,
+  force = false,
+): Promise<{ inserted: number; updated: number; rejected: Array<{ baris: number; alasan: string }> }> {
+  const form = new FormData();
+  form.append('file', file);
+  const path = `/api/v1/reference/${type === 'bps_release' ? 'bps-releases' : type}/import${force ? '?force=1' : ''}`;
+  const res = await apiFetch<{
+    status: string;
+    data: { inserted: number; updated: number; rejected: Array<{ baris: number; alasan: string }> };
+  }>(path, { method: 'POST', body: form });
+  return res.data;
+}
+
+export interface MonitoringRow {
+  district_id: number;
+  district_code: string;
+  district_name: string;
+  jumlah_laporan: number;
+  jumlah_terverifikasi: number;
+  median_lag_lapor_hari: number | null;
+  median_lag_verifikasi_hari: number | null;
+  backlog_submitted: number;
+  ksa_luas_panen_ha: number;
+  ksa_luas_puso_ha: number;
+  silent: boolean;
+}
+
+export interface MonitoringData {
+  kecamatan: MonitoringRow[];
+  ringkasan: {
+    persen_kecamatan_terlapor: number;
+    persen_laporan_terverifikasi: number;
+    median_lag_lapor_hari: number | null;
+    median_lag_verifikasi_hari: number | null;
+    total_backlog: number;
+    total_kecamatan: number;
+  };
+}
+
+export async function getMonitoring(params: { year: number; month?: number; quarter?: number }): Promise<MonitoringData> {
+  const query = new URLSearchParams({ year: String(params.year) });
+  if (params.month) query.set('month', String(params.month));
+  if (params.quarter) query.set('quarter', String(params.quarter));
+  const res = await apiFetch<{ status: string; data: MonitoringData }>(`/api/v1/analytics/monitoring?${query}`);
+  return res.data;
+}
+
+export interface PeriodClosure {
+  id: number;
+  year: number;
+  period_type: string;
+  period_value: string;
+  closed_at: string | null;
+  reopened_at: string | null;
+  note: string | null;
+  snapshot_hash: string;
+}
+
+export async function listPeriodClosures(year?: number): Promise<PeriodClosure[]> {
+  const qs = year ? `?year=${year}` : '';
+  const res = await apiFetch<{ status: string; data: PeriodClosure[] }>(`/api/v1/periods${qs}`);
+  return res.data;
+}
+
+export async function closePeriod(payload: {
+  year: number;
+  period_type: string;
+  period_value: string;
+  note?: string;
+}): Promise<PeriodClosure> {
+  const res = await apiFetch<{ status: string; data: PeriodClosure }>('/api/v1/periods/close', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify(payload),
+  });
+  return res.data;
+}
+
+export async function reopenPeriod(id: number, note: string): Promise<PeriodClosure> {
+  const res = await apiFetch<{ status: string; data: PeriodClosure }>(`/api/v1/periods/${id}/reopen`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ note }),
+  });
+  return res.data;
+}
+
+export interface AccuracyRow {
+  indikator: string;
+  komoditas: string;
+  tahun: number;
+  periode: string;
+  status: string;
+  sumber: string | null;
+  nilai_internal: number | null;
+  nilai_bps: number;
+  selisih_abs: number | null;
+  selisih_persen: number | null;
+}
+
+export async function getAccuracy(params: { year?: number; commodity?: string } = {}): Promise<AccuracyRow[]> {
+  const query = new URLSearchParams();
+  if (params.year) query.set('year', String(params.year));
+  if (params.commodity) query.set('commodity', params.commodity);
+  const qs = query.toString();
+  const res = await apiFetch<{ status: string; data: AccuracyRow[] }>(
+    `/api/v1/analytics/accuracy${qs ? `?${qs}` : ''}`,
+  );
+  return res.data;
+}
+
+export interface PdrbChange {
+  absolut: number;
+  persen: number | null;
+}
+
+export interface PdrbSubkategori {
+  kode: string;
+  nama: string;
+  komoditas: string[];
+  indikator_utama: { nama: string; nilai: number; satuan: string; sumber_nilai: string };
+  perubahan: Record<string, PdrbChange>;
+  penyebab: string[];
+  penyebab_rinci?: Array<{ penyebab: string; jumlah_laporan: number; luas_ha: number }>;
+  cakupan?: 'tercakup' | 'tidak_tercakup';
+  catatan?: string | null;
+  produksi_estimasi_ton?: number;
+  harga_produsen_rata2?: number | null;
+  kekuatan_bukti?: { jumlah_laporan: number; jumlah_kecamatan: number; pangsa_luas_ksa_pct: number; label: 'kuat' | 'sedang' | 'lemah' };
+  narasi?: string;
+  sumber: string[];
+  luas_terdampak_ha: number;
+  ksa_simulasi: boolean;
+}
+
+export interface PdrbPhenomena {
+  period_label: string;
+  tahun: number;
+  triwulan: number;
+  subkategori: PdrbSubkategori[];
+  catatan: string;
+}
+
+export async function getPdrbPhenomena(year: number, quarter: number): Promise<PdrbPhenomena> {
+  const res = await apiFetch<{ status: string; data: PdrbPhenomena }>(
+    `/api/v1/phenomena/pdrb?year=${year}&quarter=${quarter}`,
+  );
+  return res.data;
 }
 
 export interface PhenomenaParams {
@@ -807,7 +1190,11 @@ export interface PhenomenaParams {
   quarter?: number;
   district_id?: number;
   commodity?: string;
+  include_unverified?: boolean;
+  /** @deprecated gunakan include_unverified */
   only_verified?: boolean;
+  /** @deprecated gunakan include_unverified */
+  include_submitted?: boolean;
 }
 
 function phenomenaQuery(params: PhenomenaParams): URLSearchParams {
@@ -818,7 +1205,9 @@ function phenomenaQuery(params: PhenomenaParams): URLSearchParams {
   if (params.quarter) query.set('quarter', String(params.quarter));
   if (params.district_id) query.set('district_id', String(params.district_id));
   if (params.commodity) query.set('commodity', params.commodity);
+  if (params.include_unverified) query.set('include_unverified', '1');
   if (params.only_verified) query.set('only_verified', '1');
+  if (params.include_submitted) query.set('include_submitted', '1');
   return query;
 }
 
@@ -833,4 +1222,228 @@ export async function getPhenomenaSummary(params: PhenomenaParams = {}): Promise
 export function downloadPhenomenaCsvUrl(params: PhenomenaParams = {}): string {
   const qs = phenomenaQuery(params).toString();
   return `/api/phenomena/export${qs ? `?${qs}` : ''}`;
+}
+
+export function downloadPhenomenaXlsxUrl(params: PhenomenaParams = {}): string {
+  const qs = phenomenaQuery(params).toString();
+  return `/api/phenomena/export-xlsx${qs ? `?${qs}` : ''}`;
+}
+
+// Dinaikkan bila respons lama perlu diabaikan browser. Respons sebelum 2026-11-21 di-cache
+// `max-age=86400` dengan geometri kosong; kini server memakai ETag (revalidasi tiap muat).
+const DISTRICT_GEO_REV = '2';
+
+export async function getDistrictGeo(simplify?: number): Promise<DistrictGeoCollection> {
+  const query = new URLSearchParams({ rev: DISTRICT_GEO_REV });
+  if (simplify !== undefined) query.set('simplify', String(simplify));
+  return apiFetch<DistrictGeoCollection>(`/api/v1/phenomena/district-geo?${query.toString()}`);
+}
+
+export async function getPhenomenaTrend(params: PhenomenaParams = {}): Promise<PhenomenonTrend> {
+  const qs = phenomenaQuery(params).toString();
+  const res = await apiFetch<{ status: string; data: PhenomenonTrend }>(
+    `/api/v1/phenomena/trend${qs ? `?${qs}` : ''}`,
+  );
+  return res.data;
+}
+
+// ==================== DATA STRATEGIS BPS ====================
+
+export interface BpsRegionalStatRow {
+  id: number;
+  wilayah_level: 'prov' | 'kab' | 'kec';
+  wilayah_kode: string;
+  wilayah_nama: string;
+  indikator: string;
+  komoditas: string;
+  tahun: number;
+  periode_jenis: 'bulan' | 'subround' | 'tahun';
+  periode: number;
+  nilai: number;
+  satuan: string;
+  status_rilis: 'atap' | 'asem' | 'sementara' | 'potensi';
+  data_version: string;
+  source_file: string;
+}
+
+export interface BpsStatsResponse {
+  data: BpsRegionalStatRow[];
+  meta: {
+    total: number;
+    has_provisional: boolean;
+    sources: string[];
+  };
+}
+
+export interface BpsRankingItem {
+  rank: number;
+  wilayah_kode: string;
+  wilayah_nama: string;
+  nilai: number;
+  satuan: string;
+  share_pct: number;
+  status_rilis: string;
+  is_jember: boolean;
+}
+
+export interface BpsRankingResponse {
+  data: {
+    ranking: BpsRankingItem[];
+    jember: BpsRankingItem | null;
+    total_jatim: number;
+  };
+  meta: {
+    indikator: string;
+    komoditas: string;
+    tahun: number;
+    periode_jenis: string;
+    periode: number;
+    total_kabkota: number;
+    source_file: string | null;
+    status_rilis: string | null;
+  };
+}
+
+export interface HarvestOutlookResponse {
+  data: {
+    wilayah_kode: string;
+    wilayah_nama?: string;
+    bulan_dasar: string | null;
+    status_rilis?: string;
+    source_file?: string;
+    outlook: Array<{
+      horizon_bulan: number;
+      tahun: number;
+      bulan: number;
+      fase_sumber: string;
+      indikator_sumber: string;
+      potensi_luas_panen_ha: number | null;
+      luas_panen_aktual_ha: number | null;
+      status_aktual: string | null;
+      selisih_ha: number | null;
+    }>;
+  };
+  meta: {
+    metode: string;
+    catatan: string;
+  };
+}
+
+export interface RiceBalanceResponse {
+  data: {
+    wilayah_kode: string;
+    tahun: number;
+    bulanan: Array<{
+      bulan: number;
+      produksi_beras_ton: number | null;
+      penduduk_jiwa: number | null;
+      kebutuhan_beras_ton: number | null;
+      surplus_defisit_ton: number | null;
+      status_rilis: string | null;
+    }>;
+    tahunan: {
+      produksi_beras_ton: number;
+      kebutuhan_beras_ton: number;
+      surplus_defisit_ton: number;
+    };
+  };
+  meta: {
+    has_provisional: boolean;
+    konsumsi_kg_kapita_tahun: number | null;
+    konsumsi_tahun: number | null;
+    konsumsi_sumber: string | null;
+    penduduk_tahun_dipakai: number;
+    penduduk_sumber: string | null;
+  };
+}
+
+export interface UbinanSummaryRow {
+  district_id: number;
+  district_code: string | null;
+  district_name: string | null;
+  tahun: number;
+  subround: number;
+  komoditas_kode: string;
+  n_sampel: number | string;
+  rata_rata_ku_ha: number | null;
+  median_ku_ha: number | null;
+  min_ku_ha: number | null;
+  maks_ku_ha: number | null;
+  suppressed: boolean;
+}
+
+export interface BpsPhenomenonItem {
+  id: number;
+  sumber: 'ksa' | 'ubinan';
+  tanggal_pelaksanaan: string | null;
+  submitted_at: string | null;
+  district_id: number | null;
+  district_name: string | null;
+  desa_nama: string | null;
+  id_segmen: string | null;
+  nks: string | null;
+  jenis_sampel: string | null;
+  komoditas: string | null;
+  fenomena_titik: string | null;
+  fenomena_sekitar: string | null;
+  source_file: string;
+}
+
+export async function getBpsStats(params: Record<string, string | number | undefined>): Promise<BpsStatsResponse> {
+  const q = new URLSearchParams();
+  Object.entries(params).forEach(([k, v]) => {
+    if (v !== undefined && v !== '') q.set(k, String(v));
+  });
+  return apiFetch<BpsStatsResponse>(`/api/v1/reference/bps-stats?${q.toString()}`);
+}
+
+export async function getBpsRanking(params: {
+  indikator?: string;
+  komoditas?: string;
+  tahun?: number;
+  periode_jenis?: string;
+  periode?: number;
+}): Promise<BpsRankingResponse> {
+  const q = new URLSearchParams();
+  Object.entries(params).forEach(([k, v]) => {
+    if (v !== undefined && v !== '') q.set(k, String(v));
+  });
+  return apiFetch<BpsRankingResponse>(`/api/v1/reference/bps-stats/ranking?${q.toString()}`);
+}
+
+export async function getHarvestOutlook(wilayahKode = '3509'): Promise<HarvestOutlookResponse> {
+  return apiFetch<HarvestOutlookResponse>(`/api/v1/analytics/harvest-outlook?wilayah_kode=${encodeURIComponent(wilayahKode)}`);
+}
+
+export async function getRiceBalance(tahun?: number, wilayahKode = '3509'): Promise<RiceBalanceResponse> {
+  const q = new URLSearchParams({ wilayah_kode: wilayahKode });
+  if (tahun) q.set('tahun', String(tahun));
+  return apiFetch<RiceBalanceResponse>(`/api/v1/analytics/rice-balance?${q.toString()}`);
+}
+
+export async function getUbinanSummary(params: {
+  tahun?: number;
+  subround?: number;
+  komoditas_kode?: string;
+  district_id?: number;
+} = {}): Promise<{ data: UbinanSummaryRow[]; meta: { total_groups: number; total_samples: number; privacy_threshold: number | null } }> {
+  const q = new URLSearchParams();
+  Object.entries(params).forEach(([k, v]) => {
+    if (v !== undefined && v !== '') q.set(k, String(v));
+  });
+  return apiFetch(`/api/v1/reference/ubinan?${q.toString()}`);
+}
+
+export async function getBpsPhenomena(params: {
+  sumber?: string;
+  tahun?: number;
+  district_id?: number;
+  komoditas?: string;
+  q?: string;
+} = {}): Promise<{ data: BpsPhenomenonItem[]; meta: { total: number } }> {
+  const q = new URLSearchParams();
+  Object.entries(params).forEach(([k, v]) => {
+    if (v !== undefined && v !== '') q.set(k, String(v));
+  });
+  return apiFetch(`/api/v1/reference/bps-phenomena?${q.toString()}`);
 }

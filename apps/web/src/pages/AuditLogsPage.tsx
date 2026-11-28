@@ -2,7 +2,14 @@ import { ChevronLeft, ChevronRight, History, Loader2, Search, ShieldAlert } from
 import { useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { EmptyState } from '../components/EmptyState';
-import { Panel } from '../components/Panel';
+import { Alert } from '@/components/ui/alert';
+import { Badge } from '@/components/ui/badge';
+import { Button } from '@/components/ui/button';
+import { Card, CardContent } from '@/components/ui/card';
+import { Input } from '@/components/ui/input';
+import { Label } from '@/components/ui/label';
+import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
+import { cn } from '@/lib/utils';
 import { listAuditLogs } from '../lib/api';
 import { useAuth } from '../lib/auth';
 
@@ -40,10 +47,10 @@ export function AuditLogsPage() {
   if (!hasPermission('audit.view')) {
     return (
       <div className="space-y-4">
-        <h1 className="font-display text-2xl font-bold tracking-tight text-tinta">Audit Log Sistem</h1>
-        <p role="alert" className="rounded-md border border-chip-ditolak-bg bg-chip-ditolak-bg/40 px-4 py-3 text-sm font-semibold text-chip-ditolak-fg">
+        <h1 className="font-display text-2xl font-semibold tracking-tight text-foreground">Audit Log Sistem</h1>
+        <Alert variant="destructive" className="rounded-md border border-chip-ditolak-bg bg-chip-ditolak-bg/40 px-4 py-3 text-sm font-semibold text-chip-ditolak-fg">
           Anda tidak memiliki hak akses ke halaman ini.
-        </p>
+        </Alert>
       </div>
     );
   }
@@ -51,44 +58,45 @@ export function AuditLogsPage() {
   return (
     <div className="space-y-4">
       <div>
-        <h1 className="font-display text-2xl font-bold tracking-tight text-tinta">Audit Log Sistem</h1>
-        <p className="mt-0.5 text-xs text-tinta2">
+        <h1 className="font-display text-2xl font-semibold tracking-tight text-foreground">Audit Log Sistem</h1>
+        <p className="mt-0.5 text-xs text-muted-foreground">
           {meta ? `${meta.total} aktivitas tercatat` : 'Memuat…'} · Jejak login, pengguna, dan siklus laporan.
         </p>
       </div>
 
       <div className="-mx-1 flex flex-wrap items-center gap-1.5 px-1 pb-1">
         {CATEGORIES.map((item) => (
-          <button
+          <Button
             key={item}
             type="button"
             onClick={() => { setCategory(item); setPage(1); }}
             className={`min-h-10 rounded-full border px-4 text-xs font-bold capitalize transition-colors ${
               category === item
-                ? 'border-cta bg-cta text-ctafg'
-                : 'border-garis bg-panel text-tinta2 hover:text-tinta'
+                ? 'border-cta bg-primary text-primary-foreground'
+                : 'border-border bg-card text-muted-foreground hover:text-foreground'
             }`}
           >
             {item === 'all' ? 'Semua' : item}
-          </button>
+          </Button>
         ))}
-        <label className="relative ml-auto block">
+        <Label className="relative ml-auto block">
           <span className="sr-only">Cari aktivitas</span>
-          <Search size={16} className="absolute left-3 top-1/2 -translate-y-1/2 text-tinta3" aria-hidden="true" />
-          <input
+          <Search size={16} className="absolute left-3 top-1/2 -translate-y-1/2 text-muted-foreground" aria-hidden="true" />
+          <Input
             type="search"
             value={search}
             onChange={(e) => { setSearch(e.target.value); setPage(1); }}
             placeholder="Cari deskripsi aktivitas…"
-            className="min-h-11 w-64 rounded-md border border-garis bg-panel py-2 pl-9 pr-3 text-sm text-tinta placeholder:text-tinta3 focus:outline-none focus:ring-2 focus:ring-cta"
+            className="min-h-11 w-64 rounded-md border border-border bg-card py-2 pl-9 pr-3 text-sm text-foreground placeholder:text-muted-foreground focus:outline-none focus:ring-2 focus:ring-ring"
           />
-        </label>
+        </Label>
       </div>
 
-      <Panel bodyClassName="p-0">
+      <Card className="rounded-xl border border-border bg-card shadow-sm">
+        <CardContent className="p-0">
         {query.isLoading ? (
           <div className="flex h-48 items-center justify-center">
-            <Loader2 size={28} className="animate-spin text-tinta3" aria-hidden="true" />
+            <Loader2 size={28} className="animate-spin text-muted-foreground" aria-hidden="true" />
           </div>
         ) : logs.length === 0 ? (
           <div className="p-4">
@@ -100,64 +108,65 @@ export function AuditLogsPage() {
           </div>
         ) : (
           <div className="overflow-x-auto">
-            <table className="w-full min-w-[820px] text-left text-sm">
-              <thead className="bg-panel2 text-[11px] uppercase tracking-wider text-tinta3">
-                <tr>
-                  <th className="px-4 py-3 font-semibold">Waktu</th>
-                  <th className="px-4 py-3 font-semibold">Pelaku</th>
-                  <th className="px-4 py-3 font-semibold">Kategori</th>
-                  <th className="px-4 py-3 font-semibold">Event</th>
-                  <th className="px-4 py-3 font-semibold">Deskripsi</th>
-                </tr>
-              </thead>
-              <tbody className="divide-y divide-garis">
+            <Table className="w-full min-w-[820px] text-left text-sm">
+              <TableHeader className="bg-muted text-[11px] uppercase tracking-wider text-muted-foreground">
+                <TableRow>
+                  <TableHead className="px-4 py-3 font-semibold">Waktu</TableHead>
+                  <TableHead className="px-4 py-3 font-semibold">Pelaku</TableHead>
+                  <TableHead className="px-4 py-3 font-semibold">Kategori</TableHead>
+                  <TableHead className="px-4 py-3 font-semibold">Event</TableHead>
+                  <TableHead className="px-4 py-3 font-semibold">Deskripsi</TableHead>
+                </TableRow>
+              </TableHeader>
+              <TableBody className="divide-y divide-border">
                 {logs.map((log) => (
-                  <tr key={log.id} className="transition-colors hover:bg-panel2/60">
-                    <td className="whitespace-nowrap px-4 py-3 text-xs text-tinta2">{formatDateTime(log.created_at)}</td>
-                    <td className="px-4 py-3">
-                      <p className="font-semibold text-tinta">{log.causer?.name ?? 'Sistem'}</p>
-                      <p className="text-[11px] text-tinta3">{log.causer?.email ?? '—'}</p>
-                    </td>
-                    <td className="px-4 py-3 text-xs font-semibold text-tinta2">{log.log_name ?? '—'}</td>
-                    <td className="px-4 py-3">
-                      <span className="inline-flex rounded-full border border-kpi-blue-bg bg-kpi-blue-bg/40 px-2 py-0.5 text-[10px] font-bold text-kpi-blue-fg">
+                  <TableRow key={log.id} className="transition-colors hover:bg-muted/60">
+                    <TableCell className="whitespace-nowrap px-4 py-3 text-xs text-muted-foreground">{formatDateTime(log.created_at)}</TableCell>
+                    <TableCell className="px-4 py-3">
+                      <p className="font-semibold text-foreground">{log.causer?.name ?? 'Sistem'}</p>
+                      <p className="text-[11px] text-muted-foreground">{log.causer?.email ?? '—'}</p>
+                    </TableCell>
+                    <TableCell className="px-4 py-3 text-xs font-semibold text-muted-foreground">{log.log_name ?? '—'}</TableCell>
+                    <TableCell className="px-4 py-3">
+                      <Badge variant="outline" className={cn('rounded-full border-kpi-blue-bg bg-kpi-blue-bg/40 px-2 py-0.5 text-[10px] font-bold text-kpi-blue-fg')}>
                         {log.event ?? '—'}
-                      </span>
-                    </td>
-                    <td className="px-4 py-3 text-xs text-tinta2">{log.description}</td>
-                  </tr>
+                      </Badge>
+                    </TableCell>
+                    <TableCell className="px-4 py-3 text-xs text-muted-foreground">{log.description}</TableCell>
+                  </TableRow>
                 ))}
-              </tbody>
-            </table>
+              </TableBody>
+            </Table>
           </div>
         )}
-      </Panel>
+        </CardContent>
+      </Card>
 
       {meta && meta.last_page > 1 && (
         <div className="flex items-center justify-between gap-3">
-          <button
+          <Button
             type="button"
             disabled={page <= 1}
             onClick={() => setPage((p) => Math.max(1, p - 1))}
-            className="inline-flex min-h-11 items-center gap-1 rounded-md border border-garis bg-panel px-4 text-sm font-semibold text-tinta2 disabled:opacity-40"
+            className="inline-flex min-h-11 items-center gap-1 rounded-md border border-border bg-card px-4 text-sm font-semibold text-muted-foreground disabled:opacity-40"
           >
             <ChevronLeft size={16} aria-hidden="true" /> Sebelumnya
-          </button>
-          <p className="text-xs font-medium text-tinta2">
+          </Button>
+          <p className="text-xs font-medium text-muted-foreground">
             Halaman {meta.current_page} dari {meta.last_page} · {meta.total} aktivitas
           </p>
-          <button
+          <Button
             type="button"
             disabled={page >= meta.last_page}
             onClick={() => setPage((p) => p + 1)}
-            className="inline-flex min-h-11 items-center gap-1 rounded-md border border-garis bg-panel px-4 text-sm font-semibold text-tinta2 disabled:opacity-40"
+            className="inline-flex min-h-11 items-center gap-1 rounded-md border border-border bg-card px-4 text-sm font-semibold text-muted-foreground disabled:opacity-40"
           >
             Berikutnya <ChevronRight size={16} aria-hidden="true" />
-          </button>
+          </Button>
         </div>
       )}
 
-      <p className="flex items-center gap-1.5 text-[11px] text-tinta3">
+      <p className="flex items-center gap-1.5 text-[11px] text-muted-foreground">
         <ShieldAlert size={12} aria-hidden="true" /> Data audit hanya dapat dilihat oleh administrator dan auditor.
       </p>
     </div>

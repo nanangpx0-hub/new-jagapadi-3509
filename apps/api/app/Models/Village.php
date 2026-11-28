@@ -17,6 +17,7 @@ class Village extends Model
     protected $fillable = [
         'district_id',
         'code',
+        'kemendagri_code',
         'name',
         'latitude',
         'longitude',

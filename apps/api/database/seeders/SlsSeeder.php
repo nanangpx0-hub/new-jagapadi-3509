@@ -66,6 +66,9 @@ class SlsSeeder extends Seeder
                 'district_id' => $districtId,
                 'village_id' => $villageId,
                 'idsls' => $row['idsls'],
+                // Unit = sub-SLS; sls.json lama tanpa idsubsls dianggap sub-SLS "00".
+                'idsubsls' => $row['idsubsls'] ?? $row['idsls'].($row['kdsubsls'] ?? '00'),
+                'kdsubsls' => $row['kdsubsls'] ?? '00',
                 'code' => $row['code'],
                 'name' => $row['name'],
                 'latitude' => $row['latitude'] ?? null,
