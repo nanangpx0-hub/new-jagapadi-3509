@@ -66,7 +66,10 @@ final class AuthController extends Controller
             $request->session()->regenerate();
         }
 
-        // 2) Token tetap diterbitkan untuk klien eksternal (opsional, BLUEPRINT §2 & §7)
+        // 2) Token tetap diterbitkan untuk klien eksternal (opsional, BLUEPRINT §2 & §7).
+        //    Hapus HANYA token lama bernama 'jagapadi-auth-token' agar login ulang tidak
+        //    menumpuk; token bernama lain (mis. sidecar AI) tetap hidup.
+        $user->tokens()->where('name', 'jagapadi-auth-token')->delete();
         $token = $user->createToken('jagapadi-auth-token')->plainTextToken;
 
         activity('auth')->causedBy($user)->event('login')->log('Pengguna masuk ke sistem.');

@@ -70,10 +70,20 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       setUser(null);
       localStorage.removeItem(USER_KEY);
     };
+    const onPasswordChangeRequired = () => {
+      setUser((current) => {
+        if (!current || current.must_change_password) return current;
+        const next = { ...current, must_change_password: true };
+        localStorage.setItem(USER_KEY, JSON.stringify(next));
+        return next;
+      });
+    };
     window.addEventListener('jagapadi:session-expired', onExpired);
+    window.addEventListener('jagapadi:password-change-required', onPasswordChangeRequired);
     return () => {
       cancelled = true;
       window.removeEventListener('jagapadi:session-expired', onExpired);
+      window.removeEventListener('jagapadi:password-change-required', onPasswordChangeRequired);
     };
   }, [applyProfileTheme, queryClient]);
 

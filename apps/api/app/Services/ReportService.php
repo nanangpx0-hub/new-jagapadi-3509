@@ -24,6 +24,7 @@ use App\Models\User;
 use App\Models\Village;
 use Carbon\Carbon;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Storage;
 use Illuminate\Validation\ValidationException;
 
 class ReportService
@@ -997,6 +998,16 @@ class ReportService
                     'report' => ['Anda tidak memiliki hak menghapus laporan ini.'],
                 ]);
             }
+        }
+
+        // UU PDP: kosongkan PII (IP pengirim) sebelum soft-delete; histori agregat (koordinat/wilayah/angka) tetap.
+        $report->forceFill(['submitted_ip' => null])->saveQuietly();
+
+        // Hapus berkas fisik semua foto laporan dari disk 'public', lalu baris ReportPhoto.
+        foreach ($report->photos()->get() as $photo) {
+            /** @var ReportPhoto $photo */
+            Storage::disk('public')->delete((string) $photo->file_path);
+            $photo->delete();
         }
 
         $report->delete();

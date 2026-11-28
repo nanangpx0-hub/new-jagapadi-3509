@@ -33,7 +33,11 @@ final class PestClusterController extends Controller
 
         $days = (int) ($validated['days'] ?? 7);
         $optId = isset($validated['opt_id']) ? (int) $validated['opt_id'] : null;
-        $userId = $user->hasRole('petugas') ? $user->id : null;
+        // Default-deny: hanya peran pemantau yang melihat klaster lintas pengguna;
+        // petugas & role tak dikenal hanya klaster dari laporannya sendiri.
+        $seesAll = ! $user->hasRole('petugas')
+            && $user->hasAnyRole(['superadmin', 'admin', 'operator', 'statistisi', 'viewer']);
+        $userId = $seesAll ? null : $user->id;
         $clusterStatuses = "'".implode("', '", array_merge(
             Report::AGGREGATABLE_STATUSES,
             [Report::STATUS_SUBMITTED]

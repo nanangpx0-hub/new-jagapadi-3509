@@ -765,7 +765,12 @@ function BotNavItem({
 }
 
 export function AppShell() {
-  const { isAuthenticated } = useAuth();
+  const { isAuthenticated, user } = useAuth();
+  const location = useLocation();
   if (!isAuthenticated) return <Navigate to="/login" replace />;
+  // Akun wajib ganti sandi: API menolak semua rute lain (403), jadi kunci ke halaman Akun.
+  if (user?.must_change_password && location.pathname !== '/akun') {
+    return <Navigate to="/akun" replace />;
+  }
   return <ShellInner />;
 }

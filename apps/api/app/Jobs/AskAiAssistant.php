@@ -48,7 +48,8 @@ final class AskAiAssistant implements ShouldQueue
         $user = $query->user;
         $query->update(['status' => AiQuery::STATUS_RUNNING, 'started_at' => now()]);
 
-        // Token read-only berumur pendek atas nama penanya (dibatasi middleware `ai.readonly`).
+        // Token read-only berumur pendek atas nama penanya. Middleware `ai.readonly`
+        // membatasinya ke GET/HEAD pada allowlist endpoint analitik (bukan users/audit-logs).
         $token = $user->createToken(
             (string) config('ai.token_name'),
             ['ai:read'],

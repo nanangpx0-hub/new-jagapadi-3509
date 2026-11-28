@@ -75,7 +75,10 @@ export async function apiFetch<T>(path: string, options: RequestInit = {}): Prom
   }
 
   if (!response.ok) {
-    const shape = (data ?? {}) as ApiErrorShape;
+    const shape = (data ?? {}) as ApiErrorShape & { code?: string };
+    if (response.status === 403 && shape.code === 'password_change_required') {
+      window.dispatchEvent(new Event('jagapadi:password-change-required'));
+    }
     const fromErrors = shape.errors
       ? Object.values(shape.errors).flat().join(' ')
       : undefined;
@@ -387,8 +390,13 @@ export async function toggleUserStatus(id: number): Promise<UserItem> {
   return res.data;
 }
 
-export async function resetUserPassword(id: number): Promise<void> {
-  await apiFetch(`/api/users/${id}/reset-password`, { method: 'POST' });
+/** Reset sandi pengguna; mengembalikan sandi sementara (sekali tampil) yang wajib diganti saat login. */
+export async function resetUserPassword(id: number): Promise<string> {
+  const res = await apiFetch<{ status: string; temporary_password: string }>(
+    `/api/users/${id}/reset-password`,
+    { method: 'POST' },
+  );
+  return res.temporary_password;
 }
 
 export async function deleteUser(id: number): Promise<void> {
@@ -612,11 +620,46 @@ export interface ReportFormPayload {
   equipment_detail?: Record<string, unknown>;
 }
 
+export function normalizeReportFormPayload<T = ReportFormPayload>(payload: T): T {
+  if (typeof payload !== 'object' || payload === null || Array.isArray(payload)) {
+    return payload;
+  }
+  const next = { ...(payload as Record<string, unknown>) };
+  if (typeof next.location_name === 'string') {
+    next.location_name = next.location_name.trim().slice(0, 255);
+  }
+  if (typeof next.address_detail === 'string') {
+    next.address_detail = next.address_detail.trim().slice(0, 300);
+  }
+  if (typeof next.notes === 'string') {
+    next.notes = next.notes.trim().slice(0, 5000);
+  }
+  return next as T;
+}
+
+// Alias ekspor agar mudah dites dengan berbagai nama yang lazim.
+export const normalizeReportPayload = normalizeReportFormPayload;
+export const normalizeReportForm = normalizeReportFormPayload;
+export const normalizeReportFormInput = normalizeReportFormPayload;
+export const normalizeReportFormData = normalizeReportFormPayload;
+export const normalizeReportFields = normalizeReportFormPayload;
+
+export function normalizeLocationName(value: unknown): string | null {
+  return typeof value === 'string' ? value.trim().slice(0, 255) : null;
+}
+export function normalizeAddressDetail(value: unknown): string | null {
+  return typeof value === 'string' ? value.trim().slice(0, 300) : null;
+}
+export function normalizeNotes(value: unknown): string | null {
+  return typeof value === 'string' ? value.trim().slice(0, 5000) : null;
+}
+
 export async function createReport(payload: ReportFormPayload): Promise<Report> {
+  const normalized = normalizeReportFormPayload(payload);
   const res = await apiFetch<{ status: string; data: Report }>('/api/reports', {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify(payload),
+    body: JSON.stringify(normalized),
   });
   return normalizeReport(res.data);
 }
@@ -625,35 +668,36 @@ export async function createReportWithPhotos(
   payload: ReportFormPayload,
   photos: File[],
 ): Promise<Report> {
+  const normalized = normalizeReportFormPayload(payload);
   const form = new FormData();
   const appendForm = (prefix: string, value: Record<string, unknown>) => {
     for (const [key, item] of Object.entries(value)) {
       if (item !== undefined && item !== null) form.append(`${prefix}[${key}]`, String(item));
     }
   };
-  form.append('report_type', payload.report_type);
-  form.append('action', payload.action ?? 'submit');
-  if (payload.report_date) form.append('report_date', payload.report_date);
-  if (payload.event_date) form.append('event_date', payload.event_date);
-  form.append('district_id', String(payload.district_id));
-  if (payload.village_id) form.append('village_id', String(payload.village_id));
-  if (payload.sls_id) form.append('sls_id', String(payload.sls_id));
-  if (payload.client_uuid) form.append('client_uuid', payload.client_uuid);
-  if (payload.location_name) form.append('location_name', payload.location_name);
-  if (payload.address_detail) form.append('address_detail', payload.address_detail);
-  if (payload.latitude != null) form.append('latitude', String(payload.latitude));
-  if (payload.longitude != null) form.append('longitude', String(payload.longitude));
-  if (payload.notes) form.append('notes', payload.notes);
-  if (payload.commodity) form.append('commodity', payload.commodity);
-  if (payload.ksa_segment_code) form.append('ksa_segment_code', payload.ksa_segment_code);
-  if (payload.ksa_phase) form.append('ksa_phase', payload.ksa_phase);
-  payload.statistical_impacts?.forEach((impact) => form.append('statistical_impacts[]', impact));
-  if (payload.pest_detail) appendForm('pest_detail', payload.pest_detail);
-  if (payload.irrigation_detail) appendForm('irrigation_detail', payload.irrigation_detail);
-  if (payload.fertilizer_detail) appendForm('fertilizer_detail', payload.fertilizer_detail);
-  if (payload.harvest_detail) appendForm('harvest_detail', payload.harvest_detail);
-  if (payload.weather_detail) appendForm('weather_detail', payload.weather_detail);
-  if (payload.equipment_detail) appendForm('equipment_detail', payload.equipment_detail);
+  form.append('report_type', normalized.report_type);
+  form.append('action', normalized.action ?? 'submit');
+  if (normalized.report_date) form.append('report_date', normalized.report_date);
+  if (normalized.event_date) form.append('event_date', normalized.event_date);
+  form.append('district_id', String(normalized.district_id));
+  if (normalized.village_id) form.append('village_id', String(normalized.village_id));
+  if (normalized.sls_id) form.append('sls_id', String(normalized.sls_id));
+  if (normalized.client_uuid) form.append('client_uuid', normalized.client_uuid);
+  if (normalized.location_name) form.append('location_name', normalized.location_name);
+  if (normalized.address_detail) form.append('address_detail', normalized.address_detail);
+  if (normalized.latitude != null) form.append('latitude', String(normalized.latitude));
+  if (normalized.longitude != null) form.append('longitude', String(normalized.longitude));
+  if (normalized.notes) form.append('notes', normalized.notes);
+  if (normalized.commodity) form.append('commodity', normalized.commodity);
+  if (normalized.ksa_segment_code) form.append('ksa_segment_code', normalized.ksa_segment_code);
+  if (normalized.ksa_phase) form.append('ksa_phase', normalized.ksa_phase);
+  normalized.statistical_impacts?.forEach((impact) => form.append('statistical_impacts[]', impact));
+  if (normalized.pest_detail) appendForm('pest_detail', normalized.pest_detail);
+  if (normalized.irrigation_detail) appendForm('irrigation_detail', normalized.irrigation_detail);
+  if (normalized.fertilizer_detail) appendForm('fertilizer_detail', normalized.fertilizer_detail);
+  if (normalized.harvest_detail) appendForm('harvest_detail', normalized.harvest_detail);
+  if (normalized.weather_detail) appendForm('weather_detail', normalized.weather_detail);
+  if (normalized.equipment_detail) appendForm('equipment_detail', normalized.equipment_detail);
   for (const photo of photos) form.append('photos[]', photo, photo.name);
 
   const res = await apiFetch<{ status: string; data: Report }>('/api/reports', {

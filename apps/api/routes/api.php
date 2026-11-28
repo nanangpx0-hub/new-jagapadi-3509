@@ -42,7 +42,9 @@ Route::prefix('districts')->group(function () {
 });
 Route::get('/villages/{village}/sls', [SlsController::class, 'byVillage'])->name('villages.sls');
 Route::get('/villages/{village}/sls-geo', [SlsController::class, 'geoByVillage'])->name('villages.sls-geo');
-Route::get('/regions/locate', [DistrictController::class, 'locate'])->name('regions.locate');
+Route::get('/regions/locate', [DistrictController::class, 'locate'])
+    ->middleware('throttle:60,1')
+    ->name('regions.locate');
 Route::get('/regions/summary', [DistrictController::class, 'summary'])->name('regions.summary');
 
 // Master OPT (Baca Publik untuk Form Draf)
@@ -204,18 +206,21 @@ Route::middleware(['auth:sanctum', 'password.changed', 'ai.readonly'])->group(fu
 
     // Modul Pelaporan (Fase 2: Hama & Irigasi)
     Route::prefix('reports')->group(function () {
-        Route::get('/', [ReportController::class, 'index'])->name('reports.index');
-        Route::get('/metrics', [ReportController::class, 'metrics'])->name('reports.metrics');
-        Route::get('/pest-clusters', [PestClusterController::class, 'index'])->name('reports.pest-clusters');
-        Route::get('/{report}', [ReportController::class, 'show'])->name('reports.show');
+        // Baca laporan: wajib permission reports.view; cakupan data per peran di controller.
+        Route::middleware('permission:reports.view')->group(function () {
+            Route::get('/', [ReportController::class, 'index'])->name('reports.index');
+            Route::get('/metrics', [ReportController::class, 'metrics'])->name('reports.metrics');
+            Route::get('/pest-clusters', [PestClusterController::class, 'index'])->name('reports.pest-clusters');
+            Route::get('/{report}', [ReportController::class, 'show'])->name('reports.show');
+            Route::get('/{report}/followups', [ReportController::class, 'indexFollowups'])->name('reports.followups.index');
+            Route::get('/{report}/weather-comparison', [ReportController::class, 'weatherComparison'])->name('reports.weather-comparison');
+        });
         Route::post('/', [ReportController::class, 'store'])->name('reports.store')->middleware('permission:reports.create');
         Route::put('/{report}', [ReportController::class, 'update'])->name('reports.update')->middleware('permission:reports.update');
         Route::delete('/{report}', [ReportController::class, 'destroy'])->name('reports.destroy')->middleware('permission:reports.delete');
         Route::post('/{report}/submit', [ReportController::class, 'submit'])->name('reports.submit')->middleware('permission:reports.submit');
-        Route::post('/{report}/photos', [ReportController::class, 'uploadPhoto'])->name('reports.photos');
-        Route::get('/{report}/followups', [ReportController::class, 'indexFollowups'])->name('reports.followups.index');
-        Route::get('/{report}/weather-comparison', [ReportController::class, 'weatherComparison'])->name('reports.weather-comparison');
-        Route::post('/{report}/followups', [ReportController::class, 'storeFollowup'])->name('reports.followups.store');
+        Route::post('/{report}/photos', [ReportController::class, 'uploadPhoto'])->name('reports.photos')->middleware('permission:reports.create');
+        Route::post('/{report}/followups', [ReportController::class, 'storeFollowup'])->name('reports.followups.store')->middleware('permission:reports.view');
 
         // Verifikasi & Penolakan Laporan (Admin, Operator, Statistisi)
         Route::middleware('permission:reports.verify')->group(function () {

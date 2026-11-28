@@ -172,7 +172,8 @@ $invokeWorker = {
             if ($mdl) { $argv.Add('--model'); $argv.Add($mdl) }
             $argv.Add($Job.Prompt)
         } else {
-            $argv.Add('run'); $argv.Add('--auto'); $argv.Add('--archived')
+            # Catatan: flag --archived dihapus (tidak dikenal OpenCode v2.0.32 -> semua worker gagal).
+            $argv.Add('run'); $argv.Add('--auto')
             if ($Standalone) { $argv.Add('--standalone') }
             if ($Job.Agent) { $argv.Add('--agent'); $argv.Add($Job.Agent) }
             if ($mdl) { $argv.Add('--model'); $argv.Add($mdl) }

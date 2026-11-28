@@ -25,11 +25,31 @@ final class MustChangePasswordTest extends TestCase
     {
         $user = $this->flaggedUser();
 
-        $this->actingAs($user)->getJson('/api/reports')->assertOk();
+        $this->actingAs($user)->getJson('/api/reports')
+            ->assertStatus(403)
+            ->assertJsonPath('code', 'password_change_required');
 
         $this->actingAs($user)->getJson('/api/auth/me')
             ->assertOk()
             ->assertJsonPath('user.must_change_password', true);
+    }
+
+    public function test_reset_oleh_admin_memakai_sandi_sementara_acak_dan_wajib_ganti(): void
+    {
+        $admin = User::where('email', 'admin@jagapadi.test')->firstOrFail();
+        $target = User::where('email', 'petugas@jagapadi.test')->firstOrFail();
+
+        $response = $this->actingAs($admin)->postJson("/api/users/{$target->id}/reset-password")->assertOk();
+
+        $temporary = (string) $response->json('temporary_password');
+        $this->assertGreaterThanOrEqual(12, strlen($temporary));
+        $this->assertNotSame('password', $temporary);
+
+        $fresh = $target->fresh();
+        $this->assertNotNull($fresh);
+        $this->assertTrue($fresh->must_change_password);
+        $this->assertTrue(Hash::check($temporary, $fresh->password));
+        $this->assertFalse(Hash::check('password', $fresh->password));
     }
 
     public function test_kata_sandi_baru_tidak_boleh_sama_dengan_lama(): void

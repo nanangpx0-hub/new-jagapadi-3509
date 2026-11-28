@@ -17,7 +17,8 @@ function Stop-Port([int]$Port, [string]$Label) {
 
 Stop-Port 5173 'Frontend Vite'
 Stop-Port 8000 'API Laravel'
-Stop-Port 6379 'Redis'
+. (Join-Path $PSScriptRoot '_jagapadi-env.ps1')
+Stop-Port $JagapadiRedisPort 'Redis'
 
 Write-Host 'Menghentikan PostgreSQL 16...'
 Start-Process -FilePath (Join-Path $PgBin 'pg_ctl.exe') `

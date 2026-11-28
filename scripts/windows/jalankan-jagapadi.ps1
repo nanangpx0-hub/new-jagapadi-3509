@@ -4,7 +4,9 @@
 $Root      = 'C:\laragon\www\new-jagapadi-3509'
 $ApiDir    = Join-Path $Root 'apps\api'
 $LogDir    = Join-Path $Root 'logs'
-$Php       = 'C:\laragon\bin\php\php-8.3.36-nts-Win32-vs16-x64\php.exe'
+. (Join-Path $PSScriptRoot '_jagapadi-env.ps1')
+$Php       = Resolve-JagapadiPhp
+$RedisPort = $JagapadiRedisPort
 $PgBin     = 'C:\laragon\bin\postgresql\postgresql-16\bin'
 $PgData    = 'C:\laragon\data\postgresql-16'
 $RedisDir  = 'C:\laragon\bin\redis\redis-x64-5.0.14.1'
@@ -43,14 +45,14 @@ if (Test-Port 5432) {
 }
 
 # 2. Redis
-if (Test-Port 6379) {
-    Write-Step 'Redis sudah berjalan di port 6379.'
+if (Test-Port $RedisPort) {
+    Write-Step "Redis sudah berjalan di port $RedisPort."
 } else {
-    Write-Step 'Menjalankan Redis...'
+    Write-Step "Menjalankan Redis di 127.0.0.1:$RedisPort ..."
     Start-Process -FilePath (Join-Path $RedisDir 'redis-server.exe') `
-        -ArgumentList @((Join-Path $RedisDir 'redis.windows.conf')) `
+        -ArgumentList @((Join-Path $RedisDir 'redis.windows.conf'), '--port', "$RedisPort", '--bind', '127.0.0.1') `
         -WorkingDirectory $RedisDir -WindowStyle Hidden | Out-Null
-    if (-not (Wait-Port 6379 15)) { Write-Host 'Redis gagal start.' -ForegroundColor Red }
+    if (-not (Wait-Port $RedisPort 15)) { Write-Host "Redis gagal start di port $RedisPort." -ForegroundColor Red }
 }
 
 # 3. Laravel API

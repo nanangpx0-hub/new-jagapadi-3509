@@ -106,3 +106,25 @@ jobs:
 
       - name: Build Production PWA Bundle
         run: npm run build
+
+  ai:
+    name: Sidecar AI (Python + uv + pytest)
+    runs-on: ubuntu-latest
+
+    defaults:
+      run:
+        working-directory: apps/ai
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Setup uv
+        uses: astral-sh/setup-uv@v5
+        with:
+          enable-cache: true
+
+      - name: Install Python Dependencies
+        run: uv sync
+
+      - name: Run Pytest Suite
+        run: uv run pytest -q

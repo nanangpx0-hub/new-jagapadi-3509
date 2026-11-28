@@ -29,7 +29,8 @@ Platform ini mengintegrasikan pelaporan lapangan multi-domain pertanian dengan p
 new-jagapadi-3509/
 ├── apps/
 │   ├── api/                 # Backend API — Laravel 11 (PHP 8.3 LTS) + PostGIS
-│   └── web/                 # Frontend SPA & Field PWA — React 19 + TS + Vite
+│   ├── web/                 # Frontend SPA & Field PWA — React 19 + TS + Vite
+│   └── ai/                  # Sidecar AI (Python) — squad & agen pendamping
 ├── packages/
 │   └── shared/              # Kontrak tipe TypeScript otomatis dari OpenAPI (`openapi-typescript`)
 ├── docker/                  # Konfigurasi kontainer & SQL inisialisasi PostGIS
@@ -97,17 +98,23 @@ npm run sync-types       # Mengekspor skema OpenAPI dari Laravel dan mengompilas
 | **Petugas Lapangan** | `petugas@jagapadi.test` | `password` |
 | **Viewer** | `viewer@jagapadi.test` | `password` |
 
+## Keamanan Akun
+
+- Akun yang wajib ganti sandi ditegakkan API: seluruh endpoint terautentikasi menjawab **403 `password_change_required`** kecuali `auth.me`, `auth.logout`, `auth.change-password`, `auth.theme` (middleware `EnsurePasswordChanged`).
+- Reset sandi oleh admin (`POST /api/v1/users/{id}/reset-password`) menghasilkan sandi sementara acak 12 karakter, men-set `must_change_password=true`, mencabut sesi/token; sandi sementara hanya ditampilkan sekali.
+- Seeder memakai sandi `password` hanya saat `APP_ENV=local/testing`; lingkungan lain memakai `SEED_DEFAULT_PASSWORD` atau sandi acak 16 karakter (dicetak sekali), dan akun baru wajib ganti sandi saat login pertama.
+
 ---
 
 ## Pengujian & Kualitas Kode
 
 Sistem mematuhi standar *quality gate* yang ketat:
-- **Backend Tests:** `cd apps/api && php artisan test` (63 tests, 332 assertions, 100% lulus)
+- **Backend Tests:** `cd apps/api && php artisan test` (77 file tes di `apps/api/tests/**/*Test.php`, 100% lulus)
 - **PHPStan Static Analysis:** `cd apps/api && composer analyse` (0 error)
 - **Laravel Pint (Lint):** `cd apps/api && composer lint` (lulus)
 - **Frontend Typecheck:** `npm run typecheck` (0 error)
 - **Frontend Lint:** `npm run lint` (0 error/warning)
-- **Frontend Unit Tests:** `cd apps/web && npm test` (3/3 lulus)
+- **Frontend Unit Tests:** `cd apps/web && npm test` (8 file tes di `apps/web/src/__tests__/*`)
 
 ---
 

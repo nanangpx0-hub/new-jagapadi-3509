@@ -44,6 +44,17 @@ Di Windows PowerShell, `grep` diganti `findstr`. Bila port 80 tidak listening ta
 | Error MySQL | `C:\laragon\data\mysql-8\*.err` (hostname.err) |
 | Keluaran mail developer | `C:\laragon\tmp\mail-*.txt` (via sendmail — tidak ada email sungguhan yang terkirim) |
 
+### 1.4 Skrip bantu Windows (JAGAPADI v3)
+
+Skrip di `scripts/windows/` memakai `scripts/windows/_jagapadi-env.ps1` sebagai satu sumber kebenaran:
+
+- **PHP:** pilih otomatis PHP 8.3 terbaru di `C:\laragon\bin\php` (override lewat env `JAGAPADI_PHP`).
+- **Redis:** port dibaca dari `REDIS_PORT` di `apps/api/.env` (override lewat env `JAGAPADI_REDIS_PORT`), default `16379`.
+
+Dipakai oleh `jalankan-jagapadi.ps1`, `hentikan-jagapadi.ps1`, dan `pasang-penjadwal-laravel.ps1`.
+
+**Redis Docker vs native:** layanan Redis v3 (Docker) dipetakan ke host `16379` (container tetap `6379`) karena rentang port `6309-6408` di Windows bisa terkena exclusion TCP (Hyper-V/WSL); Redis native Laragon (bila ada) biasanya di `6379`. Skrip v3 selalu menunjuk port dari `REDIS_PORT` (default `16379`); proyek PHP lama yang memakai Redis native Laragon tetap di `6379`. Jangan mencampur kedua port.
+
 ---
 
 ## 2. Troubleshooting Umum

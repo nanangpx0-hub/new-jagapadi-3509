@@ -34,6 +34,29 @@ function RequireAuth({ children }: { children: React.ReactNode }) {
   return <>{children}</>;
 }
 
+/**
+ * Guard level-route: halaman admin tidak bisa dibuka lewat URL langsung bila pengguna
+ * tidak punya permission/role yang sama dengan syarat menu di AppShell.
+ * (Backend tetap menjadi penegak utama; ini mencegah UI kosong/eror bagi pengguna.)
+ */
+function RequireAccess({
+  permission,
+  roles,
+  children,
+}: {
+  permission?: string;
+  roles?: string[];
+  children: React.ReactNode;
+}) {
+  const { user, hasPermission } = useAuth();
+  const allowedByPermission = !permission || hasPermission(permission);
+  const allowedByRole = !roles || (!!user && roles.some((role) => user.roles.includes(role)));
+  if (!allowedByPermission || !allowedByRole) {
+    return <Navigate to="/" replace />;
+  }
+  return <>{children}</>;
+}
+
 function PageLoader() {
   return (
     <div className="flex h-64 items-center justify-center">
@@ -85,12 +108,26 @@ export default function App() {
               <Route element={<AppShell />}>
                 <Route path="/" element={<HomePage />} />
                 <Route path="/reports" element={<ReportsPage />} />
-                <Route path="/reports/new" element={<ReportNewPage />} />
+                <Route
+                  path="/reports/new"
+                  element={
+                    <RequireAccess permission="reports.create">
+                      <ReportNewPage />
+                    </RequireAccess>
+                  }
+                />
                 <Route path="/reports/:id" element={<ReportDetailPage />} />
                 <Route path="/reports/:id/edit" element={<ReportEditPage />} />
                 <Route path="/wilayah" element={<WilayahPage />} />
                 <Route path="/opts" element={<OptsPage />} />
-                <Route path="/users" element={<UsersPage />} />
+                <Route
+                  path="/users"
+                  element={
+                    <RequireAccess permission="users.manage">
+                      <UsersPage />
+                    </RequireAccess>
+                  }
+                />
                 <Route path="/peta" element={<MapPage />} />
                 <Route
                   path="/fenomena"
@@ -116,9 +153,30 @@ export default function App() {
                     </Suspense>
                   }
                 />
-                <Route path="/referensi/import" element={<ReferenceImportPage />} />
-                <Route path="/audit-logs" element={<AuditLogsPage />} />
-                <Route path="/status" element={<StatusPage />} />
+                <Route
+                  path="/referensi/import"
+                  element={
+                    <RequireAccess permission="reference-data.manage">
+                      <ReferenceImportPage />
+                    </RequireAccess>
+                  }
+                />
+                <Route
+                  path="/audit-logs"
+                  element={
+                    <RequireAccess permission="audit.view">
+                      <AuditLogsPage />
+                    </RequireAccess>
+                  }
+                />
+                <Route
+                  path="/status"
+                  element={
+                    <RequireAccess roles={['superadmin', 'admin', 'operator']}>
+                      <StatusPage />
+                    </RequireAccess>
+                  }
+                />
                 <Route path="/akun" element={<AkunPage />} />
                 <Route path="*" element={<NotFound />} />
               </Route>

@@ -11,7 +11,9 @@ use App\Models\KsaPhase;
 use App\Models\Report;
 use App\Models\ReportPestFollowup;
 use App\Models\ReportPhoto;
+use App\Models\Sls;
 use App\Models\User;
+use App\Models\Village;
 use App\Services\ImageProcessor;
 use App\Services\PrivacyService;
 use App\Services\ReportService;
@@ -24,6 +26,7 @@ use Illuminate\Http\Request;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Storage;
 use Illuminate\Validation\Rule;
 use Illuminate\Validation\ValidationException;
 
@@ -59,14 +62,8 @@ final class ReportController extends Controller
         ])
             ->latest('report_date');
 
-        // Scoping data berdasarkan peran
-        if ($user->hasRole('petugas')) {
-            // Petugas hanya melihat laporannya sendiri
-            $query->where('user_id', $user->id);
-        } elseif ($user->hasRole('viewer')) {
-            // Pimpinan hanya melihat laporan resmi
-            $query->whereIn('status', ['Submitted', 'Diverifikasi']);
-        }
+        // Scoping data berdasarkan peran (default-deny: role tak dikenal hanya laporan sendiri)
+        $this->applyReportScope($query, $user);
 
         // Filter Tambahan
         if ($request->filled('status')) {
@@ -128,8 +125,7 @@ final class ReportController extends Controller
 
         $scoped = function () use ($user, $request): Builder {
             $query = Report::query()
-                ->when($user->hasRole('petugas'), fn ($q) => $q->where('user_id', $user->id))
-                ->when($user->hasRole('viewer'), fn ($q) => $q->whereIn('status', ['Submitted', 'Diverifikasi']))
+                ->tap(fn ($q) => $this->applyReportScope($q, $user))
                 ->when($request->filled('report_type'), fn ($q) => $q->where('report_type', $request->query('report_type')))
                 ->when($request->filled('district_id'), fn ($q) => $q->where('district_id', $request->query('district_id')));
             $this->applyPeriodFilters($query, $request);
@@ -220,11 +216,7 @@ final class ReportController extends Controller
     {
         /** @var User $user */
         $user = $request->user();
-        if ($user->hasRole('petugas') && $report->user_id !== $user->id) {
-            return response()->json(['message' => 'Anda tidak memiliki akses ke laporan ini.'], 403);
-        }
-        if ($user->hasRole('viewer')
-            && ! in_array($report->status, [Report::STATUS_SUBMITTED, Report::STATUS_VERIFIED], true)) {
+        if (! $this->canViewReport($user, $report)) {
             return response()->json(['message' => 'Anda tidak memiliki akses ke laporan ini.'], 403);
         }
         if ($report->report_type !== 'weather') {
@@ -250,14 +242,9 @@ final class ReportController extends Controller
         /** @var User $user */
         $user = $request->user();
 
-        // Cek kepemilikan jika pengguna adalah petugas
-        if ($user->hasRole('petugas') && $report->user_id !== $user->id) {
-            return response()->json(['message' => 'Anda tidak memiliki akses ke laporan ini.'], 403);
-        }
-
-        // Viewer (pimpinan) hanya boleh melihat laporan resmi — selaras dengan scoping index().
-        if ($user->hasRole('viewer')
-            && ! in_array($report->status, [Report::STATUS_SUBMITTED, Report::STATUS_VERIFIED], true)) {
+        // Akses selaras dengan scoping index(): petugas/role lain hanya miliknya,
+        // viewer (pimpinan) hanya laporan resmi.
+        if (! $this->canViewReport($user, $report)) {
             return response()->json(['message' => 'Anda tidak memiliki akses ke laporan ini.'], 403);
         }
 
@@ -334,7 +321,7 @@ final class ReportController extends Controller
         $weatherReq = fn (): bool => $request->input('action') === 'submit' && $request->input('report_type') === 'weather';
         $equipmentReq = fn (): bool => $request->input('action') === 'submit' && $request->input('report_type') === 'equipment';
 
-        $validated = $request->validate([
+        $rules = [
             'client_uuid' => ['nullable', 'uuid'],
             'payload' => ['nullable', 'string'],
             'report_type' => ['required', 'string', Kamus::in('report_type')],
@@ -406,24 +393,9 @@ final class ReportController extends Controller
             'harvest_detail.volume_unit' => [Rule::requiredIf($harvestReq), 'string', 'max:20', Kamus::in('harvest_detail.volume_unit')],
             'harvest_detail.farmer_price_per_kg' => ['nullable', 'numeric', 'min:0', 'max:999999999.99'],
 
-            // Panen versi Ubinan (P1-1); padi wajib mencantumkan jenis hasil & metode.
-            'harvest_detail.yield_type' => [
-                Rule::requiredIf(fn (): bool => $harvestReq() && $this->isPadiHarvest($request)),
-                'nullable', 'string', 'max:30',
-                Kamus::in('harvest_detail.yield_type'),
-            ],
-            'harvest_detail.price_quality' => ['nullable', 'string', 'max:30', Kamus::in('harvest_detail.price_quality')],
-            'harvest_detail.buyer_type' => ['nullable', 'string', 'max:30', Kamus::in('harvest_detail.buyer_type')],
-            'harvest_detail.measurement_method' => [
-                Rule::requiredIf(fn (): bool => $harvestReq() && $this->isPadiHarvest($request)),
-                'nullable', 'string', 'max:30',
-                Kamus::in('harvest_detail.measurement_method'),
-            ],
-            'harvest_detail.plot_weight_kg' => [
-                Rule::requiredIf(fn (): bool => $request->input('harvest_detail.measurement_method') === 'ubinan_2_5x2_5'),
-                'nullable', 'numeric', 'min:0', 'max:999999.99',
-            ],
-            'harvest_detail.plot_size_m2' => ['nullable', 'numeric', 'min:0.01', 'max:100000'],
+            // Panen versi Ubinan (P1-1); aturan bersama di harvestUbinanRules().
+            // (field yield_type, price_quality, buyer_type, measurement_method,
+            //  plot_weight_kg, plot_size_m2 ditambahkan via array_merge di bawah)
 
             // §5.6 Cuaca
             'weather_detail' => [Rule::requiredIf($weatherReq), 'array'],
@@ -442,7 +414,15 @@ final class ReportController extends Controller
             'equipment_detail.unit_count' => [Rule::requiredIf($equipmentReq), 'integer', 'min:1', 'max:1000000'],
             'equipment_detail.condition_status' => [Rule::requiredIf($equipmentReq), 'string', 'max:50', Kamus::in('equipment_detail.condition_status')],
             'equipment_detail.ownership_group' => ['nullable', 'string', 'max:150'],
-        ]);
+        ];
+        $rules = array_merge($rules, $this->harvestUbinanRules($request, false, null));
+        $validated = $request->validate($rules);
+
+        $this->assertRegionHierarchy(
+            (int) $validated['district_id'],
+            isset($validated['village_id']) ? (int) $validated['village_id'] : null,
+            isset($validated['sls_id']) ? (int) $validated['sls_id'] : null,
+        );
 
         /** @var array<int, UploadedFile> $photoFiles */
         $photoFiles = $request->file('photos', []);
@@ -451,21 +431,32 @@ final class ReportController extends Controller
 
         $wantsSubmit = $request->input('action') === 'submit';
 
-        /** @var Report $report */
-        $report = DB::transaction(function () use ($payload, $user, $request, $photoFiles, $wantsSubmit): Report {
-            $created = $this->reportService->createReport($payload, $user, $request->ip());
+        $writtenPhotoPaths = [];
+        try {
+            /** @var Report $report */
+            $report = DB::transaction(function () use ($payload, $user, $request, $photoFiles, $wantsSubmit, &$writtenPhotoPaths): Report {
+                $created = $this->reportService->createReport($payload, $user, $request->ip());
 
-            if (count($photoFiles) > 0) {
-                $this->attachPhotos($created, $photoFiles);
+                if (count($photoFiles) > 0) {
+                    $photos = $this->attachPhotos($created, $photoFiles);
+                    foreach ($photos as $photo) {
+                        $writtenPhotoPaths[] = $photo->file_path;
+                    }
+                }
+
+                if ($wantsSubmit) {
+                    // submitReport() menegakkan minimal 1 foto & re-check spasial
+                    $created = $this->reportService->submitReport($created, $user);
+                }
+
+                return $created;
+            });
+        } catch (\Throwable $e) {
+            foreach ($writtenPhotoPaths as $path) {
+                Storage::disk('public')->delete($path);
             }
-
-            if ($wantsSubmit) {
-                // submitReport() menegakkan minimal 1 foto & re-check spasial
-                $created = $this->reportService->submitReport($created, $user);
-            }
-
-            return $created;
-        });
+            throw $e;
+        }
 
         $report->load(['pestDetail.opt', 'irrigationDetail', 'fertilizerDetail', 'harvestDetail', 'weatherDetail', 'equipmentDetail', 'photos', 'district', 'village', 'sls']);
 
@@ -491,7 +482,7 @@ final class ReportController extends Controller
             }
         }
 
-        $validated = $request->validate([
+        $rules = [
             'report_type' => ['sometimes', 'string', Kamus::in('report_type')],
             'report_date' => ['sometimes', 'date'],
             'event_date' => $this->eventDateRules(true, $request),
@@ -550,12 +541,7 @@ final class ReportController extends Controller
             'harvest_detail.harvest_volume' => ['sometimes', 'nullable', 'numeric', 'min:0', 'max:99999999.99'],
             'harvest_detail.volume_unit' => ['sometimes', 'nullable', 'string', 'max:20', Kamus::in('harvest_detail.volume_unit')],
             'harvest_detail.farmer_price_per_kg' => ['nullable', 'numeric', 'min:0', 'max:999999999.99'],
-            'harvest_detail.yield_type' => ['sometimes', 'nullable', 'string', 'max:30', Kamus::in('harvest_detail.yield_type')],
-            'harvest_detail.price_quality' => ['sometimes', 'nullable', 'string', 'max:30', Kamus::in('harvest_detail.price_quality')],
-            'harvest_detail.buyer_type' => ['sometimes', 'nullable', 'string', 'max:30', Kamus::in('harvest_detail.buyer_type')],
-            'harvest_detail.measurement_method' => ['sometimes', 'nullable', 'string', 'max:30', Kamus::in('harvest_detail.measurement_method')],
-            'harvest_detail.plot_weight_kg' => ['sometimes', 'nullable', 'numeric', 'min:0', 'max:999999.99'],
-            'harvest_detail.plot_size_m2' => ['sometimes', 'nullable', 'numeric', 'min:0.01', 'max:100000'],
+            // Aturan ubinan bersama (sometimes + fallback nilai tersimpan) via harvestUbinanRules().
 
             'weather_detail' => ['sometimes', 'array'],
             'weather_detail.weather_condition' => ['sometimes', 'nullable', 'string', 'max:100', Kamus::in('weather_detail.weather_condition')],
@@ -572,7 +558,19 @@ final class ReportController extends Controller
             'equipment_detail.unit_count' => ['sometimes', 'nullable', 'integer', 'min:1', 'max:1000000'],
             'equipment_detail.condition_status' => ['sometimes', 'nullable', 'string', 'max:50', Kamus::in('equipment_detail.condition_status')],
             'equipment_detail.ownership_group' => ['nullable', 'string', 'max:150'],
-        ]);
+        ];
+        $rules = array_merge($rules, $this->harvestUbinanRules($request, true, $report));
+        $validated = $request->validate($rules);
+
+        if (array_intersect(['district_id', 'village_id', 'sls_id'], array_keys($validated)) !== []) {
+            $villageId = array_key_exists('village_id', $validated) ? $validated['village_id'] : $report->village_id;
+            $slsId = array_key_exists('sls_id', $validated) ? $validated['sls_id'] : $report->sls_id;
+            $this->assertRegionHierarchy(
+                (int) ($validated['district_id'] ?? $report->district_id),
+                $villageId !== null ? (int) $villageId : null,
+                $slsId !== null ? (int) $slsId : null,
+            );
+        }
 
         $report = $this->reportService->updateReport($report, $validated, $user);
 
@@ -693,7 +691,7 @@ final class ReportController extends Controller
             return response()->json(['message' => 'Anda tidak memiliki akses ke tindak lanjut laporan ini.'], 403);
         }
 
-        if ($user->hasRole('petugas') && $report->user_id !== $user->id) {
+        if (! $this->canViewReport($user, $report)) {
             return response()->json(['message' => 'Anda tidak memiliki akses ke laporan ini.'], 403);
         }
 
@@ -974,6 +972,135 @@ final class ReportController extends Controller
     }
 
     /**
+     * Aturan validasi field harvest ubinan yang dipakai bersama oleh store() dan update().
+     *
+     * - yield_type & measurement_method wajib bila laporan panen padi disubmit.
+     * - plot_weight_kg wajib bila measurement_method (request atau nilai tersimpan) ubinan_2_5x2_5.
+     *
+     * @return array<string, array<int, mixed>>
+     */
+    private function harvestUbinanRules(Request $request, bool $sometimes = false, ?Report $report = null): array
+    {
+        $prefix = $sometimes ? ['sometimes'] : [];
+
+        $harvestReq = $request->input('action') === 'submit' && $request->input('report_type') === 'harvest';
+        $padiRequired = $harvestReq && $this->isPadiHarvest($request);
+
+        $plotWeightRequiredIf = static function () use ($request, $report): bool {
+            $method = $request->input('harvest_detail.measurement_method');
+            if (! is_string($method) || trim($method) === '') {
+                $method = $report?->harvestDetail?->measurement_method;
+            }
+            if (! is_string($method) || trim($method) !== 'ubinan_2_5x2_5') {
+                return false;
+            }
+
+            $harvestInput = $request->input('harvest_detail');
+            if (is_array($harvestInput) && array_key_exists('plot_weight_kg', $harvestInput)) {
+                return ! is_numeric($harvestInput['plot_weight_kg']);
+            }
+
+            $storedValue = $report?->harvestDetail?->plot_weight_kg;
+
+            return ! is_numeric($storedValue);
+        };
+
+        return [
+            'harvest_detail.yield_type' => array_merge($prefix, [
+                Rule::requiredIf(fn (): bool => $padiRequired),
+                'nullable', 'string', 'max:30',
+                Kamus::in('harvest_detail.yield_type'),
+            ]),
+            'harvest_detail.price_quality' => array_merge($prefix, ['nullable', 'string', 'max:30', Kamus::in('harvest_detail.price_quality')]),
+            'harvest_detail.buyer_type' => array_merge($prefix, ['nullable', 'string', 'max:30', Kamus::in('harvest_detail.buyer_type')]),
+            'harvest_detail.measurement_method' => array_merge($prefix, [
+                Rule::requiredIf(fn (): bool => $padiRequired),
+                'nullable', 'string', 'max:30',
+                Kamus::in('harvest_detail.measurement_method'),
+            ]),
+            'harvest_detail.plot_weight_kg' => [
+                Rule::requiredIf($plotWeightRequiredIf),
+                'nullable', 'numeric', 'min:0', 'max:999999.99',
+            ],
+            'harvest_detail.plot_size_m2' => array_merge($prefix, ['nullable', 'numeric', 'min:0.01', 'max:100000']),
+        ];
+    }
+
+    /** Role yang boleh melihat seluruh laporan (lintas pemilik & status). */
+    private const ROLES_VIEW_ALL_REPORTS = ['superadmin', 'admin', 'operator', 'statistisi'];
+
+    /**
+     * Cakupan baca laporan per pengguna (default-deny):
+     * - 'own'      : petugas & role lain yang tidak dikenal -> hanya laporan miliknya
+     * - 'all'      : superadmin/admin/operator/statistisi
+     * - 'official' : viewer (pimpinan) -> hanya laporan resmi (Submitted/Diverifikasi)
+     */
+    private function reportScope(User $user): string
+    {
+        if ($user->hasRole('petugas')) {
+            return 'own';
+        }
+        if ($user->hasAnyRole(self::ROLES_VIEW_ALL_REPORTS)) {
+            return 'all';
+        }
+        if ($user->hasRole('viewer')) {
+            return 'official';
+        }
+
+        return 'own';
+    }
+
+    /**
+     * @param  Builder<Report>  $query
+     */
+    private function applyReportScope(Builder $query, User $user): void
+    {
+        match ($this->reportScope($user)) {
+            'own' => $query->where('user_id', $user->id),
+            'official' => $query->whereIn('status', [Report::STATUS_SUBMITTED, Report::STATUS_VERIFIED]),
+            default => null,
+        };
+    }
+
+    private function canViewReport(User $user, Report $report): bool
+    {
+        return match ($this->reportScope($user)) {
+            'all' => true,
+            'official' => in_array($report->status, [Report::STATUS_SUBMITTED, Report::STATUS_VERIFIED], true),
+            default => $report->user_id === $user->id,
+        };
+    }
+
+    /**
+     * Validasi silang hierarki wilayah BPS: desa harus berada di kecamatan terpilih,
+     * dan SLS harus berada di kecamatan (dan desa, bila diisi) terpilih.
+     *
+     * @throws ValidationException
+     */
+    private function assertRegionHierarchy(int $districtId, ?int $villageId, ?int $slsId): void
+    {
+        $errors = [];
+
+        if ($villageId !== null
+            && ! Village::whereKey($villageId)->where('district_id', $districtId)->exists()) {
+            $errors['village_id'] = ['Desa/kelurahan tidak berada di kecamatan yang dipilih.'];
+        }
+
+        if ($slsId !== null) {
+            $sls = Sls::query()->select(['id', 'district_id', 'village_id'])->find($slsId);
+            if ($sls === null
+                || (int) $sls->district_id !== $districtId
+                || ($villageId !== null && (int) $sls->village_id !== $villageId)) {
+                $errors['sls_id'] = ['SLS tidak berada di desa/kecamatan yang dipilih.'];
+            }
+        }
+
+        if ($errors !== []) {
+            throw ValidationException::withMessages($errors);
+        }
+    }
+
+    /**
      * Pemilik laporan atau Admin/Superadmin — pihak yang boleh mengubah isi/bukti laporan
      * dan mengajukannya ke verifikasi.
      */
@@ -1000,20 +1127,29 @@ final class ReportController extends Controller
         }
 
         $created = [];
-        foreach ($photoFiles as $file) {
-            $result = $this->imageProcessor->storeAsWebp($file, "reports/{$report->id}");
+        $writtenPaths = [];
+        try {
+            foreach ($photoFiles as $file) {
+                $result = $this->imageProcessor->storeAsWebp($file, "reports/{$report->id}");
+                $writtenPaths[] = $result['path'];
 
-            $created[] = ReportPhoto::create([
-                'report_id' => $report->id,
-                'file_path' => $result['path'],
-                'caption' => $caption,
-                'file_size_bytes' => $result['bytes'],
-                'mime_type' => $result['mime_type'],
-                'width' => $result['width'],
-                'height' => $result['height'],
-            ]);
+                $created[] = ReportPhoto::create([
+                    'report_id' => $report->id,
+                    'file_path' => $result['path'],
+                    'caption' => $caption,
+                    'file_size_bytes' => $result['bytes'],
+                    'mime_type' => $result['mime_type'],
+                    'width' => $result['width'],
+                    'height' => $result['height'],
+                ]);
+            }
+
+            return $created;
+        } catch (\Throwable $e) {
+            foreach ($writtenPaths as $path) {
+                Storage::disk('public')->delete($path);
+            }
+            throw $e;
         }
-
-        return $created;
     }
 }

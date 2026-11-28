@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 use App\Http\Middleware\EnsureAiTokenReadOnly;
 use App\Http\Middleware\EnsurePasswordChanged;
+use App\Http\Middleware\SecurityHeaders;
 use Illuminate\Foundation\Application;
 use Illuminate\Foundation\Configuration\Exceptions;
 use Illuminate\Foundation\Configuration\Middleware;
@@ -22,6 +23,7 @@ return Application::configure(basePath: dirname(__DIR__))
     )
     ->withMiddleware(function (Middleware $middleware) {
         $middleware->statefulApi();
+        $middleware->appendToGroup('api', SecurityHeaders::class);
 
         // Cloudflare Tunnel: cloudflared berjalan di server ini dan meneruskan request dari 127.0.0.1
         // dengan X-Forwarded-For/-Proto. Hanya proxy lokal yang dipercaya, sehingga klien LAN/internet

@@ -9,10 +9,12 @@
 # Hapus:      Unregister-ScheduledTask -TaskName 'JAGAPADI Laravel Scheduler' -Confirm:$false
 
 param(
-    [string]$Php = 'C:\laragon\bin\php\php-8.3.36-Win32-vs16-x64\php.exe'
+    [string]$Php = ''
 )
 
 $ErrorActionPreference = 'Stop'
+. (Join-Path $PSScriptRoot '_jagapadi-env.ps1')
+if (-not $Php) { $Php = Resolve-JagapadiPhp }
 
 $apiDir = (Resolve-Path (Join-Path $PSScriptRoot '..\..\apps\api')).Path
 $artisan = Join-Path $apiDir 'artisan'

@@ -47,6 +47,7 @@ export function UsersPage() {
   const [modal, setModal] = useState<{ mode: 'create' | 'edit'; user?: UserItem } | null>(null);
   const [formError, setFormError] = useState<string | null>(null);
   const [actionError, setActionError] = useState<string | null>(null);
+  const [tempPassword, setTempPassword] = useState<{ name: string; password: string } | null>(null);
   const [busy, setBusy] = useState(false);
 
   const query = useQuery({
@@ -87,9 +88,10 @@ export function UsersPage() {
     },
   });
   const resetMutation = useMutation({
-    mutationFn: (id: number) => resetUserPassword(id),
-    onSuccess: () => {
+    mutationFn: (target: { id: number; name: string }) => resetUserPassword(target.id),
+    onSuccess: (password, target) => {
       setActionError(null);
+      setTempPassword({ name: target.name, password });
       void queryClient.invalidateQueries({ queryKey: ['users'] });
     },
     onError: (err) => {
@@ -210,6 +212,24 @@ export function UsersPage() {
         </Label>
       </div>
 
+      {tempPassword && (
+        <Alert className="flex items-center justify-between gap-3 rounded-md border border-border bg-muted px-4 py-3 text-sm">
+          <span>
+            Sandi sementara <strong>{tempPassword.name}</strong>:{' '}
+            <code className="select-all rounded bg-card px-2 py-0.5 font-mono">{tempPassword.password}</code>{' '}
+            — sampaikan secara pribadi; hanya ditampilkan sekali.
+          </span>
+          <Button
+            type="button"
+            onClick={() => setTempPassword(null)}
+            aria-label="Tutup sandi sementara"
+            className="flex h-7 w-7 shrink-0 items-center justify-center rounded-md text-muted-foreground hover:bg-card"
+          >
+            <X size={16} aria-hidden="true" />
+          </Button>
+        </Alert>
+      )}
+
       {actionError && (
         <Alert variant="destructive" className="flex items-center justify-between gap-3 rounded-md border border-chip-ditolak-bg bg-chip-ditolak-bg/40 px-4 py-3 text-sm font-semibold text-chip-ditolak-fg">
           <span>{actionError}</span>
@@ -311,9 +331,9 @@ export function UsersPage() {
                           <Button
                             type="button"
                             onClick={() => {
-                              if (window.confirm('Reset kata sandi ke "password"?')) {
+                              if (window.confirm(`Reset kata sandi ${user.name}? Sandi sementara acak akan dibuat dan wajib diganti saat login.`)) {
                                 setActionError(null);
-                                resetMutation.mutate(user.id);
+                                resetMutation.mutate({ id: user.id, name: user.name });
                               }
                             }}
                             aria-label="Reset password"
@@ -409,9 +429,9 @@ export function UsersPage() {
                       <Button
                         type="button"
                         onClick={() => {
-                          if (window.confirm('Reset kata sandi ke "password"?')) {
+                          if (window.confirm(`Reset kata sandi ${user.name}? Sandi sementara acak akan dibuat dan wajib diganti saat login.`)) {
                             setActionError(null);
-                            resetMutation.mutate(user.id);
+                            resetMutation.mutate({ id: user.id, name: user.name });
                           }
                         }}
                         className="min-h-10 rounded-md border border-border px-3 text-xs font-bold text-muted-foreground"

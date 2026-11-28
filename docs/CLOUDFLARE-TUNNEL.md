@@ -27,12 +27,13 @@ Pengguna (HP/PWA) ─HTTPS→ Cloudflare (WAF, cache, rate limit) ─tunnel→ c
 ## Server (PC Laragon)
 
 - `cloudflared` 2026.11.1 terpasang di `C:\Program Files (x86)\cloudflared\`.
-- Berjalan **tanpa hak Administrator** lewat Task Scheduler per-pengguna **"JAGAPADI Cloudflare Tunnel"**
-  (otomatis saat login), dipasang oleh `scripts/windows/jalankan-tunnel-tanpa-admin.cmd`.
+- **Jalur utama (direkomendasikan):** dipasang sebagai Windows service dengan hak Administrator lewat
+  `scripts/windows/pasang-cloudflared.ps1` (klik kanan → *Run as administrator*); aktif 24 jam tanpa login.
   Token: `%USERPROFILE%\.cloudflared\jagapadi-v3.token` (izin baca hanya akun pemilik; **jangan di-commit / dibagikan**).
   Log: `%USERPROFILE%\.cloudflared\jagapadi-v3.log`.
-- Keterbatasan: tunnel hanya aktif selama akun Windows tersebut login. Untuk server 24 jam, pasang sebagai
-  Windows service: klik kanan `scripts/windows/pasang-cloudflared.cmd` → *Run as administrator*.
+- **Alternatif (tanpa Administrator):** Task Scheduler per-pengguna "JAGAPADI Cloudflare Tunnel" via
+  `scripts/windows/jalankan-tunnel-tanpa-admin.ps1` / `.cmd`, otomatis saat login; tunnel hanya aktif
+  selama akun Windows tersebut login.
 - Apache: `C:\laragon\etc\apache2\sites-enabled\jagapadi.test.conf` vhost `*:80` memuat
   `ServerAlias jagapadi.my.id www.jagapadi.my.id` (cadangan: `C:\laragon\etc\apache2\jagapadi.test.conf.bak-2026-11-18`).
 - Laravel `apps/api/.env`: `APP_DEBUG=false`, `LOG_LEVEL=warning`, `APP_URL=https://jagapadi.my.id`, domain publik di
@@ -40,6 +41,8 @@ Pengguna (HP/PWA) ─HTTPS→ Cloudflare (WAF, cache, rate limit) ─tunnel→ c
 - `apps/api/bootstrap/app.php`: `trustProxies(at: ['127.0.0.1','::1'])` → `$request->ip()` = IP asli pengguna
   (rate limit login & audit log), `isSecure()` benar; header forwarded dari klien LAN/internet diabaikan
   (`tests/Feature/TrustedProxyTest.php`).
+- Frontend publik: sajikan dari build produksi (`cd apps/web && npm run build`, lalu `vite preview`/server statis),
+  **bukan** dev server, karena mode dev menampilkan panel akun demo.
 - Login: daftar akun demo + password demo **hanya** ada di mode pengembangan (`npm run dev`) atau build dengan
   `VITE_SHOW_DEMO_LOGIN=true`; build produksi tidak memuatnya.
 
@@ -47,8 +50,8 @@ Pengguna (HP/PWA) ─HTTPS→ Cloudflare (WAF, cache, rate limit) ─tunnel→ c
 
 | Tugas | Cara |
 |---|---|
-| Cek status | `Get-ScheduledTask -TaskName 'JAGAPADI Cloudflare Tunnel'`; dashboard → Tunnels → `jagapadi-v3` (Healthy) |
-| Restart tunnel | Task Scheduler → *JAGAPADI Cloudflare Tunnel* → End lalu Run (atau jalankan ulang skrip) |
+| Cek status | Service utama: `Get-Service -Name cloudflared`; alternatif task: `Get-ScheduledTask -TaskName 'JAGAPADI Cloudflare Tunnel'`; dashboard → Tunnels → `jagapadi-v3` (Healthy) |
+| Restart tunnel | Service utama: `Restart-Service cloudflared`; alternatif: Task Scheduler → *JAGAPADI Cloudflare Tunnel* → End lalu Run (atau jalankan ulang skrip) |
 | Deploy frontend | `cd apps/web && npm run build` (dist dilayani langsung; cache Cloudflare tidak menahan `index.html`/`sw.js`) |
 | Ubah `.env` | `php artisan config:clear` (atau `config:cache` setelah deploy — jangan saat menjalankan test) |
 | Error 1033/530 | `cloudflared` tidak berjalan → cek task/log; Error 502 → Apache mati (Laragon) |

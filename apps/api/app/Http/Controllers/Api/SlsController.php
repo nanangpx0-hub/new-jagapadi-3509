@@ -18,6 +18,12 @@ final class SlsController extends Controller
     /**
      * Daftar SLS (RT/RW/Dusun) di bawah satu desa/kelurahan.
      * Mendukung ?search=<nama/kode> dan ?per_page= (default 500, maks 1000).
+     * Default sengaja besar: dropdown SLS form laporan memuat seluruh sub-SLS satu desa
+     * (bisa >200 baris) tanpa mengirim per_page.
+     *
+     * P1-9: filter pencarian dijalankan di query database (ILIKE pada PostgreSQL)
+     * dan hasil dibatasi di sisi DB — tidak lagi memuat seluruh baris lalu
+     * memfilter di PHP.
      */
     public function byVillage(Request $request, Village $village): JsonResponse
     {
@@ -27,54 +33,11 @@ final class SlsController extends Controller
         // Satu baris = satu sub-SLS aktif (periode aktif, belum dipensiunkan).
         $query = $this->activeScope(Sls::where('village_id', $village->id))->orderBy('idsubsls');
 
-        if ($search === '') {
-            $items = $query->limit($perPage)->get();
-        } else {
-            // Pencarian RT/RW/Dusun harus toleran terhadap variasi penulisan:
-            // "RT 01", "RT 001", "RT01", "rw 2", dll. tetap cocok dengan nama
-            // SLS seperti "RT 001 RW 001 DUSUN Bulurejo".
-            $numericOnly = preg_match('/^\d+$/', $search) === 1;
-            // Angka murni "001" dan "1" harus diperlakukan sama.
-            $numericNeedle = ltrim($search, '0') ?: '0';
-            $needle = self::normalizeSearch($search);
-            $rawNeedle = mb_strtolower($search);
-            $items = $query->get()
-                ->filter(function (Sls $item) use ($numericOnly, $search, $numericNeedle, $needle, $rawNeedle): bool {
-                    if ($numericOnly) {
-                        // "001" harus mengarah ke RT 001 / RW 001. Pencocokan terhadap
-                        // idsls akan mengembalikan hampir semua baris karena awalan kode
-                        // wilayah identik, jadi angka murni hanya cocok ke nomor RT/RW
-                        // pada nama dan kode SLS (plus idsls lengkap/awalan panjang).
-                        preg_match_all('/\d+/', (string) $item->name, $matches);
-                        foreach ($matches[0] as $number) {
-                            if ((ltrim($number, '0') ?: '0') === $numericNeedle) {
-                                return true;
-                            }
-                        }
-                        if ((ltrim((string) $item->code, '0') ?: '0') === $numericNeedle) {
-                            return true;
-                        }
-                        if (strlen($search) >= 8 && str_starts_with((string) $item->idsls, $search)) {
-                            return true;
-                        }
-
-                        return false;
-                    }
-                    foreach (['name', 'code', 'idsls', 'idsubsls'] as $field) {
-                        $value = (string) ($item->{$field} ?? '');
-                        if ($needle !== '' && str_contains(self::normalizeSearch($value), $needle)) {
-                            return true;
-                        }
-                        if (str_contains(mb_strtolower($value), $rawNeedle)) {
-                            return true;
-                        }
-                    }
-
-                    return false;
-                })
-                ->take($perPage)
-                ->values();
+        if ($search !== '') {
+            $this->applySearchFilter($query, $search);
         }
+
+        $items = $query->limit($perPage)->get();
 
         return response()->json([
             'status' => 'ok',
@@ -101,6 +64,85 @@ final class SlsController extends Controller
         $value = preg_replace('/[^a-z0-9]+/', ' ', $value) ?? $value;
 
         return trim((string) $value);
+    }
+
+    /**
+     * Terapkan filter pencarian langsung pada query SLS (P1-9).
+     * Driver pgsql memakai ILIKE/normalisasi regexp; driver lain memakai LIKE sederhana.
+     *
+     * @param  Builder<Sls>  $query
+     */
+    private function applySearchFilter(Builder $query, string $search): void
+    {
+        if (DB::connection()->getDriverName() === 'pgsql') {
+            $this->applySearchFilterPostgres($query, $search);
+
+            return;
+        }
+
+        // Fallback driver non-pgsql: pencocokan literal tanpa normalisasi leading zero.
+        $needle = '%'.mb_strtolower($search).'%';
+        $query->where(static function (Builder $q) use ($needle): void {
+            foreach (['name', 'code', 'idsls', 'idsubsls'] as $field) {
+                $q->orWhereRaw("lower(coalesce({$field}, '')) LIKE ?", [$needle]);
+            }
+        });
+    }
+
+    /**
+     * Pencarian toleran variasi penulisan RT/RW dijalankan di PostgreSQL:
+     * "RT 01", "RT 001", "RT01", "rw 2", dan "DUSUN Uji" tetap cocok dengan
+     * nama seperti "RT 001 RW 001 DUSUN Bulurejo".
+     *
+     * @param  Builder<Sls>  $query
+     */
+    private function applySearchFilterPostgres(Builder $query, string $search): void
+    {
+        $rawNeedle = '%'.mb_strtolower($search).'%';
+
+        // Angka murni "001" dan "1" harus diperlakukan sama.
+        if (preg_match('/^\d+$/', $search) === 1) {
+            $numericNeedle = ltrim($search, '0') ?: '0';
+            // Ekstrak seluruh angka pada nama, lalu buang leading zero tiap token:
+            // "RT 001 RW 002" -> " 1 2 ".
+            $digits = "regexp_replace(regexp_replace(coalesce(name, ''), '[^0-9]+', ' ', 'g'), '(^| )0+', '\\1', 'g')";
+
+            $query->where(static function (Builder $q) use ($digits, $numericNeedle, $search): void {
+                $q->whereRaw("(' ' || {$digits} || ' ') ILIKE ?", ['% '.$numericNeedle.' %'])
+                    ->orWhereRaw(
+                        "(CASE WHEN ltrim(coalesce(code, ''), '0') = '' THEN '0' ELSE ltrim(coalesce(code, ''), '0') END) = ?",
+                        [$numericNeedle]
+                    );
+
+                // Awalan idsls panjang (>= 8 digit) tetap dicocokkan literal.
+                if (strlen($search) >= 8) {
+                    $q->orWhereRaw("coalesce(idsls, '') ILIKE ?", [$search.'%']);
+                }
+            });
+
+            return;
+        }
+
+        $needle = self::normalizeSearch($search);
+
+        $query->where(static function (Builder $q) use ($needle, $rawNeedle): void {
+            foreach (['name', 'code', 'idsls', 'idsubsls'] as $field) {
+                $q->orWhereRaw("lower(coalesce({$field}, '')) ILIKE ?", [$rawNeedle]);
+
+                if ($needle !== '') {
+                    $q->orWhereRaw(self::normalizedColumnSql($field).' ILIKE ?', ['%'.$needle.'%']);
+                }
+            }
+        });
+    }
+
+    /**
+     * Ekspresi SQL normalisasi kolom, setara self::normalizeSearch():
+     * huruf kecil, leading zero nomor RT/RW dihapus, pemisah jadi spasi.
+     */
+    private static function normalizedColumnSql(string $column): string
+    {
+        return "regexp_replace(regexp_replace(lower(coalesce({$column}, '')), '([a-z]+)\\s*0*(\\d+)', '\\1 \\2', 'g'), '[^a-z0-9]+', ' ', 'g')";
     }
 
     /**

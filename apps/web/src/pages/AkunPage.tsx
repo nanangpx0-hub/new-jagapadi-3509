@@ -73,6 +73,14 @@ export function AkunPage() {
         <p className="mt-0.5 text-xs text-tinta2">Profil, peran, dan preferensi tampilan aplikasi</p>
       </div>
 
+      {user?.must_change_password && (
+        <Alert variant="destructive" role="alert">
+          <AlertDescription>
+            Anda wajib mengganti kata sandi sebelum dapat memakai fitur lain. Silakan ganti kata sandi di bawah.
+          </AlertDescription>
+        </Alert>
+      )}
+
       <Panel title="Profil" bodyClassName="p-5">
         <div className="flex flex-wrap items-center gap-4">
           <span className="flex h-16 w-16 items-center justify-center rounded-full bg-sawah800 font-display text-xl font-bold text-white">

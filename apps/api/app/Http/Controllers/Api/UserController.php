@@ -10,6 +10,7 @@ use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Schema;
+use Illuminate\Support\Str;
 use Illuminate\Validation\Rule;
 use Spatie\Permission\Models\Role;
 
@@ -88,7 +89,8 @@ final class UserController extends Controller
             'mitra_code' => $validated['mitra_code'] ?? null,
             'password' => bcrypt($validated['password']),
             'is_active' => true,
-            'must_change_password' => false,
+            // Sandi awal ditentukan admin -> pengguna wajib menggantinya saat login pertama.
+            'must_change_password' => true,
             'assigned_district_id' => $validated['assigned_district_id'] ?? null,
             'created_by' => $actor->id,
         ]);
@@ -199,7 +201,9 @@ final class UserController extends Controller
     }
 
     /**
-     * Reset kata sandi ke default (wajib ganti saat login berikutnya).
+     * Reset kata sandi ke sandi sementara acak (wajib ganti saat login berikutnya).
+     * Sandi sementara hanya dikembalikan sekali di respons ini dan tidak disimpan
+     * dalam bentuk teks biasa di mana pun.
      */
     public function resetPassword(Request $request, User $user): JsonResponse
     {
@@ -210,9 +214,11 @@ final class UserController extends Controller
             return $denied;
         }
 
+        $temporaryPassword = Str::password(12, symbols: false);
+
         $user->forceFill([
-            'password' => bcrypt('password'),
-            'must_change_password' => false,
+            'password' => bcrypt($temporaryPassword),
+            'must_change_password' => true,
         ])->save();
 
         $this->revokeSessionsAndTokens($user);
@@ -222,7 +228,8 @@ final class UserController extends Controller
 
         return response()->json([
             'status' => 'ok',
-            'message' => 'Kata sandi direset ke "password".',
+            'message' => 'Kata sandi direset. Sampaikan sandi sementara ini kepada pengguna; pengguna wajib menggantinya saat login.',
+            'temporary_password' => $temporaryPassword,
         ]);
     }
 
