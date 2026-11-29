@@ -11,6 +11,7 @@ use App\Models\Village;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Schema;
 
 final class DistrictController extends Controller
 {
@@ -22,6 +23,9 @@ final class DistrictController extends Controller
     {
         $period = Sls::activePeriod();
         $sls = Sls::query()->aktif()->when($period !== null, fn ($q) => $q->where('period', $period));
+        $mfdPeriod = Schema::hasColumn('districts', 'mfd_period')
+            ? (District::whereNotNull('mfd_period')->max('mfd_period') ?: config('bps.mfd.period', '2026_1'))
+            : config('bps.mfd.period', '2026_1');
 
         return response()->json([
             'status' => 'ok',
@@ -31,6 +35,7 @@ final class DistrictController extends Controller
                 'total_sls' => (clone $sls)->count(),
                 'total_sls_induk' => (clone $sls)->distinct()->count('idsls'),
                 'period' => $period,
+                'mfd_period' => (string) $mfdPeriod,
             ],
         ]);
     }

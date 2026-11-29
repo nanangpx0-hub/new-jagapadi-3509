@@ -266,7 +266,7 @@ export const PhenomenaPrintPage: React.FC = () => {
           {/* Section 6: Full Matrix Table */}
           <div className="print-avoid-break">
             <h2 className="text-xs font-bold uppercase tracking-wider text-zinc-600 mb-2 border-b border-zinc-200 pb-1">
-              VIII. Matriks Fenomena 31 Kecamatan Lengkap
+              VIII. Matriks Fenomena {summary.coverage.total_districts} Kecamatan Lengkap
             </h2>
             <PhenomenaMatrixTable
               summary={summary}

@@ -587,7 +587,7 @@ export function DistrictChoropleth({
             </summary>
             <div className="mt-2.5 flex flex-wrap gap-1.5 pt-1">
               {summary.coverage.blank_spot_districts.length === 0 ? (
-                <p className="text-xs text-muted-foreground">Seluruh 31 kecamatan telah melapor.</p>
+                <p className="text-xs text-muted-foreground">Seluruh {summary.coverage.total_districts} kecamatan telah melapor.</p>
               ) : (
                 summary.coverage.blank_spot_districts.map((d) => (
                   <Button

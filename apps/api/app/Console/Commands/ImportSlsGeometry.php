@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Console\Commands;
 
+use App\Models\Sls;
 use Illuminate\Console\Command;
 use Illuminate\Support\Facades\DB;
 
@@ -11,6 +12,7 @@ final class ImportSlsGeometry extends Command
 {
     protected $signature = 'sls:import-geometry
         {--path= : Lokasi berkas GeoJSON batas SLS}
+        {--period= : Periode SLS target (default: Sls::activePeriod())}
         {--chunk=500 : Jumlah baris per batch INSERT}';
 
     protected $description = 'Impor geometri (poligon) SLS dari GeoJSON ke kolom sls.geom & sls.centroid (PostGIS).';
@@ -31,6 +33,10 @@ final class ImportSlsGeometry extends Command
         }
 
         $chunkSize = max(1, (int) $this->option('chunk'));
+        $periodOption = $this->option('period');
+        $period = is_string($periodOption) && trim($periodOption) !== ''
+            ? trim($periodOption)
+            : Sls::activePeriod();
 
         // Berkas kabupaten ±40 MB; naikkan batas memori agar dekode JSON tidak gagal.
         ini_set('memory_limit', '2048M');
@@ -88,7 +94,7 @@ final class ImportSlsGeometry extends Command
 
         $imported = 0;
         $unmatched = 0;
-        DB::transaction(function () use ($rows, $chunkSize, &$imported, &$unmatched): void {
+        DB::transaction(function () use ($rows, $chunkSize, $period, &$imported, &$unmatched): void {
             DB::statement('CREATE TEMP TABLE tmp_sls_geo (idsls text PRIMARY KEY, geojson text NOT NULL) ON COMMIT DROP');
 
             foreach (array_chunk($rows, $chunkSize, true) as $chunk) {
@@ -106,6 +112,8 @@ final class ImportSlsGeometry extends Command
             }
 
             $normalized = 'ST_Multi(ST_Force2D(ST_SetSRID(ST_GeomFromGeoJSON(tmp_sls_geo.geojson), 4326)))';
+            $periodClause = $period !== null ? ' AND sls.period = ?' : '';
+            $updateBindings = $period !== null ? [$period] : [];
             $imported = DB::update(<<<SQL
                 UPDATE sls
                 SET geom = {$normalized},
@@ -113,11 +121,16 @@ final class ImportSlsGeometry extends Command
                     updated_at = now()
                 FROM tmp_sls_geo
                 WHERE sls.idsubsls = tmp_sls_geo.idsls
-                  AND ST_IsValid(ST_SetSRID(ST_GeomFromGeoJSON(tmp_sls_geo.geojson), 4326))
-            SQL);
+                  AND ST_IsValid(ST_SetSRID(ST_GeomFromGeoJSON(tmp_sls_geo.geojson), 4326)){$periodClause}
+            SQL, $updateBindings);
 
             $unmatched = DB::table('tmp_sls_geo')
-                ->leftJoin('sls', 'sls.idsubsls', '=', 'tmp_sls_geo.idsls')
+                ->leftJoin('sls', function ($join) use ($period): void {
+                    $join->on('sls.idsubsls', '=', 'tmp_sls_geo.idsls');
+                    if ($period !== null) {
+                        $join->where('sls.period', '=', $period);
+                    }
+                })
                 ->whereNull('sls.id')
                 ->count();
         });

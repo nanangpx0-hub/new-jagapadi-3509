@@ -478,7 +478,7 @@ export function StrategicDataPage() {
           <div>
             <h2 className="flex items-center gap-2 font-display text-lg font-bold text-tinta">
               <BarChart3 size={18} className="text-blue-600" />
-              Peringkat Kabupaten Jember di Jawa Timur (38 Kab/Kota)
+              Peringkat Kabupaten Jember di Jawa Timur ({rankingQ.data?.meta.total_kabkota ?? rankingRows.length} Kab/Kota)
             </h2>
             {jemberRank && (
               <p className="mt-0.5 text-sm text-muted-foreground">

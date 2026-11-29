@@ -19,6 +19,7 @@ class Village extends Model
         'code',
         'kemendagri_code',
         'name',
+        'mfd_period',
         'latitude',
         'longitude',
         'fallback_radius_m',

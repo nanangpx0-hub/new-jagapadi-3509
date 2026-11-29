@@ -41,6 +41,7 @@ import {
 import { useAuth } from '../lib/auth';
 import { compressPhoto } from '../offline/compress-image';
 import {
+  formatSlsCode,
   REPORT_STATUS_LABEL,
   REPORT_TYPE_LABEL,
 } from '../lib/types';
@@ -288,7 +289,7 @@ export function ReportDetailPage() {
                 <dt className="text-[11px] font-semibold uppercase tracking-wider text-tinta3">SLS / Dusun / RW</dt>
                 <dd className="mt-0.5 text-sm text-tinta">
                   {report.sls
-                    ? `${report.sls.name} (${report.sls.code || report.sls.idsls})`
+                    ? `${report.sls.name} (${formatSlsCode(report.sls) || report.sls.idsls})`
                     : '—'}
                 </dd>
               </div>

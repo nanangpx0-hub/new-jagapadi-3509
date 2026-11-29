@@ -19,6 +19,7 @@ class District extends Model
         'kemendagri_code',
         'regency_bps_code',
         'name',
+        'mfd_period',
         'latitude',
         'longitude',
         'source',

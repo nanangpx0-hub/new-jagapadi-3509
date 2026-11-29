@@ -113,6 +113,7 @@ Metadata SDI berada di `config/sdi.php` (bukan angka metodologi, tidak dioverrid
 | `ksa_phases` | `commodity`, `code`, `label`, `sort_order`, `is_active` — unik `(commodity, code)` & `(commodity, label)` |
 | `commodities` | `code`, `name`, `group`, `bps_kbli`, `is_active` |
 | `bps_releases` | `indicator`, `commodity`, `year`, `period`, `value`, `status` (ARAM/ATAP), `source` |
+| `provinces`, `regencies` | `code`, `name`, `mfd_period` (38 Provinsi Indonesia & 38 Kab/Kota Jawa Timur dari MFD BPS) |
 | `sls_crosswalk` | `old_idsls`, `old_period`, `new_idsls`, `new_period`, `change_type` |
 
 ### Kolom baru
@@ -121,8 +122,9 @@ Metadata SDI berada di `config/sdi.php` (bukan angka metodologi, tidak dioverrid
 | `ksa_monthly` | `source`, `release_status`, `released_at`, `data_version`, `imported_by`, `imported_at` |
 | `report_harvest_details` | `yield_type`, `price_quality`, `buyer_type`, `measurement_method`, `plot_weight_kg`, `plot_size_m2`, `productivity_ku_ha_gkg`, `conversion_factor_used` |
 | `reports` | `is_segment_mismatch`, `quality_flags` (json), `sls_idsls_snapshot`, `sls_period_snapshot` |
-| `districts` | `lbs_ha`, `lbs_source`, `lbs_year` |
-| `sls` | `period`, `valid_from`, `valid_to` — unik `(idsls, period)` |
+| `districts` | `lbs_ha`, `lbs_source`, `lbs_year`, `mfd_period` |
+| `villages` | `mfd_period` |
+| `sls` | `period`, `valid_from`, `valid_to` — unik `(idsubsls, period)` |
 | `users` | `mitra_code` (nullable, unik) |
 
 ### Rumus turunan
@@ -191,6 +193,7 @@ GET /api/v1/analytics/mitra-workload
 POST /api/v1/reference/lbs/import        # kode_kecamatan,luas_baku_ha,sumber,tahun
 POST /api/v1/reference/bps-releases/import # indikator,komoditas,tahun,periode,nilai,status,sumber
 php artisan bps:import-sls database/data/sls.json --period=2026-S1
+php artisan bps:import-mfd --mfd-period=2026_1 --dry-run   # Impor MFD XLSX (Provinsi, Kab/Kota, Kec, Desa, SLS) tanpa menimpa kemendagri_code/geom
 ```
 
 ### 5.6 Laporan

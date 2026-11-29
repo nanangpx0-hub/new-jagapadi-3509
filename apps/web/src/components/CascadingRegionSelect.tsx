@@ -6,26 +6,9 @@ import { SelectField } from '@/components/ui/select-field';
 import { useEffect, useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { listDistricts, listVillageSls, listVillages } from '../lib/api';
-import { formatSlsCode, type SlsItem } from '../lib/types';
+import { formatSlsCode, type DistrictItem, type SlsItem, type VillageItem } from '../lib/types';
 
-export interface DistrictItem {
-  id: number;
-  code: string;
-  kemendagri_code?: string | null;
-  name: string;
-  latitude: number | null;
-  longitude: number | null;
-  villages_count?: number;
-}
-
-export interface VillageItem {
-  id: number;
-  district_id: number;
-  code: string;
-  kemendagri_code?: string | null;
-  name: string;
-  fallback_radius_m: number | null;
-}
+export type { DistrictItem, VillageItem } from '../lib/types';
 
 // Cache sederhana untuk label SLS yang terpilih saat daftar hasil server terfilter.
 const SlsItemCache = new Map<number, SlsItem>();

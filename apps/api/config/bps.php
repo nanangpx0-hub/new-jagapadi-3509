@@ -175,4 +175,10 @@ return [
         'from_year' => 2018,
         'base_years' => [2012 => [2014, 2019], 2018 => [2020, 2023], 2022 => [2024, 2099]],
     ],
+
+    'mfd' => [
+        // KONFIRMASI BPS 3509: periode Master File Desa (MFD) BPS sebagai referensi master wilayah.
+        'period' => (string) env('BPS_MFD_PERIOD', '2026_1'),
+        'source' => 'Master File Desa (MFD) BPS 2026 Semester 1',
+    ],
 ];

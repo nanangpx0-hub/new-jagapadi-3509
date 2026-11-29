@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Console\Commands;
 
+use App\Models\Sls;
 use Illuminate\Console\Command;
 use Illuminate\Support\Facades\DB;
 use Throwable;
@@ -67,13 +68,15 @@ final class BuildRegionBoundaries extends Command
     /** @return array{updated: int, total: int, filled: int, kept: int, km2: float} */
     private function build(string $table, string $key, float $minHole): array
     {
+        $activePeriod = Sls::activePeriod();
+        $periodClause = $activePeriod !== null ? ' AND period = :active_period' : '';
         $holeArea = 'ST_Area(ST_MakePolygon(ST_InteriorRingN(pg, i))::geography)';
         $cte = <<<SQL
             WITH u AS (
                 SELECT {$key} AS gid,
                        ST_Multi(ST_CollectionExtract(ST_MakeValid(ST_Union(geom, 0.0000001)), 3)) AS g
                 FROM sls
-                WHERE geom IS NOT NULL AND (valid_to IS NULL OR valid_to >= CURRENT_DATE)
+                WHERE geom IS NOT NULL AND (valid_to IS NULL OR valid_to >= CURRENT_DATE){$periodClause}
                 GROUP BY {$key}
             ),
             p AS (SELECT gid, (ST_Dump(g)).geom AS pg FROM u),
@@ -93,6 +96,9 @@ final class BuildRegionBoundaries extends Command
             )
         SQL;
         $bind = ['min_hole' => $minHole, 'min_hole2' => $minHole, 'min_hole3' => $minHole];
+        if ($activePeriod !== null) {
+            $bind['active_period'] = $activePeriod;
+        }
 
         $summary = DB::selectOne(
             $cte.' SELECT count(*) AS n, coalesce(sum(filled), 0) AS filled, coalesce(sum(kept), 0) AS kept,

@@ -108,6 +108,44 @@ final class BpsRegionCode
     }
 
     /**
+     * Normalisasi kode desa/kelurahan BPS menjadi 10 digit (mis. 3509010001).
+     * Menerima: "3509010001", "[3509010001] PASEBAN", "35.09.010.001", atau "001" dengan $defaultKec="3509010".
+     */
+    public static function normalizeDesa(string $raw, ?string $defaultKec = null): ?string
+    {
+        $text = trim($raw);
+        if ($text === '') {
+            return null;
+        }
+
+        if (preg_match('/\[(\d{10})\]/', $text, $m) === 1) {
+            return $m[1];
+        }
+
+        if (preg_match('/^(\d{10})\b/', $text, $m) === 1) {
+            return $m[1];
+        }
+
+        if (preg_match('/^(\d{2})[\|\.\-\s]+(\d{2})[\|\.\-\s]+(\d{3})[\|\.\-\s]+(\d{3})\b/', $text, $m) === 1) {
+            return $m[1].$m[2].$m[3].$m[4];
+        }
+
+        $digits = preg_replace('/\D+/', '', $text) ?? '';
+        if (strlen($digits) === 10) {
+            return $digits;
+        }
+
+        if (strlen($digits) >= 1 && strlen($digits) <= 3 && $defaultKec !== null) {
+            $kec = self::normalizeKec($defaultKec);
+            if ($kec !== null) {
+                return $kec.str_pad($digits, 3, '0', STR_PAD_LEFT);
+            }
+        }
+
+        return null;
+    }
+
+    /**
      * Normalisasi kode provinsi menjadi 2 digit ("35") apabila input adalah "35" atau "3500" atau "[3500] Jawa Timur".
      */
     public static function normalizeProv(mixed $raw): ?string
@@ -138,7 +176,7 @@ final class BpsRegionCode
     {
         $text = trim((string) $raw);
         $text = (string) preg_replace('/^\[\d+\]\s*/', '', $text);
-        $text = (string) preg_replace('/^\d{2,7}\s*[\|\-]\s*/', '', $text);
+        $text = (string) preg_replace('/^\d{2,10}\s*[\|\-]\s*/', '', $text);
 
         return trim((string) preg_replace('/\s+/', ' ', $text));
     }

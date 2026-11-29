@@ -63,7 +63,8 @@ export function WilayahPage() {
         <h1 className="font-display text-2xl font-semibold tracking-tight text-foreground">Master Wilayah &amp; SLS</h1>
         <p className="mt-0.5 text-xs text-muted-foreground">
           {fmt(totals?.total_districts)} kecamatan, {fmt(totals?.total_villages)} desa/kelurahan, dan {fmt(totals?.total_sls)} SLS
-          (sub-SLS RT/RW/Dusun) Kabupaten Jember (BPS 3509) — terhubung PostGIS.
+          (sub-SLS RT/RW/Dusun) Kabupaten Jember (BPS 3509)
+          {totals?.mfd_period ? ` · MFD ${totals.mfd_period}` : ''} — terhubung PostGIS.
         </p>
       </div>
 
@@ -95,7 +96,8 @@ export function WilayahPage() {
               </div>
             </div>
             <p className="mt-3 text-xs text-muted-foreground">
-              Terdiri dari {fmt(totals?.total_villages)} desa dan kelurahan di seluruh Kabupaten Jember (BPS 3509).
+              Terdiri dari {fmt(totals?.total_villages)} desa dan kelurahan di seluruh Kabupaten Jember (BPS 3509)
+              {totals?.mfd_period ? ` · MFD ${totals.mfd_period}` : ''}.
             </p>
           </Card>
 

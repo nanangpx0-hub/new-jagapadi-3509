@@ -13,6 +13,7 @@
   SLS tanpa pemecahan memakai sub-SLS `00`.
 - Cakupan periode 2026-S1: **16.775 sub-SLS** dari **16.541 SLS induk**. Angka di halaman /wilayah dibaca dari
   `GET /api/regions/summary`, tidak ditulis tetap di kode.
+- **Pembaruan MFD `2026_1` (2026-11-29):** disinkronkan melalui `php artisan bps:import-mfd` dari `data/MFD/*.xlsx` (38 Provinsi, 38 Kab/Kota Jawa Timur, 31 Kecamatan, 248 Desa, serta penyelarasan SLS menjadi **16.772 sub-SLS aktif / 16.538 SLS induk**: +4 SLS baru di Kec. Tanggul, 141 pembaruan nama, dan 7 SLS dipensiunkan via `valid_to` + `sls_crosswalk` `retired_mfd` tanpa menghapus geometri PostGIS `16.775` maupun `kemendagri_code`).
 - Selisih dengan master lama (16.543 SLS):
   - 150 SLS kini terpecah menjadi sub-SLS. Baris `…00` lama diganti `…01/…02/…`.
   - Tegal Besar `…0210` dan `…0211` digabung menjadi `35097100044042` (KAWASAN TERBANGUN PEMUKIMAN).

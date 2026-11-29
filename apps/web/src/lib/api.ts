@@ -786,6 +786,7 @@ export interface RegionSummary {
   total_sls: number;
   total_sls_induk: number;
   period: string | null;
+  mfd_period?: string | null;
 }
 
 export async function regionSummary(): Promise<RegionSummary> {
