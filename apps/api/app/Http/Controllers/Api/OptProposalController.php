@@ -8,12 +8,18 @@ use App\Http\Controllers\Controller;
 use App\Models\Opt;
 use App\Models\OptProposal;
 use App\Models\User;
+use App\Services\ImageProcessor;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Storage;
 use Illuminate\Validation\Rule;
 
 final class OptProposalController extends Controller
 {
+    public function __construct(
+        private readonly ImageProcessor $imageProcessor,
+    ) {}
+
     /** Daftar usulan; petugas hanya melihat usulannya sendiri. */
     public function index(Request $request): JsonResponse
     {
@@ -49,19 +55,31 @@ final class OptProposalController extends Controller
             'target_crop' => ['sometimes', 'string', Rule::in(OptController::TARGET_CROPS)],
             'attack_signs' => ['nullable', 'string'],
             'description' => ['nullable', 'string'],
+            'photo' => ['required', 'file', 'mimes:jpeg,png,webp', 'max:8192'],
+        ], [
+            'photo.required' => 'Foto OPT wajib diunggah.',
         ]);
 
-        $proposal = OptProposal::create([
-            'user_id' => $user->id,
-            'name' => $validated['name'],
-            'scientific_name' => $validated['scientific_name'] ?? null,
-            'local_name' => $validated['local_name'] ?? null,
-            'category' => $validated['category'] ?? 'hama',
-            'target_crop' => $validated['target_crop'] ?? 'padi',
-            'attack_signs' => $validated['attack_signs'] ?? null,
-            'description' => $validated['description'] ?? null,
-            'status' => 'Menunggu',
-        ]);
+        $stored = $this->imageProcessor->storeAsWebp($request->file('photo'), 'opt-proposals');
+
+        try {
+            $proposal = OptProposal::create([
+                'user_id' => $user->id,
+                'name' => $validated['name'],
+                'scientific_name' => $validated['scientific_name'] ?? null,
+                'local_name' => $validated['local_name'] ?? null,
+                'category' => $validated['category'] ?? 'hama',
+                'target_crop' => $validated['target_crop'] ?? 'padi',
+                'attack_signs' => $validated['attack_signs'] ?? null,
+                'description' => $validated['description'] ?? null,
+                'photo_path' => $stored['path'],
+                'status' => 'Menunggu',
+            ]);
+        } catch (\Throwable $e) {
+            Storage::disk('public')->delete($stored['path']);
+
+            throw $e;
+        }
 
         activity('opts')->causedBy($user)->performedOn($proposal)->event('opt_proposed')
             ->log("Usulan OPT {$proposal->name} diajukan.");
@@ -92,6 +110,16 @@ final class OptProposalController extends Controller
             return response()->json(['message' => "Kode {$code} sudah dipakai. Isi kode OPT secara manual."], 422);
         }
 
+        $photoAttributes = [];
+        if (! array_key_exists('photo_url', $overrides)
+            && $optProposal->photo_path !== null
+            && $optProposal->photo_path !== '') {
+            $photoAttributes = [
+                'photo_url' => '/storage/'.$optProposal->photo_path,
+                'photo_credit' => 'Foto lapangan: '.($optProposal->user->name ?? 'petugas'),
+            ];
+        }
+
         $opt = Opt::create([
             'name' => $optProposal->name,
             'scientific_name' => $optProposal->scientific_name,
@@ -102,6 +130,7 @@ final class OptProposalController extends Controller
             'attack_signs' => $optProposal->attack_signs,
             'description' => $optProposal->description,
             ...$overrides,
+            ...$photoAttributes,
             'code' => $code,
             'is_active' => true,
         ]);

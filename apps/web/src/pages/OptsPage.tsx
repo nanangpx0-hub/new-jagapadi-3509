@@ -1,5 +1,5 @@
-import { Bug, Check, Loader2, Pencil, Plus, Search, Trash2, X, XCircle, ExternalLink } from 'lucide-react';
-import { useEffect, useState } from 'react';
+import { Bug, Camera, Check, Loader2, Pencil, Plus, Search, Trash2, X, XCircle, ExternalLink } from 'lucide-react';
+import { useEffect, useRef, useState } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { EmptyState } from '../components/EmptyState';
 import { Alert } from '@/components/ui/alert';
@@ -21,6 +21,7 @@ import {
 } from '../lib/api';
 import { useAuth } from '../lib/auth';
 import { OPT_CATEGORIES, OPT_CROP_LABEL, OPT_TARGET_CROPS } from '../lib/optCatalog';
+import { compressPhoto } from '../offline/compress-image';
 import type { OptItem } from '../lib/types';
 
 type CommodityTab = 'all' | 'padi' | 'jagung' | 'kedelai' | 'umbi';
@@ -59,6 +60,10 @@ export function OptsPage() {
     name: '', scientific_name: '', local_name: '', category: 'hama', target_crop: 'padi',
     attack_signs: '', description: '',
   });
+  const [proposalPhoto, setProposalPhoto] = useState<File | null>(null);
+  const [proposalPhotoUrl, setProposalPhotoUrl] = useState<string | null>(null);
+  const proposalPhotoUrlRef = useRef<string | null>(null);
+  const proposalPhotoInputRef = useRef<HTMLInputElement | null>(null);
 
   const query = useQuery({ queryKey: ['opts'], queryFn: () => listOpts() });
   const allOpts = query.data ?? [];
@@ -83,11 +88,60 @@ export function OptsPage() {
     onSuccess: () => { setRejectTarget(null); setRejectNotes(''); refresh(); },
   });
 
+  const revokeProposalPhotoUrl = () => {
+    if (proposalPhotoUrlRef.current) {
+      URL.revokeObjectURL(proposalPhotoUrlRef.current);
+      proposalPhotoUrlRef.current = null;
+    }
+  };
+
+  const setProposalPhotoFile = (file: File | null) => {
+    revokeProposalPhotoUrl();
+    setProposalPhoto(file);
+    if (file) {
+      const url = URL.createObjectURL(file);
+      proposalPhotoUrlRef.current = url;
+      setProposalPhotoUrl(url);
+    } else {
+      setProposalPhotoUrl(null);
+    }
+  };
+
+  const resetProposalPhoto = () => {
+    setProposalPhotoFile(null);
+    if (proposalPhotoInputRef.current) proposalPhotoInputRef.current.value = '';
+  };
+
+  const openProposalForm = () => {
+    setFormError(null);
+    resetProposalPhoto();
+    setProposalOpen(true);
+  };
+
+  const closeProposalForm = () => {
+    resetProposalPhoto();
+    setProposalOpen(false);
+  };
+
+  // Lepaskan object URL terakhir saat halaman ditinggalkan.
+  useEffect(() => () => {
+    if (proposalPhotoUrlRef.current) URL.revokeObjectURL(proposalPhotoUrlRef.current);
+  }, []);
+
   const submitProposal = async (event: React.FormEvent) => {
     event.preventDefault();
     setFormError(null);
+    if (!proposalPhoto) {
+      setFormError('Foto OPT wajib diunggah.');
+      return;
+    }
     setSaving(true);
     try {
+      // compressPhoto hanya menerima JPEG/PNG; WebP dikirim apa adanya (server mengubahnya ke WebP ≤1280 px).
+      const isWebp = proposalPhoto.type === 'image/webp';
+      const compressed = isWebp
+        ? { blob: proposalPhoto as Blob }
+        : await compressPhoto(proposalPhoto);
       await createOptProposal({
         name: proposalForm.name.trim(),
         scientific_name: proposalForm.scientific_name.trim() || null,
@@ -96,8 +150,10 @@ export function OptsPage() {
         target_crop: proposalForm.target_crop,
         attack_signs: proposalForm.attack_signs.trim() || null,
         description: proposalForm.description.trim() || null,
+        photo: compressed.blob,
+        photoName: 'foto-opt.webp',
       });
-      setProposalOpen(false);
+      closeProposalForm();
       refresh();
     } catch (err) {
       setFormError(err instanceof Error ? err.message : 'Gagal mengirim usulan.');
@@ -163,7 +219,7 @@ export function OptsPage() {
           {hasPermission('opt-proposals.create') && !canManage && (
             <Button
               type="button"
-              onClick={() => { setFormError(null); setProposalOpen(true); }}
+              onClick={openProposalForm}
               className="inline-flex min-h-11 items-center gap-1.5 rounded-md border border-garis bg-panel px-3 py-2 text-xs font-bold text-tinta2 transition-colors hover:border-cta hover:text-cta"
             >
               <Plus size={15} aria-hidden="true" /> Usulkan OPT Baru
@@ -172,40 +228,68 @@ export function OptsPage() {
         </div>
       </div>
 
-      {/* Tab komoditas pangan */}
-      <div className="flex flex-col gap-2 xl:flex-row xl:items-center">
-        <div className="-mx-1 flex items-center gap-1.5 overflow-x-auto px-1 pb-1" role="tablist" aria-label="Filter komoditas">
-          {COMMODITY_TABS.map(({ value, label }) => {
-            const active = tab === value;
-            return (
-              <Button
-                key={value}
-                role="tab"
-                aria-selected={active}
-                onClick={() => setTab(value)}
-                className={`min-h-10 shrink-0 rounded-full border px-4 text-xs font-bold transition-colors ${
-                  active ? 'border-cta bg-cta text-ctafg' : 'border-garis bg-panel text-tinta2 hover:text-tinta'
-                }`}
-              >
-                {label}
-              </Button>
-            );
-          })}
+      {/* Tab komoditas pangan & filter kategori */}
+      <div className="flex flex-col gap-3 rounded-lg border border-garis bg-panel p-3 md:flex-col md:gap-2 md:rounded-none md:border-0 md:bg-transparent md:p-0 xl:flex-row xl:items-center">
+        <div className="space-y-1.5 md:space-y-0">
+          <span className="block text-[11px] font-semibold uppercase tracking-wider text-tinta3 md:hidden">
+            Komoditas
+          </span>
+          <div
+            className="flex flex-wrap items-center gap-1.5 md:-mx-1 md:flex-nowrap md:overflow-x-auto md:px-1 md:pb-1"
+            role="tablist"
+            aria-label="Filter komoditas"
+          >
+            {COMMODITY_TABS.map(({ value, label }) => {
+              const active = tab === value;
+              return (
+                <Button
+                  key={value}
+                  type="button"
+                  variant="ghost"
+                  role="tab"
+                  aria-selected={active}
+                  onClick={() => setTab(value)}
+                  className={`min-h-10 shrink-0 rounded-full border px-3.5 text-xs font-bold transition-colors md:px-4 ${
+                    active
+                      ? 'border-cta bg-cta text-ctafg hover:bg-cta/90 hover:text-ctafg'
+                      : 'border-garis bg-panel2 text-tinta2 hover:bg-panel2/80 hover:text-tinta md:bg-panel'
+                  }`}
+                >
+                  {label}
+                </Button>
+              );
+            })}
+          </div>
         </div>
-        <div className="flex flex-wrap items-center gap-1 xl:border-l xl:border-garis xl:pl-2" role="group" aria-label="Filter kategori">
-          {(['all', 'hama', 'penyakit', 'gulma'] as const).map((value) => (
-            <Button
-              key={value}
-              type="button"
-              aria-pressed={category === value}
-              onClick={() => setCategory(value)}
-              className={`min-h-10 shrink-0 rounded-full px-3 text-[11px] font-semibold capitalize transition-colors ${
-                category === value ? 'bg-chip-draf-bg text-chip-draf-fg' : 'text-tinta3 hover:text-tinta'
-              }`}
-            >
-              {value === 'all' ? 'Semua' : value}
-            </Button>
-          ))}
+        <div className="space-y-1.5 md:space-y-0">
+          <span className="block text-[11px] font-semibold uppercase tracking-wider text-tinta3 md:hidden">
+            Kategori OPT
+          </span>
+          <div
+            className="grid grid-cols-4 gap-1 rounded-lg border border-garis bg-panel2 p-1 md:flex md:flex-wrap md:items-center md:gap-1 md:rounded-none md:border-0 md:bg-transparent md:p-0 xl:border-l xl:border-garis xl:pl-2"
+            role="group"
+            aria-label="Filter kategori"
+          >
+            {(['all', 'hama', 'penyakit', 'gulma'] as const).map((value) => {
+              const active = category === value;
+              return (
+                <Button
+                  key={value}
+                  type="button"
+                  variant="ghost"
+                  aria-pressed={active}
+                  onClick={() => setCategory(value)}
+                  className={`min-h-10 shrink-0 rounded-md px-2 text-xs font-semibold capitalize transition-colors md:rounded-full md:px-3 md:text-[11px] ${
+                    active
+                      ? 'bg-cta text-ctafg shadow-sm hover:bg-cta/90 hover:text-ctafg md:bg-chip-draf-bg md:text-chip-draf-fg md:shadow-none md:hover:bg-chip-draf-bg'
+                      : 'bg-transparent text-tinta2 hover:bg-panel hover:text-tinta md:text-tinta3 md:hover:bg-transparent'
+                  }`}
+                >
+                  {value === 'all' ? 'Semua' : value}
+                </Button>
+              );
+            })}
+          </div>
         </div>
       </div>
 
@@ -264,36 +348,40 @@ export function OptsPage() {
                     {opt.attack_signs}
                   </p>
                 )}
-                <div className="mt-auto flex flex-wrap items-center gap-2 pt-1">
+                <div className="mt-auto flex items-center gap-2 border-t border-garis/70 pt-3">
                   <Button
                     type="button"
                     onClick={() => setSelected(opt)}
-                    className="inline-flex min-h-10 items-center gap-1.5 rounded-md border border-garis px-3 text-xs font-bold text-cta transition-colors hover:border-cta"
+                    className="inline-flex min-h-10 flex-1 items-center justify-between gap-2 rounded-md bg-cta px-3.5 text-xs font-bold text-ctafg shadow-sm transition-colors hover:bg-cta/90"
                   >
-                    Lihat Panduan Pengendalian (PHT)
-                    <ExternalLink size={13} aria-hidden="true" />
+                    <span>Lihat Detail &amp; Panduan PHT</span>
+                    <ExternalLink size={14} className="shrink-0" aria-hidden="true" />
                   </Button>
                   {canManage && (
-                    <>
+                    <div className="flex shrink-0 items-center gap-1.5">
                       <Button
                         type="button"
+                        variant="outline"
+                        size="icon"
                         onClick={() => setEditor({ mode: 'edit', opt })}
                         aria-label={`Edit ${opt.name}`}
                         title="Edit"
-                        className="inline-flex h-10 w-10 items-center justify-center rounded-md border border-garis text-tinta2 transition-colors hover:border-cta hover:text-cta"
+                        className="h-10 w-10 rounded-md border-garis bg-panel text-tinta2 transition-colors hover:border-cta hover:bg-panel2 hover:text-cta"
                       >
                         <Pencil size={15} aria-hidden="true" />
                       </Button>
                       <Button
                         type="button"
+                        variant="outline"
+                        size="icon"
                         onClick={() => setDeleteTarget(opt)}
                         aria-label={`Hapus ${opt.name}`}
                         title="Hapus"
-                        className="inline-flex h-10 w-10 items-center justify-center rounded-md border border-garis text-tinta2 transition-colors hover:border-chip-ditolak-fg hover:text-chip-ditolak-fg"
+                        className="h-10 w-10 rounded-md border-garis bg-panel text-tinta2 transition-colors hover:border-chip-ditolak-fg hover:bg-panel2 hover:text-chip-ditolak-fg"
                       >
                         <Trash2 size={15} aria-hidden="true" />
                       </Button>
-                    </>
+                    </div>
                   )}
                 </div>
               </div>
@@ -317,15 +405,32 @@ export function OptsPage() {
             <ul className="divide-y divide-garis">
               {proposals.map((proposal) => (
                 <li key={proposal.id} className="flex flex-wrap items-start justify-between gap-3 p-4">
-                  <div className="min-w-0">
-                    <p className="text-sm font-bold text-tinta">{proposal.name}</p>
-                    <p className="text-[11px] text-tinta2">
-                      {proposal.scientific_name || '—'} · {proposal.category} · {CROP_LABEL[proposal.target_crop] ?? proposal.target_crop}
-                    </p>
-                    <p className="mt-0.5 text-[11px] text-tinta3">
-                      Diajukan oleh {proposal.user?.name ?? `#${proposal.user_id}`} · Status: {proposal.status}
-                      {proposal.review_notes ? ` · Catatan: ${proposal.review_notes}` : ''}
-                    </p>
+                  <div className="flex min-w-0 items-start gap-3">
+                    {proposal.photo_url && (
+                      <a
+                        href={proposal.photo_url}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        aria-label={`Buka foto usulan ${proposal.name}`}
+                        className="shrink-0"
+                      >
+                        <img
+                          src={proposal.photo_url}
+                          alt={`Foto usulan ${proposal.name}`}
+                          className="h-16 w-16 rounded-md border border-garis object-cover"
+                        />
+                      </a>
+                    )}
+                    <div className="min-w-0">
+                      <p className="text-sm font-bold text-tinta">{proposal.name}</p>
+                      <p className="text-[11px] text-tinta2">
+                        {proposal.scientific_name || '—'} · {proposal.category} · {CROP_LABEL[proposal.target_crop] ?? proposal.target_crop}
+                      </p>
+                      <p className="mt-0.5 text-[11px] text-tinta3">
+                        Diajukan oleh {proposal.user?.name ?? `#${proposal.user_id}`} · Status: {proposal.status}
+                        {proposal.review_notes ? ` · Catatan: ${proposal.review_notes}` : ''}
+                      </p>
+                    </div>
                   </div>
                   {hasPermission('opt-proposals.review') && proposal.status === 'Menunggu' && (
                     <div className="flex flex-wrap gap-2">
@@ -402,7 +507,7 @@ export function OptsPage() {
 
       {/* Modal Usulan OPT */}
       {proposalOpen && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/55 p-4" onClick={() => setProposalOpen(false)}>
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/55 p-4" onClick={closeProposalForm}>
           <form
             onSubmit={(e) => void submitProposal(e)}
             onClick={(e) => e.stopPropagation()}
@@ -410,7 +515,7 @@ export function OptsPage() {
           >
             <div className="mb-4 flex items-center justify-between">
               <h2 className="font-display text-lg font-bold text-tinta">Usulkan OPT Baru</h2>
-              <Button type="button" onClick={() => setProposalOpen(false)} aria-label="Tutup">
+              <Button type="button" onClick={closeProposalForm} aria-label="Tutup">
                 <X size={20} aria-hidden="true" />
               </Button>
             </div>
@@ -419,6 +524,51 @@ export function OptsPage() {
               <Label className="block sm:col-span-2">
                 <span className="mb-1 block text-xs font-semibold text-tinta2">Nama OPT yang ditemukan *</span>
                 <Input required value={proposalForm.name} onChange={(e) => setProposalForm({ ...proposalForm, name: e.target.value })} className="w-full rounded-md border border-garis bg-panel2 px-3 py-2.5 text-sm text-tinta" />
+              </Label>
+              <Label className="block sm:col-span-2">
+                <span className="mb-1 block text-xs font-semibold text-tinta2">Foto OPT *</span>
+                {proposalPhotoUrl && (
+                  <div className="mb-2 space-y-2">
+                    <img
+                      src={proposalPhotoUrl}
+                      alt="Pratinjau foto OPT"
+                      className="h-40 w-full rounded-md border border-garis object-cover"
+                    />
+                    <div className="flex flex-wrap gap-2">
+                      <Button
+                        type="button"
+                        variant="outline"
+                        onClick={() => proposalPhotoInputRef.current?.click()}
+                        className="inline-flex min-h-10 items-center gap-1.5 rounded-md px-3 text-xs font-bold"
+                      >
+                        <Camera size={14} aria-hidden="true" /> Ganti foto
+                      </Button>
+                      <Button
+                        type="button"
+                        variant="outline"
+                        onClick={resetProposalPhoto}
+                        className="inline-flex min-h-10 items-center gap-1.5 rounded-md px-3 text-xs font-bold"
+                      >
+                        <X size={14} aria-hidden="true" /> Hapus foto
+                      </Button>
+                    </div>
+                  </div>
+                )}
+                <Input
+                  ref={proposalPhotoInputRef}
+                  type="file"
+                  accept="image/jpeg,image/png,image/webp"
+                  required
+                  onChange={(event) => {
+                    event.currentTarget.setCustomValidity('');
+                    setProposalPhotoFile(event.target.files?.[0] ?? null);
+                  }}
+                  onInvalid={(event) => event.currentTarget.setCustomValidity('Foto OPT wajib diunggah.')}
+                  className="w-full rounded-md border border-garis bg-panel2 px-3 py-2 text-sm text-tinta file:mr-3 file:rounded-md file:border-0 file:bg-cta file:px-3 file:py-1.5 file:text-xs file:font-bold file:text-ctafg"
+                />
+                <span className="mt-1 block text-[11px] text-tinta3">
+                  Wajib. Foto jelas gejala/hama di lapangan (JPEG/PNG/WebP).
+                </span>
               </Label>
               <Label className="block sm:col-span-2">
                 <span className="mb-1 block text-xs font-semibold text-tinta2">Nama ilmiah</span>

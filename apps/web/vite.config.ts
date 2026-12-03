@@ -42,7 +42,7 @@ export default defineConfig({
       icons: [{ src: '/icon.svg', sizes: 'any', type: 'image/svg+xml', purpose: 'any' }],
     },
     workbox: {
-      navigateFallback: '/index.html', navigateFallbackDenylist: [/^\/(api|sanctum)(\/|$)/], globPatterns: ['**/*.{js,css,html,svg,webmanifest}'],
+      navigateFallback: '/index.html', navigateFallbackDenylist: [/^\/(api|sanctum|storage)(\/|$)/], globPatterns: ['**/*.{js,css,html,svg,webmanifest}'],
       // Foto OPT (±800 KB total) tidak di-precache; disimpan saat pertama dilihat agar tetap tampil offline.
       runtimeCaching: [{
         urlPattern: ({ url }) => url.pathname.startsWith('/opt/foto/'),
@@ -55,5 +55,6 @@ export default defineConfig({
   server: { host: '127.0.0.1', port: 5173, strictPort: true, headers: securityHeaders, proxy: {
     '/api': { target: 'http://127.0.0.1:8000', changeOrigin: true },
     '/sanctum': { target: 'http://127.0.0.1:8000', changeOrigin: true },
+    '/storage': { target: 'http://127.0.0.1:8000', changeOrigin: true },
   } },
 });

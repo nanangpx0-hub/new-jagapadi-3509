@@ -257,6 +257,7 @@ export interface OptProposal {
   user?: { id: number; name: string } | null;
   reviewer?: { id: number; name: string } | null;
   created_opt?: OptItem | null;
+  photo_url?: string | null;
   created_at?: string | null;
 }
 
@@ -273,11 +274,20 @@ export async function createOptProposal(payload: {
   target_crop?: string;
   attack_signs?: string | null;
   description?: string | null;
+  photo: Blob;
+  photoName?: string;
 }): Promise<OptProposal> {
+  const { photo, photoName, ...fields } = payload;
+  const form = new FormData();
+  for (const [key, value] of Object.entries(fields)) {
+    if (value !== null && value !== undefined && String(value).length > 0) {
+      form.append(key, String(value));
+    }
+  }
+  form.append('photo', photo, photoName ?? 'foto-opt.webp');
   const res = await apiFetch<{ status: string; data: OptProposal }>('/api/opt-proposals', {
     method: 'POST',
-    headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify(payload),
+    body: form,
   });
   return res.data;
 }

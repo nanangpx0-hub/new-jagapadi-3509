@@ -43,6 +43,8 @@ final class OptManagementTest extends TestCase
 
     public function test_komoditas_sasaran_harus_dari_daftar(): void
     {
+        Storage::fake('public');
+
         $this->actingAs($this->operator())->postJson('/api/opts', [
             'code' => 'OPT-PADI-TES2',
             'name' => 'Hama Uji Salah Komoditas',
@@ -51,10 +53,11 @@ final class OptManagementTest extends TestCase
         ])->assertStatus(422)->assertJsonValidationErrors('target_crop');
 
         $petugas = User::where('email', 'petugas@jagapadi.test')->firstOrFail();
-        $this->actingAs($petugas)->postJson('/api/opt-proposals', [
+        $this->actingAs($petugas)->post('/api/opt-proposals', [
             'name' => 'Usulan Salah Komoditas',
             'target_crop' => 'singkong',
-        ])->assertStatus(422)->assertJsonValidationErrors('target_crop');
+            'photo' => UploadedFile::fake()->image('opt.jpg', 800, 600),
+        ], ['Accept' => 'application/json'])->assertStatus(422)->assertJsonValidationErrors('target_crop');
     }
 
     public function test_edit_opt_dan_hapus(): void
@@ -73,12 +76,15 @@ final class OptManagementTest extends TestCase
 
     public function test_setujui_usulan_dengan_koreksi(): void
     {
+        Storage::fake('public');
+
         $petugas = User::where('email', 'petugas@jagapadi.test')->firstOrFail();
-        $proposalId = $this->actingAs($petugas)->postJson('/api/opt-proposals', [
+        $proposalId = $this->actingAs($petugas)->post('/api/opt-proposals', [
             'name' => 'Usulan Kepinding Tanah',
             'category' => 'hama',
             'target_crop' => 'padi',
-        ])->assertCreated()->json('data.id');
+            'photo' => UploadedFile::fake()->image('opt.jpg', 800, 600),
+        ], ['Accept' => 'application/json'])->assertCreated()->json('data.id');
 
         $this->actingAs($this->operator())->postJson('/api/opt-proposals/'.$proposalId.'/approve', [
             'code' => 'OPT-PADI-KPT',

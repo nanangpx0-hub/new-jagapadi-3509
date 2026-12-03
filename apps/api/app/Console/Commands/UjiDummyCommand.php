@@ -1029,19 +1029,26 @@ final class UjiDummyCommand extends Command
 
     private function scenarioOptProposal(): void
     {
-        $create = function (string $name) {
-            return $this->req('petugas1', 'POST', '/api/opt-proposals', ['form' => [
-                'name' => self::NOTE_PREFIX.$name,
-                'scientific_name' => 'Species uji',
-                'category' => 'hama',
-                'target_crop' => 'padi',
-                'attack_signs' => 'Daun menguning, tanaman kerdil.',
-                'description' => 'Usulan OPT dari lapangan untuk pengujian.',
-            ]]);
+        $photoFor = function (int $seed): UploadedFile {
+            return $this->photosFor('pest', 1, $seed)[0];
         };
 
-        $a = $create('Hama Uji A');
-        $b = $create('Hama Uji B');
+        $create = function (string $name, int $seed) use ($photoFor) {
+            return $this->req('petugas1', 'POST', '/api/opt-proposals', [
+                'form' => [
+                    'name' => self::NOTE_PREFIX.$name,
+                    'scientific_name' => 'Species uji',
+                    'category' => 'hama',
+                    'target_crop' => 'padi',
+                    'attack_signs' => 'Daun menguning, tanaman kerdil.',
+                    'description' => 'Usulan OPT dari lapangan untuk pengujian.',
+                ],
+                'files' => ['photo' => $photoFor($seed)],
+            ]);
+        };
+
+        $a = $create('Hama Uji A', 8701);
+        $b = $create('Hama Uji B', 8702);
         $idA = $a['json']['data']['id'] ?? null;
         $idB = $b['json']['data']['id'] ?? null;
 
