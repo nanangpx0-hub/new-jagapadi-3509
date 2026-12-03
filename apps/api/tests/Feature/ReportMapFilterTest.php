@@ -68,4 +68,48 @@ final class ReportMapFilterTest extends TestCase
         $this->assertNotContains($withGpsRingan, $beratIds);
         $this->assertNotContains($withoutGps, $beratIds);
     }
+
+    public function test_petugas_hanya_melihat_titik_peta_miliknya_sendiri_sedangkan_role_lain_tetap_semua(): void
+    {
+        $petugasA = User::where('email', 'petugas@jagapadi.test')->firstOrFail();
+        $petugasB = User::factory()->create([
+            'is_active' => true,
+            'must_change_password' => false,
+        ]);
+        $petugasB->assignRole('petugas');
+        $petugasB->refresh();
+        $admin = User::where('email', 'admin@jagapadi.test')->firstOrFail();
+
+        $district = District::query()->orderBy('code')->firstOrFail();
+        $opt = Opt::query()->firstOrFail();
+
+        $reportA = $this->createDraft($petugasA, $district, [
+            'latitude' => -8.17,
+            'longitude' => 113.70,
+            'pest_detail' => ['opt_id' => $opt->id, 'crop_type' => 'padi', 'intensity_level' => 'Sedang'],
+        ]);
+        $reportB = $this->createDraft($petugasB, $district, [
+            'latitude' => -8.19,
+            'longitude' => 113.72,
+            'pest_detail' => ['opt_id' => $opt->id, 'crop_type' => 'padi', 'intensity_level' => 'Berat'],
+        ]);
+
+        // Petugas A hanya melihat titik miliknya sendiri
+        $idsPetugasA = collect($this->actingAs($petugasA)
+            ->getJson('/api/reports?has_coordinates=1&per_page=100')
+            ->assertOk()
+            ->json('data'))->pluck('id')->all();
+
+        $this->assertContains($reportA, $idsPetugasA);
+        $this->assertNotContains($reportB, $idsPetugasA);
+
+        // Role lain (admin) tetap melihat titik dari kedua petugas
+        $idsAdmin = collect($this->actingAs($admin)
+            ->getJson('/api/reports?has_coordinates=1&per_page=100')
+            ->assertOk()
+            ->json('data'))->pluck('id')->all();
+
+        $this->assertContains($reportA, $idsAdmin);
+        $this->assertContains($reportB, $idsAdmin);
+    }
 }

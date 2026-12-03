@@ -39,6 +39,8 @@ function RequireAuth({ children }: { children: React.ReactNode }) {
  * tidak punya permission/role yang sama dengan syarat menu di AppShell.
  * (Backend tetap menjadi penegak utama; ini mencegah UI kosong/eror bagi pengguna.)
  */
+const NON_PETUGAS_ROLES = ['superadmin', 'admin', 'operator', 'statistisi', 'viewer'];
+
 function RequireAccess({
   permission,
   roles,
@@ -118,7 +120,14 @@ export default function App() {
                 />
                 <Route path="/reports/:id" element={<ReportDetailPage />} />
                 <Route path="/reports/:id/edit" element={<ReportEditPage />} />
-                <Route path="/wilayah" element={<WilayahPage />} />
+                <Route
+                  path="/wilayah"
+                  element={
+                    <RequireAccess roles={NON_PETUGAS_ROLES}>
+                      <WilayahPage />
+                    </RequireAccess>
+                  }
+                />
                 <Route path="/opts" element={<OptsPage />} />
                 <Route
                   path="/users"
@@ -140,17 +149,21 @@ export default function App() {
                 <Route
                   path="/harga-iklim"
                   element={
-                    <Suspense fallback={<PageLoader />}>
-                      <ExternalDataPage />
-                    </Suspense>
+                    <RequireAccess permission="reference-data.view" roles={NON_PETUGAS_ROLES}>
+                      <Suspense fallback={<PageLoader />}>
+                        <ExternalDataPage />
+                      </Suspense>
+                    </RequireAccess>
                   }
                 />
                 <Route
                   path="/data-strategis"
                   element={
-                    <Suspense fallback={<PageLoader />}>
-                      <StrategicDataPage />
-                    </Suspense>
+                    <RequireAccess permission="reference-data.view" roles={NON_PETUGAS_ROLES}>
+                      <Suspense fallback={<PageLoader />}>
+                        <StrategicDataPage />
+                      </Suspense>
+                    </RequireAccess>
                   }
                 />
                 <Route

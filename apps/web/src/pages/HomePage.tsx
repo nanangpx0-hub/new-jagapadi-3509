@@ -66,9 +66,10 @@ export function HomePage() {
   const { user, hasPermission } = useAuth();
   const navigate = useNavigate();
   const isVerifier = hasPermission('reports.verify');
+  const isPetugas = !!user?.roles.includes('petugas');
 
   const recent = useQuery({
-    queryKey: ['reports', { page: 1 }],
+    queryKey: ['reports', { page: 1, scope: isPetugas ? user?.id : 'all' }],
     queryFn: () => listReports({ page: 1 }),
   });
   const submitted = useQuery({
@@ -88,8 +89,15 @@ export function HomePage() {
     queryFn: () => listReports({ status: 'Ditolak', page: 1 }),
   });
 
-  // Hanya laporan ber-GPS yang bisa jadi titik; hitungan & legenda mengikuti titik ini.
-  const mapReports = (recent.data?.data ?? []).filter((r) => r.latitude != null && r.longitude != null);
+  // Hanya laporan ber-GPS yang bisa jadi titik; untuk petugas dikunci ke titik milik akunnya sendiri.
+  const mapReports = (recent.data?.data ?? []).filter((r) => {
+    if (r.latitude == null || r.longitude == null) return false;
+    if (isPetugas && user) {
+      const ownerId = r.user_id ?? r.user?.id;
+      if (ownerId !== user.id) return false;
+    }
+    return true;
+  });
   const mapTypes = Array.from(new Set(mapReports.map((r) => r.report_type)));
   const latest = recent.data?.data.slice(0, 6) ?? [];
   const reviewQueue = submitted.data?.data.slice(0, 5) ?? [];
@@ -155,7 +163,11 @@ export function HomePage() {
         <Panel
           className="xl:col-span-3"
           title="Peta Sebaran Laporan"
-          subtitle="Titik adalah laporan terbaru dengan koordinat GPS"
+          subtitle={
+            isPetugas
+              ? 'Hanya menampilkan titik laporan ber-GPS milik akun Anda'
+              : 'Titik adalah laporan terbaru dengan koordinat GPS'
+          }
         >
           {recent.isLoading ? (
             <div className="flex h-[380px] items-center justify-center sm:h-[420px]">

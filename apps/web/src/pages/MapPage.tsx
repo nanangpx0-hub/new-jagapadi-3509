@@ -9,6 +9,7 @@ import { EmptyState } from '../components/EmptyState';
 import { MapLegend, MapView } from '../components/MapView';
 import { Panel } from '../components/Panel';
 import { districtSlsGeo, listDistricts, listPestClusters, listReports } from '../lib/api';
+import { useAuth } from '../lib/auth';
 import { REPORT_TYPE_LABEL, type ReportType } from '../lib/types';
 import { kamusOpsi } from '../lib/kamus';
 import { BmkgForecastPanel } from '../components/BmkgForecastPanel';
@@ -22,6 +23,8 @@ type CommodityFilter = 'all' | (typeof COMMODITY_OPTIONS)[number];
 const MAP_MAX_PAGES = 3;
 
 export function MapPage() {
+  const { user } = useAuth();
+  const isPetugas = !!user?.roles.includes('petugas');
   const [reportType, setReportType] = useState<ReportType | 'all'>('all');
   const [subround, setSubround] = useState('');
   const [quarter, setQuarter] = useState('');
@@ -37,7 +40,7 @@ export function MapPage() {
     // Filter jenis, kecamatan, periode, dan keparahan dikirim ke server dengan
     // has_coordinates=1, sehingga 45 laporan yang dimuat semuanya bisa dipetakan
     // dan sudah sesuai filter (bukan disaring dari 45 laporan terbaru saja).
-    queryKey: ['reports-map', reportType, subround, quarter, districtId, severity],
+    queryKey: ['reports-map', isPetugas ? user?.id : 'all', reportType, subround, quarter, districtId, severity],
     queryFn: async () => {
       const params = {
         has_coordinates: true,
@@ -82,6 +85,10 @@ export function MapPage() {
   const filtered = useMemo(() => {
     return reports.filter((report) => {
       if (report.latitude == null || report.longitude == null) return false;
+      if (isPetugas && user) {
+        const ownerId = report.user_id ?? report.user?.id;
+        if (ownerId !== user.id) return false;
+      }
       if (districtId !== 'all' && report.district_id !== districtId) return false;
       if (reportType !== 'all' && report.report_type !== reportType) return false;
       if (subround && report.subround !== Number(subround)) return false;
@@ -95,7 +102,7 @@ export function MapPage() {
       if (severity !== 'all' && report.pestDetail?.intensity_level !== severity) return false;
       return true;
     });
-  }, [reports, commodity, severity, districtId, reportType, subround, quarter]);
+  }, [reports, isPetugas, user, commodity, severity, districtId, reportType, subround, quarter]);
 
   const legendTypes = Array.from(new Set(filtered.map((r) => r.report_type))) as Array<keyof typeof REPORT_TYPE_LABEL>;
 
@@ -106,7 +113,8 @@ export function MapPage() {
           <h1 className="font-display text-2xl font-semibold tracking-tight text-foreground">Peta Sebaran GIS</h1>
           <p className="mt-0.5 text-xs text-muted-foreground">
             {filtered.length} laporan dengan koordinat GPS
-            {serverTotal > reports.length ? ` (dari ${serverTotal} yang sesuai filter)` : ''} · Kabupaten Jember
+            {serverTotal > reports.length ? ` (dari ${serverTotal} yang sesuai filter)` : ''}
+            {isPetugas ? ' · Hanya titik laporan milik akun Anda' : ''} · Kabupaten Jember
           </p>
         </div>
       </div>

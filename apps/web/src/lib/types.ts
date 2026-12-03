@@ -240,6 +240,7 @@ export interface Report {
   verified_at?: string | null;
   verification_notes?: string | null;
   created_at: string;
+  user_id?: number;
   user?: ReportUser | null;
   district?: DistrictItem | null;
   village?: VillageItem | null;

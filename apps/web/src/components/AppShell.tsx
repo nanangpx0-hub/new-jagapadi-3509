@@ -141,12 +141,14 @@ const SECTIONS: Array<{
         label: 'Analisis Harga & Iklim',
         Icon: ChartLine,
         permission: 'reference-data.view',
+        roles: ['superadmin', 'admin', 'operator', 'statistisi', 'viewer'],
       },
       {
         to: '/data-strategis',
         label: 'Data Strategis BPS',
         Icon: BarChart3,
         permission: 'reference-data.view',
+        roles: ['superadmin', 'admin', 'operator', 'statistisi', 'viewer'],
       },
       {
         to: '/referensi/import',
@@ -159,7 +161,12 @@ const SECTIONS: Array<{
   {
     label: 'DATA MASTER',
     items: [
-      { to: '/wilayah', label: 'Master Wilayah & SLS', Icon: MapPinned },
+      {
+        to: '/wilayah',
+        label: 'Master Wilayah & SLS',
+        Icon: MapPinned,
+        roles: ['superadmin', 'admin', 'operator', 'statistisi', 'viewer'],
+      },
       { to: '/opts', label: 'Katalog OPT Pangan', Icon: Bug },
     ],
   },
