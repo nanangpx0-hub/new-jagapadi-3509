@@ -19,6 +19,9 @@ coverage/
 
 # Data GIS/referensi lokal (GeoJSON/GPKG besar, sumber impor) — jangan di-commit
 data/
+# ...kecuali referensi seeder kecil di apps/api/database/data; SLS lengkap (KK/muatan per RT) tetap lokal.
+!apps/api/database/data/
+apps/api/database/data/sls.json
 
 # Perintah lokal & artefak test
 .phpunit.result.cache

@@ -69,6 +69,10 @@ jobs:
       - name: Seed Database (RBAC, Demo Users, Wilayah, OPT)
         run: php artisan db:seed --force
 
+      # Data SLS lengkap tidak di-commit; CI memakai fixture 1 SLS/desa + poligon sintetis.
+      - name: Seed Fixture SLS & Batas Wilayah (khusus CI)
+        run: php artisan db:seed --class=SlsFixtureSeeder --force
+
       - name: Run Laravel Pint (Code Style)
         run: composer lint
 
