@@ -8,6 +8,8 @@ import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { SelectField } from '@/components/ui/select-field';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
+import { TablePagination } from '@/components/ui/table-pagination';
+import { usePagination } from '@/hooks/usePagination';
 import {
   importReference,
   listReferenceImports,
@@ -48,6 +50,8 @@ export function ReferenceImportPage() {
   });
 
   const template = JENIS.find((item) => item.value === jenis)?.template ?? '';
+  const historyRows = historyQuery.data;
+  const historyPager = usePagination(historyRows);
 
   const jalankan = async () => {
     if (!file) return;
@@ -160,7 +164,7 @@ export function ReferenceImportPage() {
               </TableRow>
             </TableHeader>
             <TableBody className="divide-y divide-border">
-              {(historyQuery.data ?? []).map((item: ReferenceImport) => (
+              {historyPager.pageRows.map((item: ReferenceImport) => (
                 <TableRow key={item.id}>
                   <TableCell className="px-3 py-2">{new Date(item.created_at).toLocaleString('id-ID')}</TableCell>
                   <TableCell className="px-2 py-2 font-mono">{item.type}</TableCell>
@@ -176,6 +180,17 @@ export function ReferenceImportPage() {
             </TableBody>
           </Table>
         </div>
+        {historyPager.total > 0 && (
+          <TablePagination
+            page={historyPager.page}
+            pageCount={historyPager.pageCount}
+            total={historyPager.total}
+            pageSize={historyPager.pageSize}
+            onPageChange={historyPager.setPage}
+            onPageSizeChange={historyPager.setPageSize}
+            itemLabel="impor"
+          />
+        )}
         </CardContent>
       </Card>
     </div>

@@ -12,12 +12,15 @@ import {
   TableHeader,
   TableRow,
 } from '@/components/ui/table';
+import { TablePagination } from '@/components/ui/table-pagination';
+import { usePagination } from '@/hooks/usePagination';
 import type { PhenomenonMatrixRow, PhenomenonSummary } from '../../lib/api';
 import { isSuppressed, safeNum } from '../../lib/phenomenaCharts';
 
 interface MatrixTableProps {
   summary: PhenomenonSummary;
   defaultOpen?: boolean;
+  isPrint?: boolean;
 }
 
 type SortField =
@@ -43,7 +46,7 @@ function num(val: number | string | null | undefined, digits = 0): string {
   return val.toLocaleString('id-ID', { minimumFractionDigits: digits, maximumFractionDigits: digits });
 }
 
-export function PhenomenaMatrixTable({ summary, defaultOpen = true }: MatrixTableProps) {
+export function PhenomenaMatrixTable({ summary, defaultOpen = true, isPrint = false }: MatrixTableProps) {
   const [isOpen, setIsOpen] = useState(defaultOpen);
   const [hideEmpty, setHideEmpty] = useState(true);
   const [sortField, setSortField] = useState<SortField>('district_name');
@@ -84,6 +87,8 @@ export function PhenomenaMatrixTable({ summary, defaultOpen = true }: MatrixTabl
       return sortAsc ? numA - numB : numB - numA;
     });
   }, [summary.matrix, hideEmpty, sortField, sortAsc]);
+
+  const rowsPager = usePagination(rows, { disabled: isPrint });
 
   // Max per column for heatmaps
   const colMax = useMemo(() => {
@@ -212,7 +217,7 @@ export function PhenomenaMatrixTable({ summary, defaultOpen = true }: MatrixTabl
               </TableRow>
             </TableHeader>
             <TableBody className="divide-y divide-garis">
-              {rows.map((row) => {
+              {rowsPager.pageRows.map((row) => {
                 const totalN = safeNum(row.total_reports) ?? 0;
                 const pusoN = safeNum(row.ksa_puso_ha) ?? 0;
 
@@ -285,6 +290,17 @@ export function PhenomenaMatrixTable({ summary, defaultOpen = true }: MatrixTabl
               </TableRow>
             </TableFooter>
           </Table>
+          {!isPrint && rowsPager.total > 0 && (
+            <TablePagination
+              page={rowsPager.page}
+              pageCount={rowsPager.pageCount}
+              total={rowsPager.total}
+              pageSize={rowsPager.pageSize}
+              onPageChange={rowsPager.setPage}
+              onPageSizeChange={rowsPager.setPageSize}
+              itemLabel="kecamatan"
+            />
+          )}
 
           <CardFooter className="block space-y-1 border-t border-garis bg-panel2/20 p-3 text-[11px] text-tinta3">
             <p>

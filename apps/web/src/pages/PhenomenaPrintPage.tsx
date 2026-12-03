@@ -271,6 +271,7 @@ export const PhenomenaPrintPage: React.FC = () => {
             <PhenomenaMatrixTable
               summary={summary}
               defaultOpen={true}
+              isPrint={true}
             />
           </div>
 

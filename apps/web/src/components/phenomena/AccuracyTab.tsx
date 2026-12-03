@@ -5,6 +5,8 @@ import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Card } from '@/components/ui/card';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
+import { TablePagination } from '@/components/ui/table-pagination';
+import { usePagination } from '@/hooks/usePagination';
 import { Panel } from '../Panel';
 import { EmptyState } from '../EmptyState';
 import { safeNum, formatMetric } from '../../lib/phenomenaCharts';
@@ -22,6 +24,7 @@ export const AccuracyTab: React.FC<AccuracyTabProps> = ({
   isError,
 }) => {
   const [showTable, setShowTable] = useState(false);
+  const accuracyPager = usePagination(data);
 
   if (isLoading) {
     return (
@@ -104,7 +107,7 @@ export const AccuracyTab: React.FC<AccuracyTabProps> = ({
               </TableRow>
             </TableHeader>
             <TableBody className="divide-y divide-garis">
-              {data.map((row, idx) => {
+              {accuracyPager.pageRows.map((row, idx) => {
                 const diffAbs = (safeNum(row.nilai_internal) ?? 0) - (safeNum(row.nilai_bps) ?? 0);
                 const diffPct = safeNum(row.selisih_persen);
                 return (
@@ -140,6 +143,17 @@ export const AccuracyTab: React.FC<AccuracyTabProps> = ({
               })}
             </TableBody>
           </Table>
+          {accuracyPager.total > 0 && (
+            <TablePagination
+              page={accuracyPager.page}
+              pageCount={accuracyPager.pageCount}
+              total={accuracyPager.total}
+              pageSize={accuracyPager.pageSize}
+              onPageChange={accuracyPager.setPage}
+              onPageSizeChange={accuracyPager.setPageSize}
+              itemLabel="indikator"
+            />
+          )}
         </div>
       ) : (
         <figure

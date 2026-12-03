@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useMemo, useState } from 'react';
 import {
   BarChart,
   Bar,
@@ -24,6 +24,8 @@ import { Alert, AlertDescription } from '@/components/ui/alert';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
+import { TablePagination } from '@/components/ui/table-pagination';
+import { usePagination } from '@/hooks/usePagination';
 import { KpiCard } from '../KpiCard';
 import { Panel } from '../Panel';
 import { EmptyState } from '../EmptyState';
@@ -47,6 +49,43 @@ export const MonitoringTab: React.FC<MonitoringTabProps> = ({
   const [showLagTable, setShowLagTable] = useState(false);
   const colors = useChartColors();
 
+  const kecamatan = data?.kecamatan;
+
+  const backlogDistricts = useMemo(
+    () =>
+      (kecamatan ?? [])
+        .filter((k) => k.backlog_submitted > 0)
+        .sort((a, b) => b.backlog_submitted - a.backlog_submitted)
+        .map((k) => ({
+          name: k.district_name,
+          code: k.district_code,
+          backlog: k.backlog_submitted,
+          laporan: k.jumlah_laporan,
+        })),
+    [kecamatan],
+  );
+
+  const lagDistricts = useMemo(
+    () =>
+      (kecamatan ?? [])
+        .filter((k) => k.jumlah_laporan > 0)
+        .sort(
+          (a, b) =>
+            (safeNum(b.median_lag_verifikasi_hari) ?? 0) - (safeNum(a.median_lag_verifikasi_hari) ?? 0),
+        )
+        .slice(0, 15)
+        .map((k) => ({
+          name: k.district_name,
+          lagLapor: safeNum(k.median_lag_lapor_hari) ?? 0,
+          lagVerifikasi: safeNum(k.median_lag_verifikasi_hari) ?? 0,
+        })),
+    [kecamatan],
+  );
+
+  const backlogPager = usePagination(backlogDistricts);
+  const lagPager = usePagination(lagDistricts);
+  const kecamatanPager = usePagination(kecamatan);
+
   if (isLoading) {
     return (
       <div className="flex h-64 items-center justify-center">
@@ -67,29 +106,7 @@ export const MonitoringTab: React.FC<MonitoringTabProps> = ({
     );
   }
 
-  const { ringkasan, kecamatan } = data;
-
-  // Filter districts with backlog > 0 for backlog chart
-  const backlogDistricts = kecamatan
-    .filter((k) => k.backlog_submitted > 0)
-    .sort((a, b) => b.backlog_submitted - a.backlog_submitted)
-    .map((k) => ({
-      name: k.district_name,
-      code: k.district_code,
-      backlog: k.backlog_submitted,
-      laporan: k.jumlah_laporan,
-    }));
-
-  // Districts with report data for lag comparison
-  const lagDistricts = kecamatan
-    .filter((k) => k.jumlah_laporan > 0)
-    .sort((a, b) => (safeNum(b.median_lag_verifikasi_hari) ?? 0) - (safeNum(a.median_lag_verifikasi_hari) ?? 0))
-    .slice(0, 15) // top 15 by lag
-    .map((k) => ({
-      name: k.district_name,
-      lagLapor: safeNum(k.median_lag_lapor_hari) ?? 0,
-      lagVerifikasi: safeNum(k.median_lag_verifikasi_hari) ?? 0,
-    }));
+  const { ringkasan } = data;
 
   return (
     <div className="space-y-6">
@@ -148,7 +165,7 @@ export const MonitoringTab: React.FC<MonitoringTabProps> = ({
               description="Semua laporan fenomena masuk telah selesai diverifikasi oleh verifikator."
             />
           ) : showBacklogTable ? (
-            <div className="max-h-72 overflow-y-auto">
+            <div className="overflow-x-auto">
               <Table className="text-left text-xs">
                 <TableHeader className="bg-panel2 text-[10px] font-bold uppercase tracking-wider text-tinta3">
                   <TableRow>
@@ -158,7 +175,7 @@ export const MonitoringTab: React.FC<MonitoringTabProps> = ({
                   </TableRow>
                 </TableHeader>
                 <TableBody className="divide-y divide-garis">
-                  {backlogDistricts.map((d) => (
+                  {backlogPager.pageRows.map((d) => (
                     <TableRow key={d.code}>
                       <TableCell className="px-3 py-1.5 font-medium">{d.name}</TableCell>
                       <TableCell className="px-3 py-1.5 text-right font-bold text-amber-600 dark:text-amber-400">
@@ -169,6 +186,17 @@ export const MonitoringTab: React.FC<MonitoringTabProps> = ({
                   ))}
                 </TableBody>
               </Table>
+              {backlogPager.total > 0 && (
+                <TablePagination
+                  page={backlogPager.page}
+                  pageCount={backlogPager.pageCount}
+                  total={backlogPager.total}
+                  pageSize={backlogPager.pageSize}
+                  onPageChange={backlogPager.setPage}
+                  onPageSizeChange={backlogPager.setPageSize}
+                  itemLabel="kecamatan"
+                />
+              )}
             </div>
           ) : (
             <figure
@@ -248,7 +276,7 @@ export const MonitoringTab: React.FC<MonitoringTabProps> = ({
               description="Belum ada laporan lapangan yang terverifikasi untuk mengukur median lag."
             />
           ) : showLagTable ? (
-            <div className="max-h-72 overflow-y-auto">
+            <div className="overflow-x-auto">
               <Table className="text-left text-xs">
                 <TableHeader className="bg-panel2 text-[10px] font-bold uppercase tracking-wider text-tinta3">
                   <TableRow>
@@ -258,7 +286,7 @@ export const MonitoringTab: React.FC<MonitoringTabProps> = ({
                   </TableRow>
                 </TableHeader>
                 <TableBody className="divide-y divide-garis">
-                  {lagDistricts.map((d) => (
+                  {lagPager.pageRows.map((d) => (
                     <TableRow key={d.name}>
                       <TableCell className="px-3 py-1.5 font-medium">{d.name}</TableCell>
                       <TableCell className="px-3 py-1.5 text-right">{d.lagLapor.toFixed(1)}</TableCell>
@@ -269,6 +297,17 @@ export const MonitoringTab: React.FC<MonitoringTabProps> = ({
                   ))}
                 </TableBody>
               </Table>
+              {lagPager.total > 0 && (
+                <TablePagination
+                  page={lagPager.page}
+                  pageCount={lagPager.pageCount}
+                  total={lagPager.total}
+                  pageSize={lagPager.pageSize}
+                  onPageChange={lagPager.setPage}
+                  onPageSizeChange={lagPager.setPageSize}
+                  itemLabel="kecamatan"
+                />
+              )}
             </div>
           ) : (
             <figure
@@ -363,7 +402,7 @@ export const MonitoringTab: React.FC<MonitoringTabProps> = ({
               </TableRow>
             </TableHeader>
             <TableBody className="divide-y divide-garis">
-              {kecamatan.map((row) => (
+              {kecamatanPager.pageRows.map((row) => (
                 <TableRow
                   key={row.district_id}
                   className={row.silent ? 'bg-red-50/70 dark:bg-red-950/30' : 'hover:bg-panel2/50'}
@@ -409,6 +448,17 @@ export const MonitoringTab: React.FC<MonitoringTabProps> = ({
             </TableBody>
           </Table>
         </div>
+        {kecamatanPager.total > 0 && (
+          <TablePagination
+            page={kecamatanPager.page}
+            pageCount={kecamatanPager.pageCount}
+            total={kecamatanPager.total}
+            pageSize={kecamatanPager.pageSize}
+            onPageChange={kecamatanPager.setPage}
+            onPageSizeChange={kecamatanPager.setPageSize}
+            itemLabel="kecamatan"
+          />
+        )}
       </Panel>
     </div>
   );

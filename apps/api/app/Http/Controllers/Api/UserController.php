@@ -23,7 +23,7 @@ final class UserController extends Controller
      */
     public function index(Request $request): JsonResponse
     {
-        $perPage = min(50, max(5, (int) $request->query('per_page', 15)));
+        $perPage = min(100, max(5, (int) $request->query('per_page', 15)));
 
         $query = User::with(['roles:id,name', 'assignedDistrict:id,code,name'])->orderByDesc('created_at');
 

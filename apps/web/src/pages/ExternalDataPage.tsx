@@ -26,6 +26,8 @@ import {
   TableHeader,
   TableRow,
 } from '@/components/ui/table';
+import { TablePagination } from '@/components/ui/table-pagination';
+import { usePagination } from '@/hooks/usePagination';
 import { Panel } from '../components/Panel';
 import { listDistricts } from '../lib/api';
 import {
@@ -111,6 +113,7 @@ export function ExternalDataPage() {
   }, [rows, codes, indexed]);
 
   const yearly = useMemo(() => yearlySummary(rows, codes), [rows, codes]);
+  const yearlyPager = usePagination(yearly);
 
   const latest = useMemo(() => {
     return codes.map((k) => {
@@ -327,7 +330,7 @@ export function ExternalDataPage() {
             </TableRow>
           </TableHeader>
           <TableBody className="divide-y divide-garis">
-            {yearly.map((y) => (
+            {yearlyPager.pageRows.map((y) => (
               <TableRow key={y.tahun} className="border-0 hover:bg-panel2">
                 <TableCell className="px-3 py-2 font-semibold text-foreground">{y.tahun}</TableCell>
                 <TableCell className="px-3 py-2 text-right font-mono tabular-nums">
@@ -345,6 +348,17 @@ export function ExternalDataPage() {
             )}
           </TableBody>
         </Table>
+        {yearlyPager.total > 0 && (
+          <TablePagination
+            page={yearlyPager.page}
+            pageCount={yearlyPager.pageCount}
+            total={yearlyPager.total}
+            pageSize={yearlyPager.pageSize}
+            onPageChange={yearlyPager.setPage}
+            onPageSizeChange={yearlyPager.setPageSize}
+            itemLabel="tahun"
+          />
+        )}
       </Panel>
     </div>
   );

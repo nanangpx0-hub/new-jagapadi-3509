@@ -97,7 +97,9 @@ final class ReportController extends Controller
 
         $this->applyPeriodFilters($query, $request);
 
-        $reports = $query->paginate(15);
+        // Ukuran halaman dapat dipilih klien (5–100), default 15 agar perilaku lama tetap sama.
+        $perPage = min(100, max(5, (int) $request->query('per_page', 15)));
+        $reports = $query->paginate($perPage);
         $items = $user->hasRole('viewer')
             ? array_map(fn (Report $report): array => $this->privacyService->sanitizeReport($report->toArray()), $reports->items())
             : $reports->items();

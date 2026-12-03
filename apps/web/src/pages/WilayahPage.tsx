@@ -7,6 +7,8 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/com
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
+import { TablePagination } from '@/components/ui/table-pagination';
+import { usePagination } from '@/hooks/usePagination';
 import { SlsBoundaryMap } from '../components/SlsBoundaryLayer';
 import { districtSlsStats, listVillageSls, regionSummary, villageSlsGeo } from '../lib/api';
 import { formatSlsCode } from '../lib/types';
@@ -53,6 +55,7 @@ export function WilayahPage() {
 
   const rows = slsQuery.data?.data ?? [];
   const summary = slsQuery.data?.summary;
+  const slsPager = usePagination(rows);
 
   return (
     <div className="space-y-4">
@@ -204,6 +207,7 @@ export function WilayahPage() {
           ) : rows.length === 0 ? (
             <p className="px-5 py-8 text-center text-sm text-muted-foreground">Tidak ada SLS cocok dengan pencarian.</p>
           ) : (
+            <>
             <div className="max-h-[520px] overflow-auto [&>div]:max-h-[520px]">
               <Table className="w-full text-sm">
                 <TableHeader className="sticky top-0 bg-card">
@@ -216,7 +220,7 @@ export function WilayahPage() {
                   </TableRow>
                 </TableHeader>
                 <TableBody className="divide-y divide-border">
-                  {rows.map((sls) => (
+                  {slsPager.pageRows.map((sls) => (
                     <TableRow key={sls.id} className="transition-colors hover:bg-muted">
                       <TableCell className="px-4 py-2 text-foreground">{sls.name}</TableCell>
                       <TableCell className="px-4 py-2 font-mono text-xs text-muted-foreground">{formatSlsCode(sls)}</TableCell>
@@ -230,6 +234,16 @@ export function WilayahPage() {
                 </TableBody>
               </Table>
             </div>
+            <TablePagination
+              page={slsPager.page}
+              pageCount={slsPager.pageCount}
+              total={slsPager.total}
+              pageSize={slsPager.pageSize}
+              onPageChange={slsPager.setPage}
+              onPageSizeChange={slsPager.setPageSize}
+              itemLabel="SLS"
+            />
+            </>
           )}
           </CardContent>
         </Card>

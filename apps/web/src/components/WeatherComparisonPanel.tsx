@@ -4,6 +4,8 @@ import { apiFetch } from '../lib/api';
 import { Alert, AlertDescription } from '@/components/ui/alert';
 import { Card } from '@/components/ui/card';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
+import { TablePagination } from '@/components/ui/table-pagination';
+import { usePagination } from '@/hooks/usePagination';
 
 interface ComparisonSource {
   sumber: string;
@@ -35,6 +37,7 @@ export function WeatherComparisonPanel({ reportId }: { reportId: number }) {
     queryFn: () => apiFetch<ComparisonResponse>(`/api/reports/${reportId}/weather-comparison`),
     staleTime: 600_000,
   });
+  const sumberPager = usePagination(query.data?.data.sumber);
 
   if (query.isLoading) {
     return (
@@ -69,6 +72,7 @@ export function WeatherComparisonPanel({ reportId }: { reportId: number }) {
         </AlertDescription>
       </Alert>
       {data.sumber.length > 0 && (
+        <>
         <div className="mt-3 overflow-x-auto">
           <Table className="min-w-full text-xs">
             <TableHeader className="text-[11px] uppercase tracking-wider text-tinta3">
@@ -81,7 +85,7 @@ export function WeatherComparisonPanel({ reportId }: { reportId: number }) {
               </TableRow>
             </TableHeader>
             <TableBody className="divide-y divide-garis">
-              {data.sumber.map((s) => (
+              {sumberPager.pageRows.map((s) => (
                 <TableRow key={s.sumber}>
                   <TableCell className="py-1.5 pr-3 font-semibold text-tinta" title={s.catatan}>{s.label}</TableCell>
                   <TableCell className="py-1.5 pr-3 text-right font-mono tabular-nums">{mm(s.hujan_hari_mm)}</TableCell>
@@ -93,6 +97,16 @@ export function WeatherComparisonPanel({ reportId }: { reportId: number }) {
             </TableBody>
           </Table>
         </div>
+        <TablePagination
+          page={sumberPager.page}
+          pageCount={sumberPager.pageCount}
+          total={sumberPager.total}
+          pageSize={sumberPager.pageSize}
+          onPageChange={sumberPager.setPage}
+          onPageSizeChange={sumberPager.setPageSize}
+          itemLabel="sumber"
+        />
+        </>
       )}
       <p className="mt-2 text-[11px] text-tinta3">{meta.catatan}</p>
     </Card>

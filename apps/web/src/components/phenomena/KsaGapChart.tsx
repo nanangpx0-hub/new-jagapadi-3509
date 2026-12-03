@@ -12,6 +12,7 @@ import {
 import { Table as TableIcon, BarChart2, Info, TriangleAlert } from 'lucide-react';
 import type { PhenomenonSummary } from '../../lib/api';
 import { buildKsaGapData, useChartColors } from '../../lib/phenomenaCharts';
+import { usePagination } from '@/hooks/usePagination';
 import { cn } from '@/lib/utils';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
@@ -30,6 +31,7 @@ import {
   TableHead,
   TableCell,
 } from '@/components/ui/table';
+import { TablePagination } from '@/components/ui/table-pagination';
 
 interface KsaGapChartProps {
   summary: PhenomenonSummary;
@@ -49,6 +51,9 @@ export function KsaGapChart({ summary, isPrint = false }: KsaGapChartProps) {
   const data = useMemo(() => {
     return buildKsaGapData(summary.matrix);
   }, [summary.matrix]);
+
+  const pager = usePagination(data, { disabled: isPrint });
+  const crosscheckPager = usePagination(summary.ksa_crosscheck, { disabled: isPrint });
 
   const isEmpty = data.length === 0;
 
@@ -95,35 +100,48 @@ export function KsaGapChart({ summary, isPrint = false }: KsaGapChartProps) {
             </p>
           </div>
         ) : showTable ? (
-          <Table className="w-full text-left text-xs">
-            <TableHeader className="bg-panel2 text-[10px] font-bold uppercase tracking-wider text-tinta3 [&_tr]:border-0">
-              <TableRow className="border-0 hover:bg-transparent">
-                <TableHead className="h-auto px-3 py-2">Kecamatan</TableHead>
-                <TableHead className="h-auto px-3 py-2 text-right">Puso KSA (Ha)</TableHead>
-                <TableHead className="h-auto px-3 py-2 text-right">Lapangan (Ha)</TableHead>
-                <TableHead className="h-auto px-3 py-2 text-right">Selisih Gap</TableHead>
-              </TableRow>
-            </TableHeader>
-            <TableBody className="divide-y divide-garis [&_tr]:border-0">
-              {data.map((item) => (
-                <TableRow key={item.district_id} className="border-0 hover:bg-muted/50">
-                  <TableCell className="px-3 py-2 font-medium">
-                    <span className="mr-1 font-mono text-[10px] text-muted-foreground">{item.district_code}</span>
-                    {item.district_name}
-                  </TableCell>
-                  <TableCell className="px-3 py-2 text-right font-mono tabular-nums text-red-600 dark:text-red-400">
-                    {num(item.ksa_puso_ha, 2)}
-                  </TableCell>
-                  <TableCell className="px-3 py-2 text-right font-mono tabular-nums text-emerald-600 dark:text-emerald-400">
-                    {item.isSuppressed ? '<3' : num(item.field_ha, 2)}
-                  </TableCell>
-                  <TableCell className="px-3 py-2 text-right font-mono font-bold tabular-nums">
-                    {num(item.gap, 2)} Ha
-                  </TableCell>
+          <>
+            <Table className="w-full text-left text-xs">
+              <TableHeader className="bg-panel2 text-[10px] font-bold uppercase tracking-wider text-tinta3 [&_tr]:border-0">
+                <TableRow className="border-0 hover:bg-transparent">
+                  <TableHead className="h-auto px-3 py-2">Kecamatan</TableHead>
+                  <TableHead className="h-auto px-3 py-2 text-right">Puso KSA (Ha)</TableHead>
+                  <TableHead className="h-auto px-3 py-2 text-right">Lapangan (Ha)</TableHead>
+                  <TableHead className="h-auto px-3 py-2 text-right">Selisih Gap</TableHead>
                 </TableRow>
-              ))}
-            </TableBody>
-          </Table>
+              </TableHeader>
+              <TableBody className="divide-y divide-garis [&_tr]:border-0">
+                {pager.pageRows.map((item) => (
+                  <TableRow key={item.district_id} className="border-0 hover:bg-muted/50">
+                    <TableCell className="px-3 py-2 font-medium">
+                      <span className="mr-1 font-mono text-[10px] text-muted-foreground">{item.district_code}</span>
+                      {item.district_name}
+                    </TableCell>
+                    <TableCell className="px-3 py-2 text-right font-mono tabular-nums text-red-600 dark:text-red-400">
+                      {num(item.ksa_puso_ha, 2)}
+                    </TableCell>
+                    <TableCell className="px-3 py-2 text-right font-mono tabular-nums text-emerald-600 dark:text-emerald-400">
+                      {item.isSuppressed ? '<3' : num(item.field_ha, 2)}
+                    </TableCell>
+                    <TableCell className="px-3 py-2 text-right font-mono font-bold tabular-nums">
+                      {num(item.gap, 2)} Ha
+                    </TableCell>
+                  </TableRow>
+                ))}
+              </TableBody>
+            </Table>
+            {!isPrint && pager.total > 0 && (
+              <TablePagination
+                page={pager.page}
+                pageCount={pager.pageCount}
+                total={pager.total}
+                pageSize={pager.pageSize}
+                onPageChange={pager.setPage}
+                onPageSizeChange={pager.setPageSize}
+                itemLabel="baris"
+              />
+            )}
+          </>
         ) : (
           <div style={{ height: `${chartHeight}px` }} className="w-full">
             <ResponsiveContainer width="100%" height="100%">
@@ -211,7 +229,7 @@ export function KsaGapChart({ summary, isPrint = false }: KsaGapChartProps) {
                   </TableRow>
                 </TableHeader>
                 <TableBody className="divide-y divide-garis [&_tr]:border-0">
-                  {summary.ksa_crosscheck?.map((item, index) => (
+                  {crosscheckPager.pageRows.map((item, index) => (
                     <TableRow key={`${item.district_id}-${item.type}-${index}`} className="border-0 hover:bg-muted/50">
                       <TableCell className="px-3 py-2 font-semibold text-foreground">
                         <span className="font-mono text-[10px] text-muted-foreground">{item.district_code}</span> {item.district_name}
@@ -240,6 +258,17 @@ export function KsaGapChart({ summary, isPrint = false }: KsaGapChartProps) {
                 </TableBody>
               </Table>
             </div>
+            {!isPrint && crosscheckPager.total > 0 && (
+              <TablePagination
+                page={crosscheckPager.page}
+                pageCount={crosscheckPager.pageCount}
+                total={crosscheckPager.total}
+                pageSize={crosscheckPager.pageSize}
+                onPageChange={crosscheckPager.setPage}
+                onPageSizeChange={crosscheckPager.setPageSize}
+                itemLabel="baris"
+              />
+            )}
             {summary.ksa_crosscheck_notes && summary.ksa_crosscheck_notes.length > 0 && (
               <p className="mt-2 text-[11px] text-muted-foreground italic">
                 {summary.ksa_crosscheck_notes.join(' ')}

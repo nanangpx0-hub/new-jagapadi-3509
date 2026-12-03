@@ -1,4 +1,4 @@
-import { ChevronLeft, ChevronRight, History, Loader2, Search, ShieldAlert } from 'lucide-react';
+import { History, Loader2, Search, ShieldAlert } from 'lucide-react';
 import { useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { EmptyState } from '../components/EmptyState';
@@ -9,6 +9,7 @@ import { Card, CardContent } from '@/components/ui/card';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
+import { TablePagination } from '@/components/ui/table-pagination';
 import { cn } from '@/lib/utils';
 import { listAuditLogs } from '../lib/api';
 import { useAuth } from '../lib/auth';
@@ -28,13 +29,14 @@ export function AuditLogsPage() {
   const [category, setCategory] = useState<(typeof CATEGORIES)[number]>('all');
   const [search, setSearch] = useState('');
   const [page, setPage] = useState(1);
+  const [perPage, setPerPage] = useState(10);
 
   const query = useQuery({
-    queryKey: ['audit-logs', { category, search, page }],
+    queryKey: ['audit-logs', { category, search, page, per_page: perPage }],
     queryFn: () => listAuditLogs({
       log_name: category === 'all' ? undefined : category,
       search: search.trim() || undefined,
-      per_page: 15,
+      per_page: perPage,
       page,
     }),
     placeholderData: (previous) => previous,
@@ -142,28 +144,20 @@ export function AuditLogsPage() {
         </CardContent>
       </Card>
 
-      {meta && meta.last_page > 1 && (
-        <div className="flex items-center justify-between gap-3">
-          <Button
-            type="button"
-            disabled={page <= 1}
-            onClick={() => setPage((p) => Math.max(1, p - 1))}
-            className="inline-flex min-h-11 items-center gap-1 rounded-md border border-border bg-card px-4 text-sm font-semibold text-muted-foreground disabled:opacity-40"
-          >
-            <ChevronLeft size={16} aria-hidden="true" /> Sebelumnya
-          </Button>
-          <p className="text-xs font-medium text-muted-foreground">
-            Halaman {meta.current_page} dari {meta.last_page} · {meta.total} aktivitas
-          </p>
-          <Button
-            type="button"
-            disabled={page >= meta.last_page}
-            onClick={() => setPage((p) => p + 1)}
-            className="inline-flex min-h-11 items-center gap-1 rounded-md border border-border bg-card px-4 text-sm font-semibold text-muted-foreground disabled:opacity-40"
-          >
-            Berikutnya <ChevronRight size={16} aria-hidden="true" />
-          </Button>
-        </div>
+      {meta && meta.total > 0 && (
+        <TablePagination
+          page={meta.current_page}
+          pageCount={meta.last_page}
+          total={meta.total}
+          pageSize={perPage}
+          onPageChange={(p) => setPage(p)}
+          onPageSizeChange={(n) => {
+            setPerPage(n);
+            setPage(1);
+          }}
+          itemLabel="aktivitas"
+          disabled={query.isFetching}
+        />
       )}
 
       <p className="flex items-center gap-1.5 text-[11px] text-muted-foreground">

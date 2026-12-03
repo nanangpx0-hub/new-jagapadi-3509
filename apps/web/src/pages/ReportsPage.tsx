@@ -1,4 +1,4 @@
-import { ChevronLeft, ChevronRight, FileText, Loader2, PenLine } from 'lucide-react';
+import { FileText, Loader2, PenLine } from 'lucide-react';
 import { Link, useSearchParams } from 'react-router-dom';
 import { useQuery } from '@tanstack/react-query';
 import { EmptyState } from '../components/EmptyState';
@@ -8,6 +8,7 @@ import { Alert, AlertDescription } from '@/components/ui/alert';
 import { Button } from '@/components/ui/button';
 import { SelectField } from '@/components/ui/select-field';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
+import { TablePagination } from '@/components/ui/table-pagination';
 import { getReportMetrics, listDistricts, listReports } from '../lib/api';
 import { useAuth } from '../lib/auth';
 import { REPORT_STATUS_LABEL, REPORT_TYPE_LABEL, type ReportStatus } from '../lib/types';
@@ -31,9 +32,10 @@ export function ReportsPage() {
   const subround = searchParams.get('subround') ?? '';
   const quarter = searchParams.get('quarter') ?? '';
   const page = Math.max(1, Number(searchParams.get('page') ?? '1') || 1);
+  const perPage = Number(searchParams.get('per_page') ?? '10') || 10;
 
   const query = useQuery({
-    queryKey: ['reports', { status, report_type: reportType, district_id: districtId, subround, quarter, page }],
+    queryKey: ['reports', { status, report_type: reportType, district_id: districtId, subround, quarter, page, per_page: perPage }],
     queryFn: () =>
       listReports({
         status: status === 'all' ? undefined : status,
@@ -42,6 +44,7 @@ export function ReportsPage() {
         subround: subround ? Number(subround) : undefined,
         quarter: quarter ? Number(quarter) : undefined,
         page,
+        per_page: perPage,
       }),
     placeholderData: (previous) => previous,
   });
@@ -274,30 +277,17 @@ export function ReportsPage() {
           </ul>
 
           {/* Paginasi */}
-          {meta && meta.last_page > 1 && (
-            <div className="flex items-center justify-between gap-3 pt-1">
-              <Button
-                type="button"
-                variant="outline"
-                disabled={page <= 1}
-                onClick={() => setParams({ page: String(page - 1) })}
-                className="min-h-11 gap-1 border-garis bg-panel px-4 text-sm font-semibold text-tinta2 disabled:opacity-40"
-              >
-                <ChevronLeft size={17} aria-hidden="true" /> Sebelumnya
-              </Button>
-              <p className="text-xs font-medium text-tinta2">
-                Halaman {meta.current_page} dari {meta.last_page} · {meta.total} laporan
-              </p>
-              <Button
-                type="button"
-                variant="outline"
-                disabled={page >= meta.last_page}
-                onClick={() => setParams({ page: String(page + 1) })}
-                className="min-h-11 gap-1 border-garis bg-panel px-4 text-sm font-semibold text-tinta2 disabled:opacity-40"
-              >
-                Berikutnya <ChevronRight size={17} aria-hidden="true" />
-              </Button>
-            </div>
+          {meta && meta.total > 0 && (
+            <TablePagination
+              page={meta.current_page}
+              pageCount={meta.last_page}
+              total={meta.total}
+              pageSize={perPage}
+              onPageChange={(p) => setParams({ page: String(p) })}
+              onPageSizeChange={(n) => setParams({ per_page: String(n) })}
+              itemLabel="laporan"
+              disabled={query.isFetching}
+            />
           )}
         </>
       )}

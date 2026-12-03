@@ -13,6 +13,7 @@ import {
 import { Table as TableIcon, BarChart3, Info } from 'lucide-react';
 import type { PhenomenonSummary } from '../../lib/api';
 import { useChartColors } from '../../lib/phenomenaCharts';
+import { usePagination } from '@/hooks/usePagination';
 import { Button } from '@/components/ui/button';
 import {
   Card,
@@ -29,6 +30,7 @@ import {
   TableHead,
   TableCell,
 } from '@/components/ui/table';
+import { TablePagination } from '@/components/ui/table-pagination';
 
 interface PriceVsHppChartProps {
   summary: PhenomenonSummary;
@@ -47,6 +49,8 @@ export function PriceVsHppChart({ summary, isPrint = false }: PriceVsHppChartPro
 
   const priceData = summary.harga_produsen;
   const items = priceData.per_kualitas ?? [];
+
+  const pager = usePagination(priceData.per_kualitas, { disabled: isPrint });
 
   const chartData = useMemo(() => {
     return items.map((item) => ({
@@ -104,39 +108,52 @@ export function PriceVsHppChart({ summary, isPrint = false }: PriceVsHppChartPro
             </p>
           </div>
         ) : showTable ? (
-          <Table className="w-full text-left text-xs">
-            <TableHeader className="bg-panel2 text-[10px] font-bold uppercase tracking-wider text-tinta3 [&_tr]:border-0">
-              <TableRow className="border-0 hover:bg-transparent">
-                <TableHead className="h-auto px-3 py-2">Kualitas Gabah</TableHead>
-                <TableHead className="h-auto px-2 py-2 text-right">Harga Tertimbang</TableHead>
-                <TableHead className="h-auto px-2 py-2 text-right">Volume (kg)</TableHead>
-                <TableHead className="h-auto px-2 py-2 text-right">HPP Resmi</TableHead>
-                <TableHead className="h-auto px-2 py-2 text-right">Selisih (%)</TableHead>
-              </TableRow>
-            </TableHeader>
-            <TableBody className="divide-y divide-garis [&_tr]:border-0">
-              {items.map((item) => (
-                <TableRow key={item.kualitas} className="border-0 hover:bg-muted/50">
-                  <TableCell className="px-3 py-2 font-semibold text-foreground">{item.kualitas}</TableCell>
-                  <TableCell className="px-2 py-2 text-right font-mono tabular-nums">
-                    Rp{num(item.harga_rata_tertimbang, 0)}
-                  </TableCell>
-                  <TableCell className="px-2 py-2 text-right font-mono tabular-nums">{num(item.volume_kg, 0)} kg</TableCell>
-                  <TableCell className="px-2 py-2 text-right font-mono tabular-nums">Rp{num(item.hpp, 0)}</TableCell>
-                  <TableCell className="px-2 py-2 text-right font-mono tabular-nums font-bold">
-                    {item.selisih_persen === null ? (
-                      '—'
-                    ) : (
-                      <span className={item.selisih_persen >= 0 ? 'text-emerald-600' : 'text-red-600'}>
-                        {item.selisih_persen > 0 ? '+' : ''}
-                        {num(item.selisih_persen, 1)}%
-                      </span>
-                    )}
-                  </TableCell>
+          <>
+            <Table className="w-full text-left text-xs">
+              <TableHeader className="bg-panel2 text-[10px] font-bold uppercase tracking-wider text-tinta3 [&_tr]:border-0">
+                <TableRow className="border-0 hover:bg-transparent">
+                  <TableHead className="h-auto px-3 py-2">Kualitas Gabah</TableHead>
+                  <TableHead className="h-auto px-2 py-2 text-right">Harga Tertimbang</TableHead>
+                  <TableHead className="h-auto px-2 py-2 text-right">Volume (kg)</TableHead>
+                  <TableHead className="h-auto px-2 py-2 text-right">HPP Resmi</TableHead>
+                  <TableHead className="h-auto px-2 py-2 text-right">Selisih (%)</TableHead>
                 </TableRow>
-              ))}
-            </TableBody>
-          </Table>
+              </TableHeader>
+              <TableBody className="divide-y divide-garis [&_tr]:border-0">
+                {pager.pageRows.map((item) => (
+                  <TableRow key={item.kualitas} className="border-0 hover:bg-muted/50">
+                    <TableCell className="px-3 py-2 font-semibold text-foreground">{item.kualitas}</TableCell>
+                    <TableCell className="px-2 py-2 text-right font-mono tabular-nums">
+                      Rp{num(item.harga_rata_tertimbang, 0)}
+                    </TableCell>
+                    <TableCell className="px-2 py-2 text-right font-mono tabular-nums">{num(item.volume_kg, 0)} kg</TableCell>
+                    <TableCell className="px-2 py-2 text-right font-mono tabular-nums">Rp{num(item.hpp, 0)}</TableCell>
+                    <TableCell className="px-2 py-2 text-right font-mono tabular-nums font-bold">
+                      {item.selisih_persen === null ? (
+                        '—'
+                      ) : (
+                        <span className={item.selisih_persen >= 0 ? 'text-emerald-600' : 'text-red-600'}>
+                          {item.selisih_persen > 0 ? '+' : ''}
+                          {num(item.selisih_persen, 1)}%
+                        </span>
+                      )}
+                    </TableCell>
+                  </TableRow>
+                ))}
+              </TableBody>
+            </Table>
+            {!isPrint && pager.total > 0 && (
+              <TablePagination
+                page={pager.page}
+                pageCount={pager.pageCount}
+                total={pager.total}
+                pageSize={pager.pageSize}
+                onPageChange={pager.setPage}
+                onPageSizeChange={pager.setPageSize}
+                itemLabel="baris"
+              />
+            )}
+          </>
         ) : (
           <div className="h-64 w-full">
             <ResponsiveContainer width="100%" height="100%">

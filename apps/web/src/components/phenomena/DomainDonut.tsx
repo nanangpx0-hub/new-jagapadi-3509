@@ -3,6 +3,7 @@ import { ResponsiveContainer, PieChart, Pie, Cell, Tooltip } from 'recharts';
 import { Table as TableIcon, PieChart as PieIcon, Info } from 'lucide-react';
 import type { PhenomenonMatrixRow } from '../../lib/api';
 import { buildDomainComposition, useChartColors } from '../../lib/phenomenaCharts';
+import { usePagination } from '@/hooks/usePagination';
 import { Button } from '@/components/ui/button';
 import {
   Card,
@@ -19,6 +20,7 @@ import {
   TableHead,
   TableCell,
 } from '@/components/ui/table';
+import { TablePagination } from '@/components/ui/table-pagination';
 
 interface DomainDonutProps {
   regency: PhenomenonMatrixRow | undefined;
@@ -36,6 +38,8 @@ export function DomainDonut({ regency, isPrint = false }: DomainDonutProps) {
   const totalReports = useMemo(() => {
     return data.reduce((acc, d) => acc + d.count, 0);
   }, [data]);
+
+  const pager = usePagination(data, { disabled: isPrint });
 
   const isEmpty = totalReports === 0;
 
@@ -79,31 +83,44 @@ export function DomainDonut({ regency, isPrint = false }: DomainDonutProps) {
             </p>
           </div>
         ) : showTable ? (
-          <Table className="w-full text-left text-xs">
-            <TableHeader className="bg-panel2 text-[10px] font-bold uppercase tracking-wider text-tinta3 [&_tr]:border-0">
-              <TableRow className="border-0 hover:bg-transparent">
-                <TableHead className="h-auto px-3 py-2">Domain</TableHead>
-                <TableHead className="h-auto px-3 py-2 text-right">Laporan</TableHead>
-                <TableHead className="h-auto px-3 py-2 text-right">Pangsa (%)</TableHead>
-              </TableRow>
-            </TableHeader>
-            <TableBody className="divide-y divide-garis [&_tr]:border-0">
-              {data.map((item) => (
-                <TableRow key={item.code} className="border-0 hover:bg-muted/50">
-                  <TableCell className="flex items-center gap-2 px-3 py-2 font-medium text-foreground">
-                    <span className="h-2.5 w-2.5 rounded-full" style={{ backgroundColor: item.color }} />
-                    {item.name}
-                  </TableCell>
-                  <TableCell className="px-3 py-2 text-right font-mono tabular-nums">
-                    {item.isSuppressed ? '<3' : item.count}
-                  </TableCell>
-                  <TableCell className="px-3 py-2 text-right font-mono tabular-nums">
-                    {totalReports > 0 ? `${Math.round((item.count / totalReports) * 1000) / 10}%` : '0%'}
-                  </TableCell>
+          <>
+            <Table className="w-full text-left text-xs">
+              <TableHeader className="bg-panel2 text-[10px] font-bold uppercase tracking-wider text-tinta3 [&_tr]:border-0">
+                <TableRow className="border-0 hover:bg-transparent">
+                  <TableHead className="h-auto px-3 py-2">Domain</TableHead>
+                  <TableHead className="h-auto px-3 py-2 text-right">Laporan</TableHead>
+                  <TableHead className="h-auto px-3 py-2 text-right">Pangsa (%)</TableHead>
                 </TableRow>
-              ))}
-            </TableBody>
-          </Table>
+              </TableHeader>
+              <TableBody className="divide-y divide-garis [&_tr]:border-0">
+                {pager.pageRows.map((item) => (
+                  <TableRow key={item.code} className="border-0 hover:bg-muted/50">
+                    <TableCell className="flex items-center gap-2 px-3 py-2 font-medium text-foreground">
+                      <span className="h-2.5 w-2.5 rounded-full" style={{ backgroundColor: item.color }} />
+                      {item.name}
+                    </TableCell>
+                    <TableCell className="px-3 py-2 text-right font-mono tabular-nums">
+                      {item.isSuppressed ? '<3' : item.count}
+                    </TableCell>
+                    <TableCell className="px-3 py-2 text-right font-mono tabular-nums">
+                      {totalReports > 0 ? `${Math.round((item.count / totalReports) * 1000) / 10}%` : '0%'}
+                    </TableCell>
+                  </TableRow>
+                ))}
+              </TableBody>
+            </Table>
+            {!isPrint && pager.total > 0 && (
+              <TablePagination
+                page={pager.page}
+                pageCount={pager.pageCount}
+                total={pager.total}
+                pageSize={pager.pageSize}
+                onPageChange={pager.setPage}
+                onPageSizeChange={pager.setPageSize}
+                itemLabel="baris"
+              />
+            )}
+          </>
         ) : (
           <div className="grid grid-cols-1 sm:grid-cols-12 items-center gap-3">
             <div className="sm:col-span-7 h-64 w-full">

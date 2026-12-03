@@ -41,6 +41,8 @@ import {
   TableHeader,
   TableRow,
 } from '@/components/ui/table';
+import { TablePagination } from '@/components/ui/table-pagination';
+import { usePagination } from '@/hooks/usePagination';
 import { cn } from '@/lib/utils';
 import {
   getBpsRanking,
@@ -283,6 +285,8 @@ export function StrategicDataPage() {
 
   const rankingRows = rankingQ.data?.data.ranking ?? [];
   const jemberRank = rankingQ.data?.data.jember;
+  const ubinanRows = ubinanQ.data?.data;
+  const ubinanPager = usePagination(ubinanRows);
 
   return (
     <div className="space-y-6">
@@ -724,7 +728,7 @@ export function StrategicDataPage() {
                 </TableRow>
               </TableHeader>
               <TableBody className="divide-y divide-garis text-tinta">
-                {ubinanQ.data!.data.map((r) => (
+                {ubinanPager.pageRows.map((r) => (
                   <TableRow key={`${r.district_id}-${r.subround}-${r.tahun}`}>
                     <TableCell className="px-3 py-2 font-medium">{r.district_name ?? r.district_code}</TableCell>
                     <TableCell className="px-3 py-2">
@@ -749,6 +753,17 @@ export function StrategicDataPage() {
               </TableBody>
             </Table>
           </div>
+          )}
+          {ubinanPager.total > 0 && (
+            <TablePagination
+              page={ubinanPager.page}
+              pageCount={ubinanPager.pageCount}
+              total={ubinanPager.total}
+              pageSize={ubinanPager.pageSize}
+              onPageChange={ubinanPager.setPage}
+              onPageSizeChange={ubinanPager.setPageSize}
+              itemLabel="kecamatan"
+            />
           )}
         </CardContent>
       </Card>

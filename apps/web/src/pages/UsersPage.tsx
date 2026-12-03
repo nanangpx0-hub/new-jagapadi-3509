@@ -17,6 +17,7 @@ import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { SelectField } from '@/components/ui/select-field';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
+import { TablePagination } from '@/components/ui/table-pagination';
 import {
   createUser,
   deleteUser,
@@ -44,6 +45,7 @@ export function UsersPage() {
   const [roleFilter, setRoleFilter] = useState<string>('all');
   const [search, setSearch] = useState('');
   const [page, setPage] = useState(1);
+  const [perPage, setPerPage] = useState(10);
   const [modal, setModal] = useState<{ mode: 'create' | 'edit'; user?: UserItem } | null>(null);
   const [formError, setFormError] = useState<string | null>(null);
   const [actionError, setActionError] = useState<string | null>(null);
@@ -51,13 +53,13 @@ export function UsersPage() {
   const [busy, setBusy] = useState(false);
 
   const query = useQuery({
-    queryKey: ['users', { role: roleFilter, search, page }],
+    queryKey: ['users', { role: roleFilter, search, page, per_page: perPage }],
     queryFn: () =>
       listUsers({
         role: roleFilter === 'all' ? undefined : roleFilter,
         search: search.trim() || undefined,
         page,
-        per_page: 15,
+        per_page: perPage,
       }),
     placeholderData: (previous) => previous,
     enabled: hasPermission('users.manage'),
@@ -470,28 +472,20 @@ export function UsersPage() {
             ))}
           </ul>
 
-          {meta && meta.last_page > 1 && (
-            <div className="flex items-center justify-between gap-3 pt-1">
-              <Button
-                type="button"
-                disabled={page <= 1}
-                onClick={() => setPage((p) => Math.max(1, p - 1))}
-                className="inline-flex min-h-11 items-center gap-1 rounded-md border border-border bg-card px-4 text-sm font-semibold text-muted-foreground disabled:opacity-40"
-              >
-                Sebelumnya
-              </Button>
-              <p className="text-xs font-medium text-muted-foreground">
-                Halaman {meta.current_page} dari {meta.last_page} · {meta.total} akun
-              </p>
-              <Button
-                type="button"
-                disabled={page >= meta.last_page}
-                onClick={() => setPage((p) => p + 1)}
-                className="inline-flex min-h-11 items-center gap-1 rounded-md border border-border bg-card px-4 text-sm font-semibold text-muted-foreground disabled:opacity-40"
-              >
-                Berikutnya
-              </Button>
-            </div>
+          {meta && meta.total > 0 && (
+            <TablePagination
+              page={meta.current_page}
+              pageCount={meta.last_page}
+              total={meta.total}
+              pageSize={perPage}
+              onPageChange={(p) => setPage(p)}
+              onPageSizeChange={(n) => {
+                setPerPage(n);
+                setPage(1);
+              }}
+              itemLabel="akun"
+              disabled={query.isFetching}
+            />
           )}
         </>
       )}

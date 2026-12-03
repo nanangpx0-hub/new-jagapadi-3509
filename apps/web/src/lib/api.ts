@@ -467,6 +467,8 @@ export interface ListReportsParams {
   has_coordinates?: boolean;
   /** Tingkat keparahan laporan hama (Ringan/Sedang/Berat/Puso). */
   intensity_level?: string;
+  /** Jumlah baris per halaman (server membatasi 5–100, default 15). */
+  per_page?: number;
 }
 
 export async function getReportMetrics(params: { report_type?: string; district_id?: number; subround?: number; quarter?: number } = {}): Promise<{
@@ -544,6 +546,7 @@ export async function listReports(params: ListReportsParams = {}): Promise<Pagin
   if (params.statistical_impact) query.set('statistical_impact', params.statistical_impact);
   if (params.has_coordinates) query.set('has_coordinates', '1');
   if (params.intensity_level) query.set('intensity_level', params.intensity_level);
+  if (params.per_page) query.set('per_page', String(params.per_page));
   const qs = query.toString();
   const res = await apiFetch<Paginated<Record<string, unknown>>>(`/api/reports${qs ? `?${qs}` : ''}`);
   return { ...res, data: (res.data ?? []).map(normalizeReport) };

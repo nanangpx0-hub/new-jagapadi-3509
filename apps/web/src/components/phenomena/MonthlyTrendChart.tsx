@@ -15,6 +15,7 @@ import {
 import { Table as TableIcon, LineChart as ChartIcon, Info } from 'lucide-react';
 import { getPhenomenaTrend, type PhenomenonTrend, type PhenomenaParams } from '../../lib/api';
 import { isSuppressed, safeNum, useChartColors } from '../../lib/phenomenaCharts';
+import { usePagination } from '@/hooks/usePagination';
 import { Button } from '@/components/ui/button';
 import {
   Card,
@@ -31,6 +32,7 @@ import {
   TableHead,
   TableCell,
 } from '@/components/ui/table';
+import { TablePagination } from '@/components/ui/table-pagination';
 
 interface MonthlyTrendChartProps {
   params: PhenomenaParams;
@@ -75,6 +77,8 @@ export function MonthlyTrendChart({ params, selectedMonth, isPrint = false }: Mo
       };
     });
   }, [trendData]);
+
+  const pager = usePagination(chartData, { disabled: isPrint });
 
   const hasData = useMemo(() => {
     return chartData.some((d) => d.total > 0 || d.previousTotal > 0 || d.isSuppressedMonth);
@@ -130,39 +134,52 @@ export function MonthlyTrendChart({ params, selectedMonth, isPrint = false }: Mo
             </p>
           </div>
         ) : showTable ? (
-          <Table className="w-full min-w-[600px] text-left text-xs">
-            <TableHeader className="bg-panel2 text-[10px] font-bold uppercase tracking-wider text-tinta3 [&_tr]:border-0">
-              <TableRow className="border-0 hover:bg-transparent">
-                <TableHead className="h-auto px-3 py-2">Bulan</TableHead>
-                <TableHead className="h-auto px-2 py-2 text-right">Total</TableHead>
-                <TableHead className="h-auto px-2 py-2 text-right">OPT</TableHead>
-                <TableHead className="h-auto px-2 py-2 text-right">Irigasi</TableHead>
-                <TableHead className="h-auto px-2 py-2 text-right">Pupuk</TableHead>
-                <TableHead className="h-auto px-2 py-2 text-right">Panen</TableHead>
-                <TableHead className="h-auto px-2 py-2 text-right">Cuaca</TableHead>
-                <TableHead className="h-auto px-2 py-2 text-right">Alsintan</TableHead>
-                <TableHead className="h-auto px-2 py-2 text-right">Thn Lalu</TableHead>
-              </TableRow>
-            </TableHeader>
-            <TableBody className="divide-y divide-garis [&_tr]:border-0">
-              {chartData.map((d) => (
-                <TableRow
-                  key={d.month}
-                  className={`border-0 hover:bg-muted/50 ${selectedMonthName === d.monthName ? 'bg-cta/10 font-bold' : ''}`}
-                >
-                  <TableCell className="px-3 py-2 font-medium">{d.monthName}</TableCell>
-                  <TableCell className="px-2 py-2 text-right font-mono tabular-nums">{d.isSuppressedMonth ? '<3' : d.total}</TableCell>
-                  <TableCell className="px-2 py-2 text-right font-mono tabular-nums">{d.pest}</TableCell>
-                  <TableCell className="px-2 py-2 text-right font-mono tabular-nums">{d.irrigation}</TableCell>
-                  <TableCell className="px-2 py-2 text-right font-mono tabular-nums">{d.fertilizer}</TableCell>
-                  <TableCell className="px-2 py-2 text-right font-mono tabular-nums">{d.harvest}</TableCell>
-                  <TableCell className="px-2 py-2 text-right font-mono tabular-nums">{d.weather}</TableCell>
-                  <TableCell className="px-2 py-2 text-right font-mono tabular-nums">{d.equipment}</TableCell>
-                  <TableCell className="px-2 py-2 text-right font-mono tabular-nums text-muted-foreground">{d.previousTotal}</TableCell>
+          <>
+            <Table className="w-full min-w-[600px] text-left text-xs">
+              <TableHeader className="bg-panel2 text-[10px] font-bold uppercase tracking-wider text-tinta3 [&_tr]:border-0">
+                <TableRow className="border-0 hover:bg-transparent">
+                  <TableHead className="h-auto px-3 py-2">Bulan</TableHead>
+                  <TableHead className="h-auto px-2 py-2 text-right">Total</TableHead>
+                  <TableHead className="h-auto px-2 py-2 text-right">OPT</TableHead>
+                  <TableHead className="h-auto px-2 py-2 text-right">Irigasi</TableHead>
+                  <TableHead className="h-auto px-2 py-2 text-right">Pupuk</TableHead>
+                  <TableHead className="h-auto px-2 py-2 text-right">Panen</TableHead>
+                  <TableHead className="h-auto px-2 py-2 text-right">Cuaca</TableHead>
+                  <TableHead className="h-auto px-2 py-2 text-right">Alsintan</TableHead>
+                  <TableHead className="h-auto px-2 py-2 text-right">Thn Lalu</TableHead>
                 </TableRow>
-              ))}
-            </TableBody>
-          </Table>
+              </TableHeader>
+              <TableBody className="divide-y divide-garis [&_tr]:border-0">
+                {pager.pageRows.map((d) => (
+                  <TableRow
+                    key={d.month}
+                    className={`border-0 hover:bg-muted/50 ${selectedMonthName === d.monthName ? 'bg-cta/10 font-bold' : ''}`}
+                  >
+                    <TableCell className="px-3 py-2 font-medium">{d.monthName}</TableCell>
+                    <TableCell className="px-2 py-2 text-right font-mono tabular-nums">{d.isSuppressedMonth ? '<3' : d.total}</TableCell>
+                    <TableCell className="px-2 py-2 text-right font-mono tabular-nums">{d.pest}</TableCell>
+                    <TableCell className="px-2 py-2 text-right font-mono tabular-nums">{d.irrigation}</TableCell>
+                    <TableCell className="px-2 py-2 text-right font-mono tabular-nums">{d.fertilizer}</TableCell>
+                    <TableCell className="px-2 py-2 text-right font-mono tabular-nums">{d.harvest}</TableCell>
+                    <TableCell className="px-2 py-2 text-right font-mono tabular-nums">{d.weather}</TableCell>
+                    <TableCell className="px-2 py-2 text-right font-mono tabular-nums">{d.equipment}</TableCell>
+                    <TableCell className="px-2 py-2 text-right font-mono tabular-nums text-muted-foreground">{d.previousTotal}</TableCell>
+                  </TableRow>
+                ))}
+              </TableBody>
+            </Table>
+            {!isPrint && pager.total > 0 && (
+              <TablePagination
+                page={pager.page}
+                pageCount={pager.pageCount}
+                total={pager.total}
+                pageSize={pager.pageSize}
+                onPageChange={pager.setPage}
+                onPageSizeChange={pager.setPageSize}
+                itemLabel="baris"
+              />
+            )}
+          </>
         ) : (
           <div className="h-72 w-full">
             <ResponsiveContainer width="100%" height="100%">
