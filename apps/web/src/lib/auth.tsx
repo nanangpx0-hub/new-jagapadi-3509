@@ -6,6 +6,7 @@ import {
   useState,
   type ReactNode,
 } from 'react';
+import { useQueryClient } from '@tanstack/react-query';
 import { fetchMe, logoutRequest } from './api';
 import { useTheme } from './theme';
 
@@ -37,6 +38,7 @@ const USER_KEY = 'jagapadi_user';
 
 export function AuthProvider({ children }: { children: ReactNode }) {
   const { applyProfileTheme } = useTheme();
+  const queryClient = useQueryClient();
   const [user, setUser] = useState<AuthUser | null>(() => {
     const saved = localStorage.getItem(USER_KEY);
     try {
@@ -64,15 +66,26 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       });
 
     const onExpired = () => {
+      queryClient.clear();
       setUser(null);
       localStorage.removeItem(USER_KEY);
     };
+    const onPasswordChangeRequired = () => {
+      setUser((current) => {
+        if (!current || current.must_change_password) return current;
+        const next = { ...current, must_change_password: true };
+        localStorage.setItem(USER_KEY, JSON.stringify(next));
+        return next;
+      });
+    };
     window.addEventListener('jagapadi:session-expired', onExpired);
+    window.addEventListener('jagapadi:password-change-required', onPasswordChangeRequired);
     return () => {
       cancelled = true;
       window.removeEventListener('jagapadi:session-expired', onExpired);
+      window.removeEventListener('jagapadi:password-change-required', onPasswordChangeRequired);
     };
-  }, []);
+  }, [applyProfileTheme, queryClient]);
 
   const login = useCallback((newUser: AuthUser) => {
     setUser(newUser);
@@ -81,9 +94,10 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
   const logout = useCallback(() => {
     void logoutRequest(); // cabut sesi di server (best effort)
+    queryClient.clear();
     setUser(null);
     localStorage.removeItem(USER_KEY);
-  }, []);
+  }, [queryClient]);
 
   const hasRole = useCallback((role: string) => user?.roles.includes(role) ?? false, [user]);
   const hasPermission = useCallback(

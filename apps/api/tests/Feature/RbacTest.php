@@ -36,6 +36,7 @@ final class RbacTest extends TestCase
                 'code' => $code,
                 'name' => 'Hama Tambahan Operator',
                 'category' => 'hama',
+                'target_crop' => 'padi',
                 'danger_level' => 'Sedang',
             ]);
 

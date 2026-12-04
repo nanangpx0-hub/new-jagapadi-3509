@@ -7,12 +7,26 @@ namespace Database\Seeders;
 use App\Models\User;
 use Illuminate\Database\Seeder;
 use Illuminate\Support\Facades\Hash;
+use Illuminate\Support\Str;
 
 class UserSeeder extends Seeder
 {
     public function run(): void
     {
-        $defaultPassword = Hash::make('password');
+        // Sandi 'password' HANYA untuk lingkungan local/testing (CI & dev).
+        // Lingkungan lain (production/staging): pakai SEED_DEFAULT_PASSWORD bila diset,
+        // atau sandi acak yang dicetak sekali ke konsol. Akun baru di lingkungan non-dev
+        // selalu wajib mengganti sandi saat login pertama.
+        $isDevEnv = app()->environment(['local', 'testing']);
+        $plainPassword = (string) env('SEED_DEFAULT_PASSWORD', '');
+        if ($plainPassword === '') {
+            $plainPassword = $isDevEnv ? 'password' : Str::password(16, symbols: false);
+            if (! $isDevEnv) {
+                $this->command?->warn("Sandi awal akun seed (catat sekarang, tidak ditampilkan lagi): {$plainPassword}");
+            }
+        }
+        $defaultPassword = Hash::make($plainPassword);
+        $mustChange = ! $isDevEnv;
 
         $users = [
             [
@@ -48,6 +62,7 @@ class UserSeeder extends Seeder
                 'email' => 'petugas@jagapadi.test',
                 'phone' => '081234567893',
                 'nip' => '199204042016041004',
+                'mitra_code' => 'MITRA-3509-001',
                 'role' => 'petugas',
             ],
             [
@@ -63,14 +78,19 @@ class UserSeeder extends Seeder
             $role = $data['role'];
             unset($data['role']);
 
-            $user = User::updateOrCreate(
-                ['email' => $data['email']],
-                array_merge($data, [
+            // Akun yang sudah ada: perbarui profil saja tanpa menimpa kata sandi
+            // maupun status wajib ganti sandi.
+            $user = User::where('email', $data['email'])->first();
+            if ($user) {
+                $user->update($data);
+            } else {
+                $user = new User;
+                $user->forceFill(array_merge($data, [
                     'password' => $defaultPassword,
                     'is_active' => true,
-                    'must_change_password' => false,
-                ])
-            );
+                    'must_change_password' => $mustChange,
+                ]))->save();
+            }
 
             $user->syncRoles([$role]);
         }

@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { enqueueDraft, retryFailed } from './database';
+import { enqueueDraft, getFieldDB, retryFailed } from './database';
 import { nextSyncAt, processOutbox, type SyncOptions } from './sync-engine';
+import { isValidOfflineReport } from './validate-report';
 
 /** Foreground fallback: works without Background Sync support, while the page remains active.
  * Keep one instance near the authenticated app root. A service worker is NOT registered here.
@@ -99,6 +100,13 @@ export function useOfflineReports(options: SyncOptions) {
   }, [options.ownerId, options.endpoint]);
 
   const submitDraft = useCallback(async (draftId: string) => {
+    const db = await getFieldDB();
+    const draft = await db.get('drafts', draftId);
+    if (draft && !isValidOfflineReport(draft)) {
+      const message = 'Data draf offline tidak valid: field wajib atau tipe/rentang nilai tidak sesuai.';
+      setLastError(message);
+      throw new Error(message);
+    }
     const id = await enqueueDraft(draftId, currentOptions.current.ownerId);
     kickRef.current();
     return id;

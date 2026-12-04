@@ -8,17 +8,27 @@ use App\Http\Controllers\Controller;
 use App\Models\Opt;
 use App\Models\OptProposal;
 use App\Models\User;
+use App\Services\ImageProcessor;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Storage;
 use Illuminate\Validation\Rule;
 
 final class OptProposalController extends Controller
 {
+    public function __construct(
+        private readonly ImageProcessor $imageProcessor,
+    ) {}
+
     /** Daftar usulan; petugas hanya melihat usulannya sendiri. */
     public function index(Request $request): JsonResponse
     {
         /** @var User $user */
         $user = $request->user();
+
+        if (! $user->can('opt-proposals.create') && ! $user->can('opt-proposals.review') && ! $user->can('opts.manage')) {
+            return response()->json(['message' => 'Anda tidak memiliki akses ke daftar usulan OPT.'], 403);
+        }
 
         $query = OptProposal::with(['user:id,name', 'reviewer:id,name'])->latest('id');
         if ($user->hasRole('petugas')) {
@@ -42,22 +52,34 @@ final class OptProposalController extends Controller
             'scientific_name' => ['nullable', 'string', 'max:200'],
             'local_name' => ['nullable', 'string', 'max:150'],
             'category' => ['sometimes', 'string', 'max:50', Rule::in(['hama', 'penyakit', 'gulma'])],
-            'target_crop' => ['sometimes', 'string', 'max:100'],
+            'target_crop' => ['sometimes', 'string', Rule::in(OptController::TARGET_CROPS)],
             'attack_signs' => ['nullable', 'string'],
             'description' => ['nullable', 'string'],
+            'photo' => ['required', 'file', 'mimes:jpeg,png,webp', 'max:8192'],
+        ], [
+            'photo.required' => 'Foto OPT wajib diunggah.',
         ]);
 
-        $proposal = OptProposal::create([
-            'user_id' => $user->id,
-            'name' => $validated['name'],
-            'scientific_name' => $validated['scientific_name'] ?? null,
-            'local_name' => $validated['local_name'] ?? null,
-            'category' => $validated['category'] ?? 'hama',
-            'target_crop' => $validated['target_crop'] ?? 'padi',
-            'attack_signs' => $validated['attack_signs'] ?? null,
-            'description' => $validated['description'] ?? null,
-            'status' => 'Menunggu',
-        ]);
+        $stored = $this->imageProcessor->storeAsWebp($request->file('photo'), 'opt-proposals');
+
+        try {
+            $proposal = OptProposal::create([
+                'user_id' => $user->id,
+                'name' => $validated['name'],
+                'scientific_name' => $validated['scientific_name'] ?? null,
+                'local_name' => $validated['local_name'] ?? null,
+                'category' => $validated['category'] ?? 'hama',
+                'target_crop' => $validated['target_crop'] ?? 'padi',
+                'attack_signs' => $validated['attack_signs'] ?? null,
+                'description' => $validated['description'] ?? null,
+                'photo_path' => $stored['path'],
+                'status' => 'Menunggu',
+            ]);
+        } catch (\Throwable $e) {
+            Storage::disk('public')->delete($stored['path']);
+
+            throw $e;
+        }
 
         activity('opts')->causedBy($user)->performedOn($proposal)->event('opt_proposed')
             ->log("Usulan OPT {$proposal->name} diajukan.");
@@ -79,9 +101,26 @@ final class OptProposalController extends Controller
             return response()->json(['message' => 'Usulan ini sudah disetujui.'], 422);
         }
 
-        $code = 'OPT-U'.str_pad((string) $optProposal->id, 3, '0', STR_PAD_LEFT);
+        // Peninjau boleh mengoreksi/melengkapi data (kode, bahaya, ambang kendali, PHT, dst.) sebelum
+        // usulan menjadi Master OPT. Field yang tidak dikirim memakai isi usulan.
+        $overrides = $request->validate(OptController::optRules(false));
+
+        $code = $overrides['code'] ?? 'OPT-U'.str_pad((string) $optProposal->id, 3, '0', STR_PAD_LEFT);
+        if (! isset($overrides['code']) && Opt::withTrashed()->where('code', $code)->exists()) {
+            return response()->json(['message' => "Kode {$code} sudah dipakai. Isi kode OPT secara manual."], 422);
+        }
+
+        $photoAttributes = [];
+        if (! array_key_exists('photo_url', $overrides)
+            && $optProposal->photo_path !== null
+            && $optProposal->photo_path !== '') {
+            $photoAttributes = [
+                'photo_url' => '/storage/'.$optProposal->photo_path,
+                'photo_credit' => 'Foto lapangan: '.($optProposal->user->name ?? 'petugas'),
+            ];
+        }
+
         $opt = Opt::create([
-            'code' => $code,
             'name' => $optProposal->name,
             'scientific_name' => $optProposal->scientific_name,
             'local_name' => $optProposal->local_name,
@@ -90,6 +129,9 @@ final class OptProposalController extends Controller
             'target_crop' => $optProposal->target_crop,
             'attack_signs' => $optProposal->attack_signs,
             'description' => $optProposal->description,
+            ...$overrides,
+            ...$photoAttributes,
+            'code' => $code,
             'is_active' => true,
         ]);
 
@@ -113,6 +155,12 @@ final class OptProposalController extends Controller
     /** Tolak usulan dengan catatan wajib. */
     public function reject(Request $request, OptProposal $optProposal): JsonResponse
     {
+        if ($optProposal->status === 'Disetujui') {
+            return response()->json([
+                'message' => 'Usulan OPT yang sudah disetujui tidak dapat ditolak.',
+            ], 422);
+        }
+
         /** @var User $actor */
         $actor = $request->user();
 

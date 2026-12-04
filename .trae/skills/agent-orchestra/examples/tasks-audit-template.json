@@ -1,0 +1,63 @@
+{
+  "workers": [
+    {
+      "id": "backend-api",
+      "role": "Backend & Data Auditor",
+      "agent": "backend-auditor",
+      "model": "opencode/deepseek-v4.1-flash-free",
+      "fallbacks": [
+        "opencode/deepseek-v4.1-flash-free",
+        "opencode/tidepool-alpha-free",
+        "opencode/beam-free"
+      ],
+      "prompt": "Lakukan audit read-only menyeluruh pada layer backend (routes, controllers, services, models, migrations, RBAC, validasi data). DILARANG membaca .env (gunakan .env.example), data/, atau storage/, dan DILARANG mengedit file. Klasifikasikan temuan ke P0/P1/P2 beserta path file aktual."
+    },
+    {
+      "id": "frontend-web",
+      "role": "Frontend & UI/PWA Auditor",
+      "agent": "frontend-auditor",
+      "model": "opencode/mimo-v2.6-flash-free",
+      "fallbacks": [
+        "opencode/mimo-v2.6-flash-free",
+        "opencode/hy4-flash-free",
+        "opencode/beam-free"
+      ],
+      "prompt": "Lakukan audit read-only pada layer tampilan/frontend (views/komponen, routing, CSS/JS, kepatuhan CSP, API client/PWA, RBAC UI). DILARANG membaca .env, data/, atau storage/, dan DILARANG mengedit file. Klasifikasikan temuan ke P0/P1/P2 beserta path file aktual."
+    },
+    {
+      "id": "arch-ai-infra",
+      "role": "Architect & Infra Analyst",
+      "agent": "architect-analyst",
+      "model": "opencode/tidepool-alpha-free",
+      "fallbacks": [
+        "opencode/tidepool-alpha-free",
+        "opencode/hy4-flash-free",
+        "opencode/beam-free"
+      ],
+      "prompt": "Lakukan audit read-only lintas-layer: arsitektur sistem, skrip CLI/deploy, integrasi eksternal/AI sidecar, konfigurasi server/Docker/CI, serta keselarasan dokumentasi vs kode aktual. DILARANG membaca .env, data/, atau storage/, dan DILARANG mengedit file. Klasifikasikan temuan ke P0/P1/P2."
+    },
+    {
+      "id": "qa-verifier",
+      "role": "QA & Test Verifier",
+      "agent": "qa-verifier",
+      "model": "opencode/mimo-v2.6-flash-free",
+      "fallbacks": [
+        "opencode/mimo-v2.6-flash-free",
+        "opencode/nemotron-3.5-lightning-free",
+        "opencode/beam-free"
+      ],
+      "prompt": "Evaluasi cakupan unit/feature/e2e test, static analysis, lint, konfigurasi CI, dan edge cases kritis pada fitur utama maupun fitur terbaru. DILARANG membaca .env, data/, atau storage/, dan DILARANG memodifikasi file kode aplikasi."
+    }
+  ],
+  "synthesizer": {
+    "agent": "orchestrator",
+    "model": "opencode/beam-free",
+    "fallbacks": [
+      "opencode/beam-free",
+      "opencode/tidepool-alpha-free",
+      "opencode/deepseek-v4.1-flash-free"
+    ],
+    "outputFile": "<path-laporan-akhir.md>",
+    "prompt": "Gabungkan seluruh laporan worker terlampir menjadi laporan analisis terpadu berbahasa Indonesia: Ringkasan Eksekutif, Peta Arsitektur, Temuan P0/P1/P2 berbasis bukti path file, Cross-Check Lintas-Layer, Cakupan Tes, dan Rekomendasi Langkah Berikutnya."
+  }
+}

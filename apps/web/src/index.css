@@ -174,6 +174,33 @@
   --focus: #fcd34d;
 }
 
+/* ---- Token shadcn/ui: alias ke variabel tema JAGAPADI (berlaku di ketiga tema) ---- */
+:root,
+.theme-sawah,
+.theme-white,
+.theme-dark {
+  --background: var(--latar);
+  --foreground: var(--tinta);
+  --card: var(--panel);
+  --card-foreground: var(--tinta);
+  --popover: var(--panel);
+  --popover-foreground: var(--tinta);
+  --primary: var(--cta);
+  --primary-foreground: var(--cta-fg);
+  --secondary: var(--panel-2);
+  --secondary-foreground: var(--tinta);
+  --muted: var(--panel-2);
+  --muted-foreground: var(--tinta-2);
+  --accent: var(--panel-2);
+  --accent-foreground: var(--tinta);
+  --destructive: var(--err);
+  --destructive-foreground: #ffffff;
+  --border: var(--garis);
+  --input: var(--garis);
+  --ring: var(--focus);
+  --radius: 0.75rem;
+}
+
 html {
   background: var(--latar);
 }
@@ -192,10 +219,25 @@ body {
   min-height: 100vh;
 }
 
+/* Pastikan seluruh portal dropdown/select/popover Radix selalu solid di semua tema */
+[data-radix-popper-content-wrapper] > [role='listbox'],
+[data-radix-popper-content-wrapper] > [role='menu'],
+[data-radix-popper-content-wrapper] > [role='dialog'] {
+  background-color: var(--panel);
+  color: var(--tinta);
+}
+
 :focus-visible {
   outline: 3px solid var(--focus);
   outline-offset: 2px;
   border-radius: 4px;
+}
+
+/* Poligon SVG Leaflet: outline fokus browser tergambar sebagai kotak pembatas (bounding box)
+   hitam di atas peta. Sorotan poligon sudah ditangani gaya hover/terpilih Leaflet. */
+.leaflet-container path.leaflet-interactive:focus,
+.leaflet-container path.leaflet-interactive:focus-visible {
+  outline: none;
 }
 
 button,
@@ -203,9 +245,8 @@ a {
   touch-action: manipulation;
 }
 
-button {
-  min-height: 44px;
-}
+/* Target sentuh 44px kini diatur per komponen (Button size default h-11), bukan global,
+   agar primitive Radix (checkbox, switch, tab, select) tidak ikut membesar. */
 
 ::selection {
   background: var(--padi-400);
@@ -225,3 +266,37 @@ button {
   background: var(--panel);
   color: var(--tinta);
 }
+
+/* ============================================================
+   Cetak PDF Laporan Rekap Fenomena BPS (UI-8)
+   ============================================================ */
+@page {
+  size: A4 landscape;
+  margin: 12mm;
+}
+
+@media print {
+  html, body {
+    background: #ffffff !important;
+    color: #0f172a !important;
+    -webkit-print-color-adjust: exact;
+    print-color-adjust: exact;
+  }
+
+  .print-page {
+    background: #ffffff !important;
+    color: #0f172a !important;
+    font-size: 11px;
+    line-height: 1.4;
+  }
+
+  .print-avoid-break {
+    break-inside: avoid;
+    page-break-inside: avoid;
+  }
+
+  .no-print {
+    display: none !important;
+  }
+}
+

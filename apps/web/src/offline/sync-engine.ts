@@ -1,4 +1,5 @@
 import { getFieldDB, uuid, type OutboxItem } from './database';
+import { isValidOfflineReport } from './validate-report';
 
 export interface SyncSession {
   ownerId: string;
@@ -105,6 +106,14 @@ async function send(item: OutboxItem, options: SyncOptions): Promise<boolean> {
   const controller = new AbortController();
   const timer = setTimeout(() => controller.abort(), TIMEOUT_MS);
   try {
+    if (!isValidOfflineReport(item)) {
+      await settle(item, {
+        success: false,
+        retryable: false,
+        message: 'Data draf offline tidak valid: field wajib (report_type, district_id, client_uuid) atau tipe/rentang nilai tidak sesuai.',
+      });
+      return false;
+    }
     const session = await options.getSession();
     if (!session || session.ownerId !== item.owner_id) {
       await settle(item, { success: false, message: 'Authentication/account changed; sign in as the report owner and retry.' });
@@ -158,6 +167,15 @@ export async function processOutbox(options: SyncOptions): Promise<void> {
     if (!session || session.ownerId !== options.ownerId) return;
     const item = await claim(options.ownerId);
     if (!item) return;
+    if (!isValidOfflineReport(item)) {
+      await settle(item, {
+        success: false,
+        retryable: false,
+        message: 'Data draf offline tidak valid: field wajib (report_type, district_id, client_uuid) atau tipe/rentang nilai tidak sesuai.',
+      });
+      options.onChange?.();
+      continue;
+    }
     if (!(await send(item, normalized))) return;
   }
 }

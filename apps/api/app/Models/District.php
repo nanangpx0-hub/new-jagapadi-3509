@@ -16,12 +16,17 @@ class District extends Model
 
     protected $fillable = [
         'code',
+        'kemendagri_code',
         'regency_bps_code',
         'name',
+        'mfd_period',
         'latitude',
         'longitude',
         'source',
         'source_feature_id',
+        'lbs_ha',
+        'lbs_source',
+        'lbs_year',
     ];
 
     protected function casts(): array
@@ -29,6 +34,8 @@ class District extends Model
         return [
             'latitude' => 'float',
             'longitude' => 'float',
+            'lbs_ha' => 'float',
+            'lbs_year' => 'integer',
         ];
     }
 

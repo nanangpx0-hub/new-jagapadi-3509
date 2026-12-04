@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Http\Controllers\Api;
 
 use App\Http\Controllers\Controller;
+use App\Models\Report;
 use App\Models\User;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
@@ -32,9 +33,17 @@ final class PestClusterController extends Controller
 
         $days = (int) ($validated['days'] ?? 7);
         $optId = isset($validated['opt_id']) ? (int) $validated['opt_id'] : null;
-        $userId = $user->hasRole('petugas') ? $user->id : null;
+        // Default-deny: hanya peran pemantau yang melihat klaster lintas pengguna;
+        // petugas & role tak dikenal hanya klaster dari laporannya sendiri.
+        $seesAll = ! $user->hasRole('petugas')
+            && $user->hasAnyRole(['superadmin', 'admin', 'operator', 'statistisi', 'viewer']);
+        $userId = $seesAll ? null : $user->id;
+        $clusterStatuses = "'".implode("', '", array_merge(
+            Report::AGGREGATABLE_STATUSES,
+            [Report::STATUS_SUBMITTED]
+        ))."'";
 
-        $rows = DB::select(<<<'SQL'
+        $rows = DB::select(<<<SQL
             WITH clustered AS (
                 SELECT
                     r.id,
@@ -42,11 +51,11 @@ final class PestClusterController extends Controller
                     r.user_id,
                     pd.opt_id,
                     pd.affected_area_ha,
-                    ST_ClusterDBSCAN(r.geom, 0.02, 2) OVER () AS cluster_id
+                    ST_ClusterDBSCAN(r.geom, 0.02, 2) OVER (PARTITION BY pd.opt_id) AS cluster_id
                 FROM reports r
                 JOIN report_pest_details pd ON pd.report_id = r.id
                 WHERE r.report_type = 'pest'
-                  AND r.status IN ('Submitted', 'Diverifikasi')
+                  AND r.status IN ({$clusterStatuses})
                   AND pd.intensity_level IN ('Sedang', 'Berat', 'Puso')
                   AND r.geom IS NOT NULL
                   AND r.deleted_at IS NULL
@@ -81,11 +90,15 @@ final class PestClusterController extends Controller
             ORDER BY g.point_count DESC, g.total_affected_ha DESC
         SQL, [$days, $optId, $optId, $userId, $userId]);
 
+        $isViewer = $user->hasRole('viewer');
+        $decimals = (int) config('bps.privacy.coord_decimals', 3);
         $features = [];
         $totalPoints = 0;
         foreach ($rows as $row) {
             $buffer = json_decode((string) $row->buffer_geojson, true);
             $pointCount = (int) $row->point_count;
+            $lat = $isViewer ? round((float) $row->lat, $decimals) : (float) $row->lat;
+            $lng = $isViewer ? round((float) $row->lng, $decimals) : (float) $row->lng;
             $features[] = [
                 'type' => 'Feature',
                 'properties' => [
@@ -95,8 +108,8 @@ final class PestClusterController extends Controller
                     'point_count' => $pointCount,
                     'total_affected_ha' => round((float) $row->total_affected_ha, 2),
                     'centroid' => [
-                        'latitude' => (float) $row->lat,
-                        'longitude' => (float) $row->lng,
+                        'latitude' => $lat,
+                        'longitude' => $lng,
                     ],
                     'buffer_radius_m' => 2000,
                     'days' => $days,

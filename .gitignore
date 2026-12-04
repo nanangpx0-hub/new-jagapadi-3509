@@ -19,6 +19,9 @@ coverage/
 
 # Data GIS/referensi lokal (GeoJSON/GPKG besar, sumber impor) — jangan di-commit
 data/
+# ...kecuali referensi seeder kecil di apps/api/database/data; SLS lengkap (KK/muatan per RT) tetap lokal.
+!apps/api/database/data/
+apps/api/database/data/sls.json
 
 # Perintah lokal & artefak test
 .phpunit.result.cache
@@ -45,3 +48,12 @@ npm-debug.log*
 .idea/
 .DS_Store
 Thumbs.db
+
+# Orkestra multi-agent (tasks, run, hasil worker)
+.orchestra/
+
+
+# Runtime orkestra multi-agent (output & log sementara)
+.orchestra/runs/
+.orchestra/results/
+.orchestra/tasks.json

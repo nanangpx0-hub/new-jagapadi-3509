@@ -1,9 +1,11 @@
 import {
   Activity,
+  BarChart3,
   Bell,
   Bug,
   ChevronDown,
   CircleUserRound,
+  ChartLine,
   ClipboardList,
   FileText,
   House,
@@ -16,6 +18,7 @@ import {
   Search,
   ShieldCheck,
   Sprout,
+  UploadCloud,
   Users,
   X,
 } from 'lucide-react';
@@ -39,6 +42,10 @@ import {
 import { useAuth } from '../lib/auth';
 import { useOfflineReports } from '../offline/use-offline-reports';
 import { ThemeToggle } from './ThemeToggle';
+import { Button } from '@/components/ui/button';
+import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from '@/components/ui/dropdown-menu';
+import { Input } from '@/components/ui/input';
+import { Sheet, SheetContent, SheetHeader, SheetTitle } from '@/components/ui/sheet';
 
 const FieldSyncContext = createContext<ReturnType<typeof useOfflineReports> | null>(null);
 
@@ -71,6 +78,9 @@ const BREADCRUMB: Record<string, string> = {
   '/': 'Beranda',
   '/peta': 'Peta Sebaran GIS',
   '/fenomena': 'Rekap Fenomena BPS',
+  '/harga-iklim': 'Harga & Iklim',
+  '/data-strategis': 'Data Strategis BPS',
+  '/referensi/import': 'Data Referensi BPS',
   '/reports': 'Daftar Laporan',
   '/reports/new': 'Buat Laporan Baru',
   '/wilayah': 'Master Wilayah & SLS',
@@ -126,12 +136,37 @@ const SECTIONS: Array<{
         Icon: ClipboardList,
         roles: ['superadmin', 'admin', 'operator', 'statistisi', 'viewer'],
       },
+      {
+        to: '/harga-iklim',
+        label: 'Analisis Harga & Iklim',
+        Icon: ChartLine,
+        permission: 'reference-data.view',
+        roles: ['superadmin', 'admin', 'operator', 'statistisi', 'viewer'],
+      },
+      {
+        to: '/data-strategis',
+        label: 'Data Strategis BPS',
+        Icon: BarChart3,
+        permission: 'reference-data.view',
+        roles: ['superadmin', 'admin', 'operator', 'statistisi', 'viewer'],
+      },
+      {
+        to: '/referensi/import',
+        label: 'Data Referensi BPS',
+        Icon: UploadCloud,
+        permission: 'reference-data.manage',
+      },
     ],
   },
   {
     label: 'DATA MASTER',
     items: [
-      { to: '/wilayah', label: 'Master Wilayah & SLS', Icon: MapPinned },
+      {
+        to: '/wilayah',
+        label: 'Master Wilayah & SLS',
+        Icon: MapPinned,
+        roles: ['superadmin', 'admin', 'operator', 'statistisi', 'viewer'],
+      },
       { to: '/opts', label: 'Katalog OPT Pangan', Icon: Bug },
     ],
   },
@@ -173,7 +208,6 @@ function ShellInner() {
   const [profileOpen, setProfileOpen] = useState(false);
   const [notificationsOpen, setNotificationsOpen] = useState(false);
   const searchRef = useRef<HTMLDivElement>(null);
-  const profileRef = useRef<HTMLDivElement>(null);
   const notificationsRef = useRef<HTMLDivElement>(null);
 
   const sync = useOfflineReports({
@@ -251,17 +285,16 @@ function ShellInner() {
     return pages.filter((page) => page.label.toLowerCase().includes(q));
   }, [searchQuery, visibleSections]);
 
-  // Tutup dropdown saat klik di luar
+  // Tutup dropdown saat klik di luar. Menu profil & notifikasi memakai DropdownMenu Radix (portal) yang
+  // menangani klik-luar & Escape sendiri, jadi tidak ikut di sini.
   useEffect(() => {
-    if (!searchOpen && !profileOpen && !notificationsOpen) return;
+    if (!searchOpen) return;
     const handler = (event: MouseEvent) => {
       if (searchOpen && !searchRef.current?.contains(event.target as Node)) setSearchOpen(false);
-      if (profileOpen && !profileRef.current?.contains(event.target as Node)) setProfileOpen(false);
-      if (notificationsOpen && !notificationsRef.current?.contains(event.target as Node)) setNotificationsOpen(false);
     };
     document.addEventListener('mousedown', handler);
     return () => document.removeEventListener('mousedown', handler);
-  }, [searchOpen, profileOpen, notificationsOpen]);
+  }, [searchOpen]);
 
   const toggleCollapsed = () => {
     setCollapsed((prev) => {
@@ -283,11 +316,6 @@ function ShellInner() {
 
   const sidebarWidth = collapsed ? 'w-[76px]' : 'w-[264px]';
   const crumbLabels = crumbs(location.pathname);
-
-  // Pengguna yang wajib mengganti kata sandi diarahkan ke halaman Akun.
-  if (user?.must_change_password && location.pathname !== '/akun') {
-    return <Navigate to="/akun" replace />;
-  }
 
   return (
     <FieldSyncContext.Provider value={sync}>
@@ -377,8 +405,9 @@ function ShellInner() {
           </nav>
 
           <div className="border-t border-sidebar-border p-3">
-            <button
+            <Button
               type="button"
+              variant="ghost"
               onClick={logout}
               title="Keluar"
               aria-label="Keluar dari aplikasi"
@@ -388,71 +417,68 @@ function ShellInner() {
             >
               <LogOut size={18} aria-hidden="true" />
               {!collapsed && 'Keluar'}
-            </button>
+            </Button>
           </div>
         </aside>
 
-        {/* Sidebar — mobile (off-canvas) */}
-        {mobileOpen && (
-          <>
-            <button
-              type="button"
-              aria-label="Tutup menu"
-              className="fixed inset-0 z-[60] bg-black/50 lg:hidden"
-              onClick={() => setMobileOpen(false)}
-            />
-            <aside className="fixed inset-y-0 left-0 z-[70] flex w-[272px] flex-col border-r border-sidebar-border bg-sidebar-bg px-3 py-4 lg:hidden">
-              <div className="mb-3 flex items-center justify-between">
-                <div className="flex items-center gap-2.5">
-                  <Sprout size={22} className="text-sidebar-accent" aria-hidden="true" />
-                  <span className="font-display text-lg font-bold text-sidebar-active-fg">JAGAPADI</span>
-                </div>
-                <button
-                  type="button"
-                  onClick={() => setMobileOpen(false)}
-                  aria-label="Tutup"
-                  className="flex h-10 w-10 items-center justify-center rounded-md text-sidebar-fg hover:bg-sidebar-card"
-                >
-                  <X size={20} aria-hidden="true" />
-                </button>
+        {/* Sidebar — mobile (off-canvas) via Sheet */}
+        <Sheet open={mobileOpen} onOpenChange={setMobileOpen}>
+          <SheetContent
+            side="left"
+            className="flex w-[272px] flex-col border-r border-sidebar-border bg-sidebar-bg px-3 py-4 [&>button.absolute]:hidden lg:hidden"
+          >
+            <SheetHeader className="mb-3 flex flex-row items-center justify-between space-y-0">
+              <div className="flex items-center gap-2.5">
+                <Sprout size={22} className="text-sidebar-accent" aria-hidden="true" />
+                <SheetTitle className="font-display text-lg font-bold text-sidebar-active-fg">JAGAPADI</SheetTitle>
               </div>
-              {user && (
-                <div className="mb-3 rounded-md bg-sidebar-card p-3">
-                  <p className="text-sm font-semibold text-sidebar-active-fg">{user.name}</p>
-                  <p className="text-[11px] capitalize text-sidebar-fg-dim">
-                    {user.roles.join(', ')}
-                    {user.assigned_district ? ` · Kec. ${user.assigned_district.name}` : ''}
-                  </p>
-                </div>
-              )}
-              <nav className="flex-1 space-y-1 overflow-y-auto">
-                {visibleSections.flatMap((s) => s.items)
-                  .map(({ to, label, Icon, permission }) => {
-                    const active = navItemActive(to, location.pathname, location.search);
-                    return (
-                      <Link
-                        key={to}
-                        to={to}
-                        onClick={() => setMobileOpen(false)}
-                        aria-current={active ? 'page' : undefined}
-                        className={`flex items-center gap-3 rounded-md px-3 py-2.5 text-sm font-semibold transition-colors ${
-                          active ? 'bg-sidebar-active text-sidebar-active-fg' : 'text-sidebar-fg hover:bg-sidebar-card hover:text-sidebar-active-fg'
-                        }`}
-                      >
-                        <Icon size={19} aria-hidden="true" />
-                        {label}
-                        {permission === 'reports.verify' && submittedCount > 0 && (
-                          <span className="ml-auto rounded-full bg-chip-warn-fg px-1.5 py-0.5 text-[10px] font-bold text-white">
-                            {submittedCount}
-                          </span>
-                        )}
-                      </Link>
-                    );
-                  })}
-              </nav>
-            </aside>
-          </>
-        )}
+              <Button
+                type="button"
+                variant="ghost"
+                size="icon"
+                onClick={() => setMobileOpen(false)}
+                aria-label="Tutup"
+                className="h-10 w-10 text-sidebar-fg hover:bg-sidebar-card"
+              >
+                <X size={20} aria-hidden="true" />
+              </Button>
+            </SheetHeader>
+            {user && (
+              <div className="mb-3 rounded-md bg-sidebar-card p-3">
+                <p className="text-sm font-semibold text-sidebar-active-fg">{user.name}</p>
+                <p className="text-[11px] capitalize text-sidebar-fg-dim">
+                  {user.roles.join(', ')}
+                  {user.assigned_district ? ` · Kec. ${user.assigned_district.name}` : ''}
+                </p>
+              </div>
+            )}
+            <nav className="flex-1 space-y-1 overflow-y-auto">
+              {visibleSections.flatMap((s) => s.items)
+                .map(({ to, label, Icon, permission }) => {
+                  const active = navItemActive(to, location.pathname, location.search);
+                  return (
+                    <Link
+                      key={to}
+                      to={to}
+                      onClick={() => setMobileOpen(false)}
+                      aria-current={active ? 'page' : undefined}
+                      className={`flex items-center gap-3 rounded-md px-3 py-2.5 text-sm font-semibold transition-colors ${
+                        active ? 'bg-sidebar-active text-sidebar-active-fg' : 'text-sidebar-fg hover:bg-sidebar-card hover:text-sidebar-active-fg'
+                      }`}
+                    >
+                      <Icon size={19} aria-hidden="true" />
+                      {label}
+                      {permission === 'reports.verify' && submittedCount > 0 && (
+                        <span className="ml-auto rounded-full bg-chip-warn-fg px-1.5 py-0.5 text-[10px] font-bold text-white">
+                          {submittedCount}
+                        </span>
+                      )}
+                    </Link>
+                  );
+                })}
+            </nav>
+          </SheetContent>
+        </Sheet>
 
         {/* Layout Utama (Header + Konten) */}
         <div
@@ -462,24 +488,26 @@ function ShellInner() {
           {/* Top navbar */}
           <header className="sticky top-0 z-20 border-b border-garis bg-panel">
             <div className="flex h-14 items-center gap-3 px-3 sm:px-5">
-              <button
+              <Button
                 type="button"
+                variant="ghost"
+                size="icon"
                 onClick={() => {
                   if (window.innerWidth < 1024) setMobileOpen(true);
                   else toggleCollapsed();
                 }}
                 aria-label="Toggle sidebar"
-                className="flex h-11 w-11 items-center justify-center rounded-md text-tinta2 transition-colors hover:bg-panel2 hover:text-tinta"
+                className="h-11 w-11 rounded-md text-tinta2 hover:bg-panel2 hover:text-tinta"
               >
                 <Menu size={20} aria-hidden="true" />
-              </button>
+              </Button>
 
               {/* Breadcrumb */}
-              <nav aria-label="Breadcrumb" className="hidden items-center gap-1.5 text-sm sm:flex">
+              <nav aria-label="Breadcrumb" className="hidden min-w-0 items-center gap-1.5 whitespace-nowrap text-sm sm:flex">
                 {crumbLabels.map((label, index) => (
-                  <span key={index} className="inline-flex items-center gap-1.5">
+                  <span key={index} className="inline-flex min-w-0 items-center gap-1.5">
                     {index > 0 && <span className="text-tinta3">/</span>}
-                    <span className={index === crumbLabels.length - 1 ? 'font-semibold text-tinta' : 'text-tinta2'}>
+                    <span className={index === crumbLabels.length - 1 ? 'truncate font-semibold text-tinta' : 'text-tinta2'}>
                       {label}
                     </span>
                   </span>
@@ -490,7 +518,7 @@ function ShellInner() {
               <div ref={searchRef} className="relative ml-auto hidden md:block">
                 <div className="flex items-center gap-2 rounded-md border border-garis bg-panel2 px-3 py-2">
                   <Search size={16} className="text-tinta3" aria-hidden="true" />
-                  <input
+                  <Input
                     type="search"
                     value={searchQuery}
                     onChange={(e) => {
@@ -505,21 +533,23 @@ function ShellInner() {
                     }}
                     placeholder="Cari menu / halaman…"
                     aria-label="Cari menu"
-                    className="w-56 bg-transparent text-sm text-tinta outline-none placeholder:text-tinta3"
+                    className="h-auto w-36 border-0 bg-transparent px-0 text-sm text-tinta shadow-none placeholder:text-tinta3 focus-visible:ring-0 xl:w-56"
                   />
                 </div>
                 {searchOpen && filteredPages.length > 0 && (
                   <ul className="absolute right-0 top-12 z-50 min-w-[260px] rounded-md border border-garis bg-panel p-1.5 shadow-pop">
                     {filteredPages.map((page) => (
                       <li key={page.path}>
-                        <button
+                        <Button
                           type="button"
+                          variant="ghost"
+                          size="sm"
                           onClick={() => navigatePage(page.path)}
-                          className="flex w-full items-center gap-2 rounded-md px-3 py-2 text-left text-xs font-semibold text-tinta2 transition-colors hover:bg-panel2 hover:text-tinta"
+                          className="flex w-full items-center gap-2 rounded-md px-3 py-2 text-left text-xs font-semibold text-tinta2 hover:bg-panel2 hover:text-tinta"
                         >
                           <ChevronDown size={14} className="-rotate-90 text-tinta3" aria-hidden="true" />
                           {page.label}
-                        </button>
+                        </Button>
                       </li>
                     ))}
                   </ul>
@@ -541,37 +571,43 @@ function ShellInner() {
               )}
 
               {/* Notifikasi in-app */}
-              <div ref={notificationsRef} className="relative">
-                <button
-                  type="button"
-                  onClick={() => setNotificationsOpen((v) => !v)}
-                  aria-label={`Notifikasi${unreadCount ? `, ${unreadCount} belum dibaca` : ''}`}
-                  aria-haspopup="menu"
-                  aria-expanded={notificationsOpen}
-                  className="relative flex h-11 w-11 items-center justify-center rounded-md text-tinta2 transition-colors hover:bg-panel2 hover:text-tinta"
-                >
-                  <Bell size={20} aria-hidden="true" />
-                  {unreadCount > 0 && (
-                    <span className="absolute right-1 top-1 flex h-4 min-w-4 items-center justify-center rounded-full bg-chip-warn-fg px-1 text-[9px] font-bold text-white">
-                      {unreadCount > 9 ? '9+' : unreadCount}
-                    </span>
-                  )}
-                </button>
-                {notificationsOpen && (
-                  <div
+              <DropdownMenu open={notificationsOpen} onOpenChange={setNotificationsOpen}>
+                <div ref={notificationsRef} className="relative">
+                  <DropdownMenuTrigger asChild>
+                    <Button
+                      type="button"
+                      variant="ghost"
+                      size="icon"
+                      aria-label={`Notifikasi${unreadCount ? `, ${unreadCount} belum dibaca` : ''}`}
+                      aria-haspopup="menu"
+                      aria-expanded={notificationsOpen}
+                      className="relative h-11 w-11 rounded-md text-tinta2 hover:bg-panel2 hover:text-tinta"
+                    >
+                      <Bell size={20} aria-hidden="true" />
+                      {unreadCount > 0 && (
+                        <span className="absolute right-1 top-1 flex h-4 min-w-4 items-center justify-center rounded-full bg-chip-warn-fg px-1 text-[9px] font-bold text-white">
+                          {unreadCount > 9 ? '9+' : unreadCount}
+                        </span>
+                      )}
+                    </Button>
+                  </DropdownMenuTrigger>
+                  <DropdownMenuContent
+                    align="end"
                     role="menu"
-                    className="absolute right-0 z-50 mt-2 w-80 overflow-hidden rounded-lg border border-garis bg-panel shadow-pop"
+                    className="w-80 overflow-hidden rounded-lg border border-garis bg-panel p-0 shadow-pop"
                   >
                     <div className="flex items-center justify-between border-b border-garis px-4 py-2.5">
                       <p className="text-sm font-bold text-tinta">Notifikasi</p>
                       {unreadCount > 0 && (
-                        <button
+                        <Button
                           type="button"
+                          variant="link"
+                          size="sm"
                           onClick={() => void markAllRead()}
-                          className="text-[11px] font-semibold text-cta hover:underline"
+                          className="h-auto p-0 text-[11px] font-semibold text-cta hover:underline"
                         >
                           Tandai semua dibaca
-                        </button>
+                        </Button>
                       )}
                     </div>
                     <div className="max-h-80 overflow-y-auto">
@@ -579,12 +615,11 @@ function ShellInner() {
                         <p className="px-4 py-6 text-center text-xs text-tinta2">Belum ada notifikasi.</p>
                       ) : (
                         notifications.map((notification) => (
-                          <button
+                          <DropdownMenuItem
                             key={notification.id}
-                            type="button"
                             role="menuitem"
-                            onClick={() => void openNotification(notification)}
-                            className={`block w-full border-b border-garis px-4 py-3 text-left transition-colors hover:bg-panel2 ${
+                            onSelect={() => void openNotification(notification)}
+                            className={`block h-auto w-full justify-start rounded-none border-b border-garis px-4 py-3 text-left text-xs font-normal transition-colors hover:bg-panel2 focus:bg-panel2 ${
                               notification.read_at === null ? 'bg-cta/5' : ''
                             }`}
                           >
@@ -595,25 +630,26 @@ function ShellInner() {
                                 ? new Intl.DateTimeFormat('id-ID', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' }).format(new Date(notification.created_at))
                                 : ''}
                             </p>
-                          </button>
+                          </DropdownMenuItem>
                         ))
                       )}
                     </div>
-                  </div>
-                )}
-              </div>
+                  </DropdownMenuContent>
+                </div>
+              </DropdownMenu>
 
               <ThemeToggle />
 
               {/* Profil dropdown */}
-              <div ref={profileRef} className="relative ml-1">
-                <button
-                  type="button"
-                  onClick={() => setProfileOpen((v) => !v)}
-                  aria-haspopup="menu"
-                  aria-expanded={profileOpen}
-                  className="flex items-center gap-2 rounded-md border border-garis bg-panel2 px-2 py-1.5 transition-colors hover:bg-panel"
-                >
+              <DropdownMenu open={profileOpen} onOpenChange={setProfileOpen}>
+                <DropdownMenuTrigger asChild>
+                  <Button
+                    type="button"
+                    variant="outline"
+                    aria-haspopup="menu"
+                    aria-expanded={profileOpen}
+                    className="flex items-center gap-2 rounded-md border border-garis bg-panel2 px-2 py-1.5 transition-colors hover:bg-panel"
+                  >
                   <span className="flex h-8 w-8 items-center justify-center rounded-full bg-sawah800 font-display text-xs font-bold text-white">
                     {initials(user?.name ?? 'U')}
                   </span>
@@ -626,9 +662,9 @@ function ShellInner() {
                     </span>
                   </span>
                   <ChevronDown size={14} className="text-tinta3" aria-hidden="true" />
-                </button>
-                {profileOpen && (
-                  <div className="absolute right-0 top-12 z-50 min-w-[230px] rounded-md border border-garis bg-panel p-1.5 shadow-pop">
+                </Button>
+                </DropdownMenuTrigger>
+                  <DropdownMenuContent align="end" className="min-w-[230px] rounded-md border border-garis bg-panel p-1.5 shadow-pop">
                     <div className="border-b border-garis px-3 py-2.5">
                       <p className="text-xs font-bold text-tinta">{user?.name}</p>
                       <p className="mt-0.5 text-[11px] text-tinta2">{user?.email}</p>
@@ -648,28 +684,28 @@ function ShellInner() {
                         ))}
                       </div>
                     </div>
-                    <Link
-                      to="/akun"
-                      onClick={() => setProfileOpen(false)}
-                      className="flex items-center gap-2 rounded-md px-3 py-2 text-xs font-semibold text-tinta2 transition-colors hover:bg-panel2 hover:text-tinta"
-                    >
-                      <CircleUserRound size={15} aria-hidden="true" />
-                      Pengaturan Akun
-                    </Link>
-                    <button
-                      type="button"
-                      onClick={() => {
-                        setProfileOpen(false);
-                        logout();
-                      }}
-                      className="flex w-full items-center gap-2 rounded-md px-3 py-2 text-left text-xs font-semibold text-err transition-colors hover:bg-chip-ditolak-bg/20"
-                    >
-                      <LogOut size={15} aria-hidden="true" />
-                      Keluar dari aplikasi
-                    </button>
-                  </div>
-                )}
-              </div>
+                    <DropdownMenuItem asChild className="rounded-md px-3 py-2 text-xs font-semibold text-tinta2 focus:bg-panel2 focus:text-tinta">
+                      <Link to="/akun" onClick={() => setProfileOpen(false)}>
+                        <CircleUserRound size={15} aria-hidden="true" />
+                        Pengaturan Akun
+                      </Link>
+                    </DropdownMenuItem>
+                    <DropdownMenuItem asChild className="rounded-md px-3 py-2 text-xs font-semibold text-err focus:bg-chip-ditolak-bg/20">
+                      <Button
+                        type="button"
+                        variant="ghost"
+                        onClick={() => {
+                          setProfileOpen(false);
+                          logout();
+                        }}
+                        className="w-full justify-start gap-2 px-0 text-err hover:bg-transparent"
+                      >
+                        <LogOut size={15} aria-hidden="true" />
+                        Keluar dari aplikasi
+                      </Button>
+                    </DropdownMenuItem>
+                  </DropdownMenuContent>
+              </DropdownMenu>
             </div>
           </header>
 
@@ -736,7 +772,12 @@ function BotNavItem({
 }
 
 export function AppShell() {
-  const { isAuthenticated } = useAuth();
+  const { isAuthenticated, user } = useAuth();
+  const location = useLocation();
   if (!isAuthenticated) return <Navigate to="/login" replace />;
+  // Akun wajib ganti sandi: API menolak semua rute lain (403), jadi kunci ke halaman Akun.
+  if (user?.must_change_password && location.pathname !== '/akun') {
+    return <Navigate to="/akun" replace />;
+  }
   return <ShellInner />;
 }

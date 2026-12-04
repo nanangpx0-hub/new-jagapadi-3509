@@ -19,7 +19,7 @@ class OptSeeder extends Seeder
             return;
         }
 
-        /** @var list<array{code: string, name: string, scientific_name?: string|null, local_name?: string|null, category: string, danger_level?: string|null, target_crop?: string|null, description?: string|null, attack_signs?: string|null, management?: string|null, etl_reference?: numeric|null, etl_unit?: string|null, photo_url?: string|null}> $optsData */
+        /** @var list<array{code: string, name: string, scientific_name?: string|null, local_name?: string|null, category: string, danger_level?: string|null, target_crop?: string|null, description?: string|null, attack_signs?: string|null, management?: string|null, etl_reference?: numeric|null, etl_unit?: string|null, photo_url?: string|null, illustration_url?: string|null, photo_credit?: string|null, photo_license?: string|null, photo_license_url?: string|null, photo_source_url?: string|null}> $optsData */
         $optsData = json_decode((string) file_get_contents($optsPath), true);
 
         /** Ambang ekonomi (ETL) referensi per kode OPT, bila tidak ada di opts.json. */
@@ -57,6 +57,11 @@ class OptSeeder extends Seeder
                     'etl_reference' => $item['etl_reference'] ?? $etlReference,
                     'etl_unit' => $item['etl_unit'] ?? $etlUnit,
                     'photo_url' => $item['photo_url'] ?? null,
+                    'illustration_url' => $item['illustration_url'] ?? null,
+                    'photo_credit' => $item['photo_credit'] ?? null,
+                    'photo_license' => $item['photo_license'] ?? null,
+                    'photo_license_url' => $item['photo_license_url'] ?? null,
+                    'photo_source_url' => $item['photo_source_url'] ?? null,
                     'is_active' => true,
                 ]
             );

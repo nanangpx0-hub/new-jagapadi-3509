@@ -1,0 +1,58 @@
+{
+  "workers": [
+    {
+      "id": "gis-data-inventory",
+      "role": "GIS & Spatial Data Auditor",
+      "agent": "gis-spatial-auditor",
+      "model": "opencode/deepseek-v4.1-flash-free",
+      "fallbacks": [
+        "opencode/tidepool-alpha-free",
+        "opencode/beam-free"
+      ],
+      "prompt": "Lakukan audit read-only pada inventaris data spasial proyek (01_Input, 02_Process, 03_Output, 04_Arsip, 8_Rekon): verifikasi keberadaan Source of Truth di AGENTS.md, kelengkapan folder 31 kecamatan/248 desa, anomali penamaan/duplikasi file, dan status deliverables. DILARANG mengubah file, DILARANG menjalankan Python sistem ke .gpkg, dan DILARANG membaca .env. Klasifikasikan temuan ke P0/P1/P2 beserta path aktual."
+    },
+    {
+      "id": "scripts-toolkit-audit",
+      "role": "Scripts & Toolkit Architect",
+      "agent": "architect-analyst",
+      "model": "opencode/tidepool-alpha-free",
+      "fallbacks": [
+        "opencode/beam-free",
+        "opencode/iceman-free"
+      ],
+      "prompt": "Lakukan audit read-only pada skrip Python dan toolkit otomasi (skrip di root proyek, folder _analisis/, dan .agents/skills/*/scripts/). Periksa path hardcoded usang, kepatuhan dual-column ID (assignment_id + id_assignment), preservasi origin, penanganan bug kolom 'layer', serta duplikasi skrip. DILARANG mengubah file atau membaca .env. Klasifikasikan temuan ke P0/P1/P2 beserta path aktual."
+    },
+    {
+      "id": "qgis-models-layout",
+      "role": "QGIS Models & MCP Auditor",
+      "agent": "gis-spatial-auditor",
+      "model": "opencode/mimo-v2.6-flash-free",
+      "fallbacks": [
+        "opencode/tidepool-alpha-free",
+        "opencode/beam-free"
+      ],
+      "prompt": "Lakukan audit read-only terhadap proyek QGIS (.qgz), model (.model3), style (.qml), konfigurasi MCP lintas-agent, serta kesiapan ekspor layout peta WS/WSS. DILARANG mengubah file, DILARANG menjalankan Python sistem ke .gpkg, dan DILARANG membaca .env. Klasifikasikan temuan ke P0/P1/P2 beserta path aktual."
+    },
+    {
+      "id": "docs-backlog-qa",
+      "role": "Docs & Governance QA",
+      "agent": "qa-verifier",
+      "model": "opencode/mimo-v2.6-flash-free",
+      "fallbacks": [
+        "opencode/hy4-flash-free",
+        "opencode/beam-free"
+      ],
+      "prompt": "Lakukan audit read-only pada dokumentasi (AGENTS.md, GEMINI.md, README_STRUKTUR_PROJEK.md, .clinerules, 05_Dokumentasi/), tata kelola repo/git, cakupan pengujian, serta validasi backlog P0/P1 terhadap kondisi berkas aktual. DILARANG mengubah file atau membaca .env. Klasifikasikan temuan ke P0/P1/P2 beserta path aktual."
+    }
+  ],
+  "synthesizer": {
+    "agent": "orchestrator",
+    "model": "opencode/beam-free",
+    "fallbacks": [
+      "opencode/tidepool-alpha-free",
+      "opencode/iceman-free"
+    ],
+    "outputFile": "<path-laporan-akhir.md>",
+    "prompt": "Gabungkan seluruh laporan worker terlampir menjadi dokumen analisis terpadu berbahasa Indonesia: Ringkasan Eksekutif, Arsitektur & Peta Aset Proyek, Temuan Prioritas (P0/P1/P2) berbasis path file aktual, Cross-Check Antar-Layer, Evaluasi Risiko & Tata Kelola, dan Rekomendasi Langkah Berikutnya."
+  }
+}

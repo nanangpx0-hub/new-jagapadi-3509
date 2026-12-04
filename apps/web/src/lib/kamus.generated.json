@@ -1,0 +1,558 @@
+{
+    "versi": "2026-11-19",
+    "variabel": {
+        "report_type": {
+            "label": "Domain Laporan",
+            "domain": "umum",
+            "kolom": "reports.report_type",
+            "status": "aktif",
+            "catatan": null,
+            "nilai": [
+                {
+                    "kode": "pest",
+                    "label": "Hama/OPT"
+                },
+                {
+                    "kode": "irrigation",
+                    "label": "Irigasi"
+                },
+                {
+                    "kode": "fertilizer",
+                    "label": "Pupuk"
+                },
+                {
+                    "kode": "harvest",
+                    "label": "Panen & Ubinan"
+                },
+                {
+                    "kode": "weather",
+                    "label": "Cuaca/Iklim"
+                },
+                {
+                    "kode": "equipment",
+                    "label": "Alsintan"
+                }
+            ]
+        },
+        "statistical_impacts": {
+            "label": "Dampak Statistik",
+            "domain": "umum",
+            "kolom": "reports.statistical_impacts",
+            "status": "aktif",
+            "catatan": null,
+            "nilai": [
+                {
+                    "kode": "luas_panen",
+                    "label": "Luas panen"
+                },
+                {
+                    "kode": "produktivitas",
+                    "label": "Produktivitas"
+                },
+                {
+                    "kode": "jadwal_tanam",
+                    "label": "Jadwal tanam"
+                },
+                {
+                    "kode": "harga_petani",
+                    "label": "Harga petani"
+                },
+                {
+                    "kode": "alih_fungsi_lahan",
+                    "label": "Alih fungsi lahan"
+                }
+            ]
+        },
+        "pest_detail.intensity_level": {
+            "label": "Intensitas Serangan",
+            "domain": "pest",
+            "kolom": "report_pest_details.intensity_level",
+            "status": "aktif",
+            "catatan": null,
+            "nilai": [
+                {
+                    "kode": "Ringan",
+                    "label": "Ringan"
+                },
+                {
+                    "kode": "Sedang",
+                    "label": "Sedang"
+                },
+                {
+                    "kode": "Berat",
+                    "label": "Berat"
+                },
+                {
+                    "kode": "Puso",
+                    "label": "Puso"
+                }
+            ]
+        },
+        "followup.control_method": {
+            "label": "Metode Pengendalian",
+            "domain": "pest",
+            "kolom": "report_pest_followups.control_method",
+            "status": "aktif",
+            "catatan": null,
+            "nilai": [
+                {
+                    "kode": "Mekanis",
+                    "label": "Mekanis"
+                },
+                {
+                    "kode": "Hayati",
+                    "label": "Hayati"
+                },
+                {
+                    "kode": "Kimiawi",
+                    "label": "Kimiawi"
+                }
+            ]
+        },
+        "followup.outcome_status": {
+            "label": "Status Hasil Pengendalian",
+            "domain": "pest",
+            "kolom": "report_pest_followups.outcome_status",
+            "status": "aktif",
+            "catatan": null,
+            "nilai": [
+                {
+                    "kode": "Terkendali",
+                    "label": "Terkendali"
+                },
+                {
+                    "kode": "Menurun",
+                    "label": "Menurun"
+                },
+                {
+                    "kode": "Tetap",
+                    "label": "Tetap"
+                },
+                {
+                    "kode": "Meluas",
+                    "label": "Meluas"
+                }
+            ]
+        },
+        "irrigation_detail.channel_type": {
+            "label": "Jenis Saluran",
+            "domain": "irrigation",
+            "kolom": "report_irrigation_details.channel_type",
+            "status": "aktif",
+            "catatan": null,
+            "nilai": [
+                {
+                    "kode": "Primer",
+                    "label": "Primer"
+                },
+                {
+                    "kode": "Sekunder",
+                    "label": "Sekunder"
+                },
+                {
+                    "kode": "Tersier",
+                    "label": "Tersier"
+                }
+            ]
+        },
+        "irrigation_detail.physical_condition": {
+            "label": "Kondisi Fisik Saluran",
+            "domain": "irrigation",
+            "kolom": "report_irrigation_details.physical_condition",
+            "status": "aktif",
+            "catatan": null,
+            "nilai": [
+                {
+                    "kode": "Bagus",
+                    "label": "Bagus"
+                },
+                {
+                    "kode": "Sedang",
+                    "label": "Sedang"
+                },
+                {
+                    "kode": "Tidak Bagus",
+                    "label": "Tidak Bagus"
+                },
+                {
+                    "kode": "Rusak",
+                    "label": "Rusak"
+                }
+            ]
+        },
+        "irrigation_detail.water_discharge_status": {
+            "label": "Status Debit Air",
+            "domain": "irrigation",
+            "kolom": "report_irrigation_details.water_discharge_status",
+            "status": "aktif",
+            "catatan": null,
+            "nilai": [
+                {
+                    "kode": "Cukup",
+                    "label": "Cukup"
+                },
+                {
+                    "kode": "Kurang",
+                    "label": "Kurang"
+                },
+                {
+                    "kode": "Kering",
+                    "label": "Kering"
+                }
+            ]
+        },
+        "irrigation_detail.repair_status": {
+            "label": "Status Penanganan",
+            "domain": "irrigation",
+            "kolom": "report_irrigation_details.repair_status",
+            "status": "aktif",
+            "catatan": null,
+            "nilai": [
+                {
+                    "kode": "Normal",
+                    "label": "Normal"
+                },
+                {
+                    "kode": "Belum Ditangani",
+                    "label": "Belum Ditangani"
+                },
+                {
+                    "kode": "Dalam Perbaikan",
+                    "label": "Dalam Perbaikan"
+                },
+                {
+                    "kode": "Selesai Diperbaiki",
+                    "label": "Selesai Diperbaiki"
+                }
+            ]
+        },
+        "fertilizer_detail.fertilizer_type": {
+            "label": "Jenis Pupuk",
+            "domain": "fertilizer",
+            "kolom": "report_fertilizer_details.fertilizer_type",
+            "status": "aktif",
+            "catatan": null,
+            "nilai": [
+                {
+                    "kode": "Urea",
+                    "label": "Urea"
+                },
+                {
+                    "kode": "NPK Phonska",
+                    "label": "NPK Phonska"
+                },
+                {
+                    "kode": "ZA",
+                    "label": "ZA"
+                },
+                {
+                    "kode": "SP-36",
+                    "label": "SP-36"
+                },
+                {
+                    "kode": "Organik",
+                    "label": "Organik"
+                },
+                {
+                    "kode": "Lainnya",
+                    "label": "Lainnya"
+                }
+            ]
+        },
+        "fertilizer_detail.availability_status": {
+            "label": "Ketersediaan Pupuk",
+            "domain": "fertilizer",
+            "kolom": "report_fertilizer_details.availability_status",
+            "status": "aktif",
+            "catatan": null,
+            "nilai": [
+                {
+                    "kode": "Tersedia",
+                    "label": "Tersedia"
+                },
+                {
+                    "kode": "Langka",
+                    "label": "Langka"
+                },
+                {
+                    "kode": "Terlambat",
+                    "label": "Terlambat"
+                },
+                {
+                    "kode": "Harga Tinggi",
+                    "label": "Harga Tinggi"
+                }
+            ]
+        },
+        "fertilizer_detail.application_method": {
+            "label": "Cara Aplikasi Pupuk",
+            "domain": "fertilizer",
+            "kolom": "report_fertilizer_details.application_method",
+            "status": "usang",
+            "catatan": "Tidak lagi ditampilkan di formulir; diterima API untuk data lama.",
+            "nilai": [
+                {
+                    "kode": "Tebar",
+                    "label": "Tebar"
+                },
+                {
+                    "kode": "Kocor",
+                    "label": "Kocor"
+                },
+                {
+                    "kode": "Semprot",
+                    "label": "Semprot"
+                },
+                {
+                    "kode": "Benam",
+                    "label": "Benam"
+                }
+            ]
+        },
+        "fertilizer_detail.dosage_unit": {
+            "label": "Satuan Takaran Pupuk",
+            "domain": "fertilizer",
+            "kolom": "report_fertilizer_details.dosage_unit",
+            "status": "usang",
+            "catatan": "Takaran pupuk sudah dihapus dari formulir; kolom dipertahankan untuk data lama.",
+            "nilai": [
+                {
+                    "kode": "kg/ha",
+                    "label": "kg/ha"
+                },
+                {
+                    "kode": "liter/ha",
+                    "label": "liter/ha"
+                },
+                {
+                    "kode": "kuintal/ha",
+                    "label": "kuintal/ha"
+                },
+                {
+                    "kode": "kg",
+                    "label": "kg"
+                }
+            ]
+        },
+        "harvest_detail.volume_unit": {
+            "label": "Satuan Volume Panen",
+            "domain": "harvest",
+            "kolom": "report_harvest_details.volume_unit",
+            "status": "aktif",
+            "catatan": null,
+            "nilai": [
+                {
+                    "kode": "ton",
+                    "label": "ton"
+                },
+                {
+                    "kode": "kuintal",
+                    "label": "kuintal"
+                },
+                {
+                    "kode": "kg",
+                    "label": "kg"
+                }
+            ]
+        },
+        "harvest_detail.yield_type": {
+            "label": "Jenis Hasil Panen",
+            "domain": "harvest",
+            "kolom": "report_harvest_details.yield_type",
+            "status": "aktif",
+            "catatan": null,
+            "nilai": [
+                {
+                    "kode": "GKP",
+                    "label": "GKP (Gabah Kering Panen)"
+                },
+                {
+                    "kode": "GKG",
+                    "label": "GKG (Gabah Kering Giling)"
+                },
+                {
+                    "kode": "pipilan_kering",
+                    "label": "Pipilan kering"
+                },
+                {
+                    "kode": "tongkol_basah",
+                    "label": "Tongkol basah"
+                },
+                {
+                    "kode": "segar",
+                    "label": "Segar"
+                },
+                {
+                    "kode": "lainnya",
+                    "label": "Lainnya"
+                }
+            ]
+        },
+        "harvest_detail.price_quality": {
+            "label": "Kualitas Harga",
+            "domain": "harvest",
+            "kolom": "report_harvest_details.price_quality",
+            "status": "aktif",
+            "catatan": null,
+            "nilai": [
+                {
+                    "kode": "GKP",
+                    "label": "GKP"
+                },
+                {
+                    "kode": "GKG",
+                    "label": "GKG"
+                },
+                {
+                    "kode": "lainnya",
+                    "label": "Lainnya"
+                }
+            ]
+        },
+        "harvest_detail.buyer_type": {
+            "label": "Jenis Pembeli",
+            "domain": "harvest",
+            "kolom": "report_harvest_details.buyer_type",
+            "status": "aktif",
+            "catatan": null,
+            "nilai": [
+                {
+                    "kode": "tengkulak",
+                    "label": "Tengkulak"
+                },
+                {
+                    "kode": "penggilingan",
+                    "label": "Penggilingan"
+                },
+                {
+                    "kode": "Bulog",
+                    "label": "Bulog"
+                },
+                {
+                    "kode": "lainnya",
+                    "label": "Lainnya"
+                }
+            ]
+        },
+        "harvest_detail.measurement_method": {
+            "label": "Metode Pengukuran Hasil",
+            "domain": "harvest",
+            "kolom": "report_harvest_details.measurement_method",
+            "status": "aktif",
+            "catatan": null,
+            "nilai": [
+                {
+                    "kode": "ubinan_2_5x2_5",
+                    "label": "Ubinan 2,5 × 2,5 m"
+                },
+                {
+                    "kode": "timbang",
+                    "label": "Timbang"
+                },
+                {
+                    "kode": "taksiran_petani",
+                    "label": "Taksiran petani"
+                }
+            ]
+        },
+        "weather_detail.weather_condition": {
+            "label": "Kondisi Cuaca",
+            "domain": "weather",
+            "kolom": "report_weather_details.weather_condition",
+            "status": "aktif",
+            "catatan": null,
+            "nilai": [
+                {
+                    "kode": "Cerah",
+                    "label": "Cerah"
+                },
+                {
+                    "kode": "Berawan",
+                    "label": "Berawan"
+                },
+                {
+                    "kode": "Hujan Ringan",
+                    "label": "Hujan Ringan"
+                },
+                {
+                    "kode": "Hujan Lebat",
+                    "label": "Hujan Lebat"
+                },
+                {
+                    "kode": "Angin Kencang",
+                    "label": "Angin Kencang"
+                },
+                {
+                    "kode": "Banjir",
+                    "label": "Banjir"
+                },
+                {
+                    "kode": "Kekeringan",
+                    "label": "Kekeringan"
+                }
+            ]
+        },
+        "equipment_detail.equipment_category": {
+            "label": "Kategori Alsintan",
+            "domain": "equipment",
+            "kolom": "report_equipment_details.equipment_category",
+            "status": "aktif",
+            "catatan": null,
+            "nilai": [
+                {
+                    "kode": "Traktor Roda 2",
+                    "label": "Traktor Roda 2"
+                },
+                {
+                    "kode": "Traktor Roda 4",
+                    "label": "Traktor Roda 4"
+                },
+                {
+                    "kode": "Pompa Air",
+                    "label": "Pompa Air"
+                },
+                {
+                    "kode": "Combine Harvester",
+                    "label": "Combine Harvester"
+                },
+                {
+                    "kode": "Transplanter",
+                    "label": "Transplanter"
+                },
+                {
+                    "kode": "Sprayer",
+                    "label": "Sprayer"
+                },
+                {
+                    "kode": "Lainnya",
+                    "label": "Lainnya"
+                }
+            ]
+        },
+        "equipment_detail.condition_status": {
+            "label": "Kondisi Alsintan",
+            "domain": "equipment",
+            "kolom": "report_equipment_details.condition_status",
+            "status": "aktif",
+            "catatan": null,
+            "nilai": [
+                {
+                    "kode": "Baik",
+                    "label": "Baik"
+                },
+                {
+                    "kode": "Rusak Ringan",
+                    "label": "Rusak Ringan"
+                },
+                {
+                    "kode": "Rusak Berat",
+                    "label": "Rusak Berat"
+                },
+                {
+                    "kode": "Hilang/Tidak Aktif",
+                    "label": "Hilang/Tidak Aktif"
+                }
+            ]
+        }
+    }
+}

@@ -20,6 +20,10 @@ final class ImageProcessor
 {
     private const MAX_WIDTH = 1280;
 
+    private const MAX_SOURCE_DIMENSION = 12000;
+
+    private const MAX_SOURCE_PIXELS = 40_000_000;
+
     private const QUALITY = 80;
 
     private const ALLOWED_MIME = ['image/jpeg', 'image/png', 'image/webp'];
@@ -55,6 +59,17 @@ final class ImageProcessor
             ]);
         }
         [$width, $height] = $info;
+
+        // Cegah decompression bomb sebelum GD mengalokasikan bitmap ke memori.
+        if ($width < 1
+            || $height < 1
+            || $width > self::MAX_SOURCE_DIMENSION
+            || $height > self::MAX_SOURCE_DIMENSION
+            || ($width * $height) > self::MAX_SOURCE_PIXELS) {
+            throw ValidationException::withMessages([
+                'photo' => ['Dimensi gambar melebihi batas maksimum yang diizinkan.'],
+            ]);
+        }
 
         // 3. Dekode sesuai MIME
         $realPath = $file->getRealPath() ?: '';

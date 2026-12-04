@@ -3,6 +3,8 @@
 export interface DistrictItem {
   id: number;
   code: string;
+  kemendagri_code?: string | null;
+  mfd_period?: string | null;
   name: string;
   latitude: number | null;
   longitude: number | null;
@@ -13,6 +15,8 @@ export interface VillageItem {
   id: number;
   district_id: number;
   code: string;
+  kemendagri_code?: string | null;
+  mfd_period?: string | null;
   name: string;
   fallback_radius_m: number | null;
 }
@@ -22,11 +26,40 @@ export interface SlsItem {
   district_id: number;
   village_id: number;
   idsls: string;
+  /** Unit terkecil master wilayah: idsls (14 digit) + kdsubsls (2 digit). */
+  idsubsls: string;
+  kdsubsls: string;
   code: string;
   name: string;
   kk: number | null;
   muatan: number | null;
   luas: number | null;
+}
+
+/** Kode SLS tampilan: "0047" untuk sub-SLS 00, "0047-02" untuk sub-SLS lain. */
+export function formatSlsCode(sls: { code: string; kdsubsls?: string | null }): string {
+  return sls.kdsubsls && sls.kdsubsls !== '00' ? `${sls.code}-${sls.kdsubsls}` : sls.code;
+}
+
+export interface SlsGeoProperties {
+  idsls: string;
+  idsubsls: string;
+  kdsubsls: string;
+  code: string;
+  name: string;
+  kk: number | null;
+  muatan: number | null;
+  luas: number | null;
+  village_id: number;
+  district_id: number;
+  village_name: string;
+  district_name: string;
+}
+
+export interface SlsGeoCollection {
+  type: 'FeatureCollection';
+  features: Array<GeoJSON.Feature<GeoJSON.Geometry, SlsGeoProperties>>;
+  meta: { count: number; simplify: number; note?: string };
 }
 
 export interface OptItem {
@@ -44,6 +77,13 @@ export interface OptItem {
   attack_signs?: string | null;
   management?: string | null;
   photo_url?: string | null;
+  /** Ilustrasi skematis cadangan bila foto tidak ada / gagal dimuat. */
+  illustration_url?: string | null;
+  /** Atribusi foto berlisensi terbuka (wajib ditampilkan). */
+  photo_credit?: string | null;
+  photo_license?: string | null;
+  photo_license_url?: string | null;
+  photo_source_url?: string | null;
   is_active?: boolean;
 }
 
@@ -97,8 +137,8 @@ export interface IrrigationDetail {
 export interface FertilizerDetail {
   report_id?: number;
   fertilizer_type: string;
-  dosage_amount: number | string;
-  dosage_unit: string;
+  dosage_amount?: number | string | null;
+  dosage_unit?: string | null;
   application_method?: string | null;
   availability_status?: string | null;
   related_opt_id?: number | null;
@@ -113,6 +153,12 @@ export interface HarvestDetail {
   volume_unit: string;
   productivity_ton_ha?: number | string | null;
   farmer_price_per_kg?: number | string | null;
+  yield_type?: string | null;
+  measurement_method?: string | null;
+  plot_weight_kg?: number | string | null;
+  plot_size_m2?: number | string | null;
+  productivity_ku_ha_gkg?: number | string | null;
+  conversion_factor_used?: number | string | null;
 }
 
 export interface WeatherDetail {
@@ -161,12 +207,20 @@ export interface StatusHistory {
   actor?: ReportUser | null;
 }
 
+export interface QualityFlag {
+  kode: string;
+  pesan: string;
+  nilai: number;
+  batas: string;
+}
+
 export interface Report {
   id: number;
   report_number: string | null;
   report_type: ReportType;
   status: ReportStatus;
   report_date: string;
+  event_date?: string | null;
   commodity?: string | null;
   ksa_segment_code?: string | null;
   ksa_phase?: string | null;
@@ -181,11 +235,14 @@ export interface Report {
   latitude: number | null;
   longitude: number | null;
   is_coordinate_mismatch: boolean;
+  is_segment_mismatch?: boolean;
+  quality_flags?: QualityFlag[] | null;
   notes: string | null;
   verified_by?: number | null;
   verified_at?: string | null;
   verification_notes?: string | null;
   created_at: string;
+  user_id?: number;
   user?: ReportUser | null;
   district?: DistrictItem | null;
   village?: VillageItem | null;

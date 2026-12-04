@@ -10,9 +10,11 @@ import {
 } from 'lucide-react';
 import { Link, useNavigate } from 'react-router-dom';
 import { useQuery } from '@tanstack/react-query';
+import { BmkgForecastPanel } from '../components/BmkgForecastPanel';
 import { KpiCard } from '../components/KpiCard';
 import { MapLegend, MapView } from '../components/MapView';
 import { Panel } from '../components/Panel';
+import { Button } from '@/components/ui/button';
 import { StatusBadge } from '../components/StatusBadge';
 import { listReports } from '../lib/api';
 import { useAuth } from '../lib/auth';
@@ -64,9 +66,10 @@ export function HomePage() {
   const { user, hasPermission } = useAuth();
   const navigate = useNavigate();
   const isVerifier = hasPermission('reports.verify');
+  const isPetugas = !!user?.roles.includes('petugas');
 
   const recent = useQuery({
-    queryKey: ['reports', { page: 1 }],
+    queryKey: ['reports', { page: 1, scope: isPetugas ? user?.id : 'all' }],
     queryFn: () => listReports({ page: 1 }),
   });
   const submitted = useQuery({
@@ -86,7 +89,16 @@ export function HomePage() {
     queryFn: () => listReports({ status: 'Ditolak', page: 1 }),
   });
 
-  const mapReports = recent.data?.data ?? [];
+  // Hanya laporan ber-GPS yang bisa jadi titik; untuk petugas dikunci ke titik milik akunnya sendiri.
+  const mapReports = (recent.data?.data ?? []).filter((r) => {
+    if (r.latitude == null || r.longitude == null) return false;
+    if (isPetugas && user) {
+      const ownerId = r.user_id ?? r.user?.id;
+      if (ownerId !== user.id) return false;
+    }
+    return true;
+  });
+  const mapTypes = Array.from(new Set(mapReports.map((r) => r.report_type)));
   const latest = recent.data?.data.slice(0, 6) ?? [];
   const reviewQueue = submitted.data?.data.slice(0, 5) ?? [];
 
@@ -115,14 +127,14 @@ export function HomePage() {
           </p>
         </div>
         {hasPermission('reports.create') && !isVerifier && (
-          <button
+          <Button
             type="button"
             onClick={() => navigate('/reports/new')}
-            className="inline-flex min-h-12 items-center gap-2 rounded-md bg-cta px-5 text-sm font-bold text-ctafg shadow-pop transition-colors hover:bg-sawah800"
+            className="min-h-12 gap-2 bg-cta px-5 text-sm font-bold text-ctafg shadow-pop hover:bg-sawah800"
           >
             <PenLine size={19} strokeWidth={2.25} aria-hidden="true" />
             Buat Laporan
-          </button>
+          </Button>
         )}
       </div>
 
@@ -143,12 +155,19 @@ export function HomePage() {
         )}
       </div>
 
+      {/* Prakiraan cuaca BMKG */}
+      <BmkgForecastPanel defaultDistrictId={user?.assigned_district?.id ?? null} />
+
       <div className="grid gap-5 xl:grid-cols-5">
         {/* Peta */}
         <Panel
           className="xl:col-span-3"
           title="Peta Sebaran Laporan"
-          subtitle="Titik adalah laporan terbaru dengan koordinat GPS"
+          subtitle={
+            isPetugas
+              ? 'Hanya menampilkan titik laporan ber-GPS milik akun Anda'
+              : 'Titik adalah laporan terbaru dengan koordinat GPS'
+          }
         >
           {recent.isLoading ? (
             <div className="flex h-[380px] items-center justify-center sm:h-[420px]">
@@ -158,9 +177,11 @@ export function HomePage() {
             <>
               <MapView reports={mapReports} />
               <div className="mt-3 flex flex-wrap items-center justify-between gap-3">
-                <MapLegend types={['pest', 'irrigation']} />
+                <MapLegend types={mapTypes} />
                 <p className="text-[11px] text-tinta3">
-                  Menampilkan {mapReports.length} laporan terbaru ·{' '}
+                  {mapReports.length > 0
+                    ? `Menampilkan ${mapReports.length} laporan terbaru ber-GPS · `
+                    : 'Belum ada laporan terbaru dengan koordinat GPS · '}
                   <Link to="/reports" className="font-semibold text-cta underline underline-offset-2">
                     Lihat semua
                   </Link>

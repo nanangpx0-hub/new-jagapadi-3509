@@ -1,18 +1,27 @@
-import { Bug, Check, Loader2, Plus, Search, X, XCircle, ExternalLink } from 'lucide-react';
-import { useEffect, useState } from 'react';
+import { Bug, Camera, Check, Loader2, Pencil, Plus, Search, Trash2, X, XCircle, ExternalLink } from 'lucide-react';
+import { useEffect, useRef, useState } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { EmptyState } from '../components/EmptyState';
+import { Alert } from '@/components/ui/alert';
+import { Badge } from '@/components/ui/badge';
+import { Button } from '@/components/ui/button';
+import { Input } from '@/components/ui/input';
+import { Label } from '@/components/ui/label';
+import { SelectField } from '@/components/ui/select-field';
+import { Textarea } from '@/components/ui/textarea';
+import { OptFormModal, type OptEditorState } from '../components/OptFormModal';
 import { Panel } from '../components/Panel';
 import {
-  approveOptProposal,
-  createOpt,
   createOptProposal,
+  deleteOpt,
   listOptProposals,
   listOpts,
   rejectOptProposal,
   type OptProposal,
 } from '../lib/api';
 import { useAuth } from '../lib/auth';
+import { OPT_CATEGORIES, OPT_CROP_LABEL, OPT_TARGET_CROPS } from '../lib/optCatalog';
+import { compressPhoto } from '../offline/compress-image';
 import type { OptItem } from '../lib/types';
 
 type CommodityTab = 'all' | 'padi' | 'jagung' | 'kedelai' | 'umbi';
@@ -25,13 +34,7 @@ const COMMODITY_TABS: Array<{ value: CommodityTab; label: string }> = [
   { value: 'umbi', label: 'Umbi-umbian' },
 ];
 
-const CROP_LABEL: Record<string, string> = {
-  padi: 'Padi',
-  jagung: 'Jagung',
-  kedelai: 'Kedelai',
-  ubi_kayu: 'Ubi Kayu',
-  ubi_jalar: 'Ubi Jalar',
-};
+const CROP_LABEL = OPT_CROP_LABEL;
 
 const isUmbi = (crop: string) => crop === 'ubi_kayu' || crop === 'ubi_jalar';
 
@@ -40,26 +43,27 @@ export function OptsPage() {
   const queryClient = useQueryClient();
   const [tab, setTab] = useState<CommodityTab>('all');
   const [search, setSearch] = useState('');
-  const [category, setCategory] = useState<'all' | 'hama' | 'penyakit'>('all');
+  const [category, setCategory] = useState<'all' | 'hama' | 'penyakit' | 'gulma'>('all');
   const [selected, setSelected] = useState<OptItem | null>(null);
 
-  const [masterOpen, setMasterOpen] = useState(false);
+  const [editor, setEditor] = useState<OptEditorState | null>(null);
+  const [deleteTarget, setDeleteTarget] = useState<OptItem | null>(null);
   const [proposalOpen, setProposalOpen] = useState(false);
   const [rejectTarget, setRejectTarget] = useState<OptProposal | null>(null);
   const [rejectNotes, setRejectNotes] = useState('');
   const [formError, setFormError] = useState<string | null>(null);
   const [saving, setSaving] = useState(false);
 
-  // Form Master OPT
-  const [optForm, setOptForm] = useState({
-    code: '', name: '', scientific_name: '', local_name: '', category: 'hama', target_crop: 'padi',
-    danger_level: 'Sedang', description: '', attack_signs: '',
-  });
+  const canManage = hasPermission('opts.manage');
   // Form Usulan OPT
   const [proposalForm, setProposalForm] = useState({
     name: '', scientific_name: '', local_name: '', category: 'hama', target_crop: 'padi',
     attack_signs: '', description: '',
   });
+  const [proposalPhoto, setProposalPhoto] = useState<File | null>(null);
+  const [proposalPhotoUrl, setProposalPhotoUrl] = useState<string | null>(null);
+  const proposalPhotoUrlRef = useRef<string | null>(null);
+  const proposalPhotoInputRef = useRef<HTMLInputElement | null>(null);
 
   const query = useQuery({ queryKey: ['opts'], queryFn: () => listOpts() });
   const allOpts = query.data ?? [];
@@ -75,46 +79,69 @@ export function OptsPage() {
     void queryClient.invalidateQueries({ queryKey: ['opt-proposals'] });
   };
 
-  const approveMutation = useMutation({
-    mutationFn: (id: number) => approveOptProposal(id),
-    onSuccess: refresh,
+  const deleteMutation = useMutation({
+    mutationFn: (id: number) => deleteOpt(id),
+    onSuccess: () => { setDeleteTarget(null); setSelected(null); refresh(); },
   });
   const rejectMutation = useMutation({
     mutationFn: ({ id, notes }: { id: number; notes: string }) => rejectOptProposal(id, notes),
     onSuccess: () => { setRejectTarget(null); setRejectNotes(''); refresh(); },
   });
 
-  const submitMaster = async (event: React.FormEvent) => {
-    event.preventDefault();
-    setFormError(null);
-    setSaving(true);
-    try {
-      await createOpt({
-        code: optForm.code.trim(),
-        name: optForm.name.trim(),
-        scientific_name: optForm.scientific_name.trim() || null,
-        local_name: optForm.local_name.trim() || null,
-        category: optForm.category,
-        target_crop: optForm.target_crop,
-        danger_level: optForm.danger_level,
-        description: optForm.description.trim() || null,
-        attack_signs: optForm.attack_signs.trim() || null,
-        is_active: true,
-      });
-      setMasterOpen(false);
-      refresh();
-    } catch (err) {
-      setFormError(err instanceof Error ? err.message : 'Gagal menambah OPT.');
-    } finally {
-      setSaving(false);
+  const revokeProposalPhotoUrl = () => {
+    if (proposalPhotoUrlRef.current) {
+      URL.revokeObjectURL(proposalPhotoUrlRef.current);
+      proposalPhotoUrlRef.current = null;
     }
   };
+
+  const setProposalPhotoFile = (file: File | null) => {
+    revokeProposalPhotoUrl();
+    setProposalPhoto(file);
+    if (file) {
+      const url = URL.createObjectURL(file);
+      proposalPhotoUrlRef.current = url;
+      setProposalPhotoUrl(url);
+    } else {
+      setProposalPhotoUrl(null);
+    }
+  };
+
+  const resetProposalPhoto = () => {
+    setProposalPhotoFile(null);
+    if (proposalPhotoInputRef.current) proposalPhotoInputRef.current.value = '';
+  };
+
+  const openProposalForm = () => {
+    setFormError(null);
+    resetProposalPhoto();
+    setProposalOpen(true);
+  };
+
+  const closeProposalForm = () => {
+    resetProposalPhoto();
+    setProposalOpen(false);
+  };
+
+  // Lepaskan object URL terakhir saat halaman ditinggalkan.
+  useEffect(() => () => {
+    if (proposalPhotoUrlRef.current) URL.revokeObjectURL(proposalPhotoUrlRef.current);
+  }, []);
 
   const submitProposal = async (event: React.FormEvent) => {
     event.preventDefault();
     setFormError(null);
+    if (!proposalPhoto) {
+      setFormError('Foto OPT wajib diunggah.');
+      return;
+    }
     setSaving(true);
     try {
+      // compressPhoto hanya menerima JPEG/PNG; WebP dikirim apa adanya (server mengubahnya ke WebP ≤1280 px).
+      const isWebp = proposalPhoto.type === 'image/webp';
+      const compressed = isWebp
+        ? { blob: proposalPhoto as Blob }
+        : await compressPhoto(proposalPhoto);
       await createOptProposal({
         name: proposalForm.name.trim(),
         scientific_name: proposalForm.scientific_name.trim() || null,
@@ -123,8 +150,10 @@ export function OptsPage() {
         target_crop: proposalForm.target_crop,
         attack_signs: proposalForm.attack_signs.trim() || null,
         description: proposalForm.description.trim() || null,
+        photo: compressed.blob,
+        photoName: 'foto-opt.webp',
       });
-      setProposalOpen(false);
+      closeProposalForm();
       refresh();
     } catch (err) {
       setFormError(err instanceof Error ? err.message : 'Gagal mengirim usulan.');
@@ -140,7 +169,7 @@ export function OptsPage() {
     const q = search.trim().toLowerCase();
     const matchSearch =
       !q ||
-      [opt.name, opt.scientific_name, opt.local_name, opt.description, opt.code]
+      [opt.name, opt.scientific_name, opt.local_name, opt.description, opt.attack_signs, opt.code]
         .filter(Boolean)
         .some((field) => field!.toLowerCase().includes(q));
     return matchTab && matchCategory && matchSearch;
@@ -165,70 +194,103 @@ export function OptsPage() {
             Organisme Pengganggu Tanaman komoditas pangan — padi, jagung, kedelai, ubi kayu &amp; ubi jalar
           </p>
         </div>
-        <label className="relative block">
+        <Label className="relative block w-full sm:w-auto">
           <span className="sr-only">Cari OPT</span>
           <Search size={16} className="absolute left-3 top-1/2 -translate-y-1/2 text-tinta3" aria-hidden="true" />
-          <input
+          <Input
             type="search"
             value={search}
             onChange={(e) => setSearch(e.target.value)}
             placeholder="Cari nama / kode / gejala OPT…"
-            className="min-h-11 w-64 rounded-md border border-garis bg-panel py-2 pl-9 pr-3 text-sm text-tinta placeholder:text-tinta3 focus:outline-none focus:ring-2 focus:ring-cta"
+            className="min-h-11 w-full rounded-md sm:w-64 border border-garis bg-panel py-2 pl-9 pr-3 text-sm text-tinta placeholder:text-tinta3 focus:outline-none focus:ring-2 focus:ring-cta"
           />
-        </label>
+        </Label>
         <div className="flex flex-wrap gap-2">
-          {hasPermission('opts.manage') && (
-            <button
+          {canManage && (
+            <Button
               type="button"
-              onClick={() => { setFormError(null); setMasterOpen(true); }}
+              onClick={() => setEditor({ mode: 'create' })}
               className="inline-flex min-h-11 items-center gap-1.5 rounded-md bg-cta px-3 py-2 text-xs font-bold text-ctafg transition-colors hover:bg-sawah800"
             >
               <Plus size={15} aria-hidden="true" /> Tambah OPT
-            </button>
+            </Button>
           )}
-          {hasPermission('opt-proposals.create') && (
-            <button
+          {/* Pengelola menambah langsung lewat "Tambah OPT"; usulan hanya untuk petugas lapangan. */}
+          {hasPermission('opt-proposals.create') && !canManage && (
+            <Button
               type="button"
-              onClick={() => { setFormError(null); setProposalOpen(true); }}
+              onClick={openProposalForm}
               className="inline-flex min-h-11 items-center gap-1.5 rounded-md border border-garis bg-panel px-3 py-2 text-xs font-bold text-tinta2 transition-colors hover:border-cta hover:text-cta"
             >
               <Plus size={15} aria-hidden="true" /> Usulkan OPT Baru
-            </button>
+            </Button>
           )}
         </div>
       </div>
 
-      {/* Tab komoditas pangan */}
-      <div className="-mx-1 flex gap-1.5 overflow-x-auto px-1 pb-1" role="tablist" aria-label="Filter komoditas">
-        {COMMODITY_TABS.map(({ value, label }) => {
-          const active = tab === value;
-          return (
-            <button
-              key={value}
-              role="tab"
-              aria-selected={active}
-              onClick={() => setTab(value)}
-              className={`min-h-10 shrink-0 rounded-full border px-4 text-xs font-bold transition-colors ${
-                active ? 'border-cta bg-cta text-ctafg' : 'border-garis bg-panel text-tinta2 hover:text-tinta'
-              }`}
-            >
-              {label}
-            </button>
-          );
-        })}
-        <span className="mx-1 self-center border-l border-garis pl-2">
-          {(['all', 'hama', 'penyakit'] as const).map((value) => (
-            <button
-              key={value}
-              onClick={() => setCategory(value)}
-              className={`min-h-10 shrink-0 rounded-full px-3 text-[11px] font-semibold capitalize transition-colors ${
-                category === value ? 'bg-chip-draf-bg text-chip-draf-fg' : 'text-tinta3 hover:text-tinta'
-              }`}
-            >
-              {value === 'all' ? 'Semua' : value}
-            </button>
-          ))}
-        </span>
+      {/* Tab komoditas pangan & filter kategori */}
+      <div className="flex flex-col gap-3 rounded-lg border border-garis bg-panel p-3 md:flex-col md:gap-2 md:rounded-none md:border-0 md:bg-transparent md:p-0 xl:flex-row xl:items-center">
+        <div className="space-y-1.5 md:space-y-0">
+          <span className="block text-[11px] font-semibold uppercase tracking-wider text-tinta3 md:hidden">
+            Komoditas
+          </span>
+          <div
+            className="flex flex-wrap items-center gap-1.5 md:-mx-1 md:flex-nowrap md:overflow-x-auto md:px-1 md:pb-1"
+            role="tablist"
+            aria-label="Filter komoditas"
+          >
+            {COMMODITY_TABS.map(({ value, label }) => {
+              const active = tab === value;
+              return (
+                <Button
+                  key={value}
+                  type="button"
+                  variant="ghost"
+                  role="tab"
+                  aria-selected={active}
+                  onClick={() => setTab(value)}
+                  className={`min-h-10 shrink-0 rounded-full border px-3.5 text-xs font-bold transition-colors md:px-4 ${
+                    active
+                      ? 'border-cta bg-cta text-ctafg hover:bg-cta/90 hover:text-ctafg'
+                      : 'border-garis bg-panel2 text-tinta2 hover:bg-panel2/80 hover:text-tinta md:bg-panel'
+                  }`}
+                >
+                  {label}
+                </Button>
+              );
+            })}
+          </div>
+        </div>
+        <div className="space-y-1.5 md:space-y-0">
+          <span className="block text-[11px] font-semibold uppercase tracking-wider text-tinta3 md:hidden">
+            Kategori OPT
+          </span>
+          <div
+            className="grid grid-cols-4 gap-1 rounded-lg border border-garis bg-panel2 p-1 md:flex md:flex-wrap md:items-center md:gap-1 md:rounded-none md:border-0 md:bg-transparent md:p-0 xl:border-l xl:border-garis xl:pl-2"
+            role="group"
+            aria-label="Filter kategori"
+          >
+            {(['all', 'hama', 'penyakit', 'gulma'] as const).map((value) => {
+              const active = category === value;
+              return (
+                <Button
+                  key={value}
+                  type="button"
+                  variant="ghost"
+                  aria-pressed={active}
+                  onClick={() => setCategory(value)}
+                  className={`min-h-10 shrink-0 rounded-md px-2 text-xs font-semibold capitalize transition-colors md:rounded-full md:px-3 md:text-[11px] ${
+                    active
+                      ? 'bg-cta text-ctafg shadow-sm hover:bg-cta/90 hover:text-ctafg md:bg-chip-draf-bg md:text-chip-draf-fg md:shadow-none md:hover:bg-chip-draf-bg'
+                      : 'bg-transparent text-tinta2 hover:bg-panel hover:text-tinta md:text-tinta3 md:hover:bg-transparent'
+                  }`}
+                >
+                  {value === 'all' ? 'Semua' : value}
+                </Button>
+              );
+            })}
+          </div>
+        </div>
       </div>
 
       {query.isLoading ? (
@@ -236,9 +298,9 @@ export function OptsPage() {
           <Loader2 size={26} className="animate-spin text-tinta3" aria-hidden="true" />
         </div>
       ) : query.isError ? (
-        <p role="alert" className="rounded-md border border-chip-ditolak-bg bg-chip-ditolak-bg/40 px-4 py-3 text-sm font-semibold text-chip-ditolak-fg">
+        <Alert variant="destructive" className="rounded-md border border-chip-ditolak-bg bg-chip-ditolak-bg/40 px-4 py-3 text-sm font-semibold text-chip-ditolak-fg">
           Gagal memuat katalog OPT.
-        </p>
+        </Alert>
       ) : filtered.length === 0 ? (
         <EmptyState
           icon={Bug}
@@ -253,26 +315,21 @@ export function OptsPage() {
               className="flex flex-col overflow-hidden rounded-lg border border-garis bg-panel shadow-card transition-shadow hover:shadow-pop"
             >
               <div className="relative h-40 overflow-hidden border-b border-garis bg-panel2">
-                {opt.photo_url ? (
-                  <img
-                    src={opt.photo_url}
-                    alt={`Ilustrasi skematis ${opt.name}`}
-                    loading="lazy"
-                    className="h-full w-full object-cover"
-                  />
-                ) : (
-                  <div className="flex h-full items-center justify-center">
-                    <Bug size={56} className="text-tinta3" aria-hidden="true" />
-                  </div>
+                <OptImage opt={opt} className="h-full w-full object-cover" lazy />
+                {opt.photo_credit && (
+                  <span className="absolute bottom-0 right-0 max-w-full truncate rounded-tl-md bg-black/55 px-2 py-0.5 text-[9px] text-white">
+                    {opt.photo_license} · Foto: {opt.photo_credit}
+                  </span>
                 )}
-                <span
+                <Badge
+                  variant="outline"
                   className={`absolute left-3 top-3 rounded-full px-2.5 py-1 text-[10px] font-bold uppercase tracking-wider text-white ${
                     opt.danger_level === 'Tinggi' ? 'bg-chip-ditolak-fg' : 'bg-chip-warn-fg'
                   }`}
                 >
                   {opt.danger_level}
-                </span>
-                <span className="absolute right-3 top-3 rounded-full bg-panel/90 px-2.5 py-1 text-[10px] font-bold text-tinta2">
+                </Badge>
+                <span className="absolute right-3 top-3 rounded-full bg-black/60 px-2.5 py-1 text-[10px] font-bold text-white">
                   {CROP_LABEL[opt.target_crop] ?? opt.target_crop}
                 </span>
               </div>
@@ -291,21 +348,50 @@ export function OptsPage() {
                     {opt.attack_signs}
                   </p>
                 )}
-                <button
-                  type="button"
-                  onClick={() => setSelected(opt)}
-                  className="mt-auto inline-flex min-h-10 items-center gap-1.5 self-start rounded-md border border-garis px-3 pt-2 text-xs font-bold text-cta transition-colors hover:border-cta"
-                >
-                  Lihat Panduan Pengendalian (PHT)
-                  <ExternalLink size={13} aria-hidden="true" />
-                </button>
+                <div className="mt-auto flex items-center gap-2 border-t border-garis/70 pt-3">
+                  <Button
+                    type="button"
+                    onClick={() => setSelected(opt)}
+                    className="inline-flex min-h-10 flex-1 items-center justify-between gap-2 rounded-md bg-cta px-3.5 text-xs font-bold text-ctafg shadow-sm transition-colors hover:bg-cta/90"
+                  >
+                    <span>Lihat Detail &amp; Panduan PHT</span>
+                    <ExternalLink size={14} className="shrink-0" aria-hidden="true" />
+                  </Button>
+                  {canManage && (
+                    <div className="flex shrink-0 items-center gap-1.5">
+                      <Button
+                        type="button"
+                        variant="outline"
+                        size="icon"
+                        onClick={() => setEditor({ mode: 'edit', opt })}
+                        aria-label={`Edit ${opt.name}`}
+                        title="Edit"
+                        className="h-10 w-10 rounded-md border-garis bg-panel text-tinta2 transition-colors hover:border-cta hover:bg-panel2 hover:text-cta"
+                      >
+                        <Pencil size={15} aria-hidden="true" />
+                      </Button>
+                      <Button
+                        type="button"
+                        variant="outline"
+                        size="icon"
+                        onClick={() => setDeleteTarget(opt)}
+                        aria-label={`Hapus ${opt.name}`}
+                        title="Hapus"
+                        className="h-10 w-10 rounded-md border-garis bg-panel text-tinta2 transition-colors hover:border-chip-ditolak-fg hover:bg-panel2 hover:text-chip-ditolak-fg"
+                      >
+                        <Trash2 size={15} aria-hidden="true" />
+                      </Button>
+                    </div>
+                  )}
+                </div>
               </div>
             </li>
           ))}
         </ul>
       )}
       <p className="text-center text-[10px] text-tinta3">
-        Ilustrasi skematis oleh JAGAPADI — bukan foto identifikasi lapangan. Gunakan sebagai panduan awal, konfirmasi di lapangan.
+        Foto dari Wikimedia Commons dengan lisensi terbuka (pembuat &amp; lisensi tercantum di tiap foto); ilustrasi
+        skematis JAGAPADI dipakai bila foto belum tersedia. Gunakan sebagai panduan awal, konfirmasi di lapangan.
       </p>
 
       {/* Usulan OPT Lapangan */}
@@ -319,33 +405,49 @@ export function OptsPage() {
             <ul className="divide-y divide-garis">
               {proposals.map((proposal) => (
                 <li key={proposal.id} className="flex flex-wrap items-start justify-between gap-3 p-4">
-                  <div className="min-w-0">
-                    <p className="text-sm font-bold text-tinta">{proposal.name}</p>
-                    <p className="text-[11px] text-tinta2">
-                      {proposal.scientific_name || '—'} · {proposal.category} · {proposal.target_crop}
-                    </p>
-                    <p className="mt-0.5 text-[11px] text-tinta3">
-                      Diajukan oleh {proposal.user?.name ?? `#${proposal.user_id}`} · Status: {proposal.status}
-                      {proposal.review_notes ? ` · Catatan: ${proposal.review_notes}` : ''}
-                    </p>
+                  <div className="flex min-w-0 items-start gap-3">
+                    {proposal.photo_url && (
+                      <a
+                        href={proposal.photo_url}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        aria-label={`Buka foto usulan ${proposal.name}`}
+                        className="shrink-0"
+                      >
+                        <img
+                          src={proposal.photo_url}
+                          alt={`Foto usulan ${proposal.name}`}
+                          className="h-16 w-16 rounded-md border border-garis object-cover"
+                        />
+                      </a>
+                    )}
+                    <div className="min-w-0">
+                      <p className="text-sm font-bold text-tinta">{proposal.name}</p>
+                      <p className="text-[11px] text-tinta2">
+                        {proposal.scientific_name || '—'} · {proposal.category} · {CROP_LABEL[proposal.target_crop] ?? proposal.target_crop}
+                      </p>
+                      <p className="mt-0.5 text-[11px] text-tinta3">
+                        Diajukan oleh {proposal.user?.name ?? `#${proposal.user_id}`} · Status: {proposal.status}
+                        {proposal.review_notes ? ` · Catatan: ${proposal.review_notes}` : ''}
+                      </p>
+                    </div>
                   </div>
                   {hasPermission('opt-proposals.review') && proposal.status === 'Menunggu' && (
                     <div className="flex flex-wrap gap-2">
-                      <button
+                      <Button
                         type="button"
-                        disabled={approveMutation.isPending}
-                        onClick={() => approveMutation.mutate(proposal.id)}
+                        onClick={() => setEditor({ mode: 'approve', proposal })}
                         className="inline-flex min-h-10 items-center gap-1 rounded-md bg-cta px-3 py-2 text-xs font-bold text-ctafg disabled:opacity-60"
                       >
-                        <Check size={14} aria-hidden="true" /> Setujui
-                      </button>
-                      <button
+                        <Check size={14} aria-hidden="true" /> Tinjau &amp; Setujui
+                      </Button>
+                      <Button
                         type="button"
                         onClick={() => { setRejectTarget(proposal); setRejectNotes(''); }}
                         className="inline-flex min-h-10 items-center gap-1 rounded-md border border-chip-ditolak-fg/40 px-3 py-2 text-xs font-bold text-chip-ditolak-fg"
                       >
                         <XCircle size={14} aria-hidden="true" /> Tolak
-                      </button>
+                      </Button>
                     </div>
                   )}
                 </li>
@@ -355,59 +457,57 @@ export function OptsPage() {
         </Panel>
       )}
 
-      {/* Modal Tambah Master OPT */}
-      {masterOpen && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/55 p-4" onClick={() => setMasterOpen(false)}>
-          <form
-            onSubmit={(e) => void submitMaster(e)}
+      {/* Form OPT lengkap: tambah / edit / setujui usulan */}
+      {editor && (
+        <OptFormModal
+          key={editor.mode === 'edit' ? `e${editor.opt.id}` : editor.mode === 'approve' ? `a${editor.proposal.id}` : 'new'}
+          state={editor}
+          onClose={() => setEditor(null)}
+          onSaved={() => { setEditor(null); setSelected(null); refresh(); }}
+        />
+      )}
+
+      {/* Konfirmasi hapus OPT */}
+      {deleteTarget && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/55 p-4" onClick={() => setDeleteTarget(null)}>
+          <div
+            role="alertdialog"
+            aria-modal="true"
+            aria-labelledby="opt-delete-title"
             onClick={(e) => e.stopPropagation()}
-            className="max-h-[90vh] w-full max-w-lg overflow-y-auto rounded-lg bg-panel p-6 shadow-pop"
+            className="w-full max-w-md rounded-lg bg-panel p-6 shadow-pop"
           >
-            <div className="mb-4 flex items-center justify-between">
-              <h2 className="font-display text-lg font-bold text-tinta">Tambah Master OPT</h2>
-              <button type="button" onClick={() => setMasterOpen(false)} aria-label="Tutup">
-                <X size={20} aria-hidden="true" />
-              </button>
+            <h2 id="opt-delete-title" className="font-display text-lg font-bold text-tinta">Hapus {deleteTarget.name}?</h2>
+            <p className="mt-2 text-sm text-tinta2">
+              OPT {deleteTarget.code} disembunyikan dari katalog dan pilihan form laporan. Laporan lama yang memakai
+              OPT ini tetap tersimpan. Data bisa dipulihkan oleh admin dari database.
+            </p>
+            {deleteMutation.isError && (
+              <Alert variant="destructive" className="mt-3 text-xs font-semibold text-chip-ditolak-fg">
+                {deleteMutation.error instanceof Error ? deleteMutation.error.message : 'Gagal menghapus OPT.'}
+              </Alert>
+            )}
+            <div className="mt-5 flex justify-end gap-2">
+              <Button type="button" onClick={() => setDeleteTarget(null)} className="min-h-10 rounded-md border border-garis px-4 text-sm font-semibold text-tinta2">
+                Batal
+              </Button>
+              <Button
+                type="button"
+                autoFocus
+                disabled={deleteMutation.isPending}
+                onClick={() => deleteMutation.mutate(deleteTarget.id)}
+                className="inline-flex min-h-10 items-center gap-1.5 rounded-md bg-chip-ditolak-fg px-4 text-sm font-bold text-white disabled:opacity-60"
+              >
+                <Trash2 size={15} aria-hidden="true" /> Hapus
+              </Button>
             </div>
-            {formError && <p role="alert" className="mb-3 rounded-md border border-chip-ditolak-bg bg-chip-ditolak-bg/40 px-3 py-2 text-xs font-semibold text-chip-ditolak-fg">{formError}</p>}
-            <div className="grid gap-3 sm:grid-cols-2">
-              <label className="block">
-                <span className="mb-1 block text-xs font-semibold text-tinta2">Kode OPT *</span>
-                <input required value={optForm.code} onChange={(e) => setOptForm({ ...optForm, code: e.target.value })} placeholder="OPT-PADI-XXX" className="w-full rounded-md border border-garis bg-panel2 px-3 py-2.5 text-sm text-tinta" />
-              </label>
-              <label className="block">
-                <span className="mb-1 block text-xs font-semibold text-tinta2">Nama OPT *</span>
-                <input required value={optForm.name} onChange={(e) => setOptForm({ ...optForm, name: e.target.value })} className="w-full rounded-md border border-garis bg-panel2 px-3 py-2.5 text-sm text-tinta" />
-              </label>
-              <label className="block sm:col-span-2">
-                <span className="mb-1 block text-xs font-semibold text-tinta2">Nama ilmiah</span>
-                <input value={optForm.scientific_name} onChange={(e) => setOptForm({ ...optForm, scientific_name: e.target.value })} className="w-full rounded-md border border-garis bg-panel2 px-3 py-2.5 text-sm text-tinta" />
-              </label>
-              <label className="block">
-                <span className="mb-1 block text-xs font-semibold text-tinta2">Kategori</span>
-                <select value={optForm.category} onChange={(e) => setOptForm({ ...optForm, category: e.target.value })} className="w-full rounded-md border border-garis bg-panel2 px-3 py-2.5 text-sm text-tinta">
-                  <option value="hama">Hama</option><option value="penyakit">Penyakit</option><option value="gulma">Gulma</option>
-                </select>
-              </label>
-              <label className="block">
-                <span className="mb-1 block text-xs font-semibold text-tinta2">Komoditas sasaran</span>
-                <input value={optForm.target_crop} onChange={(e) => setOptForm({ ...optForm, target_crop: e.target.value })} className="w-full rounded-md border border-garis bg-panel2 px-3 py-2.5 text-sm text-tinta" />
-              </label>
-              <label className="block sm:col-span-2">
-                <span className="mb-1 block text-xs font-semibold text-tinta2">Deskripsi</span>
-                <textarea value={optForm.description} onChange={(e) => setOptForm({ ...optForm, description: e.target.value })} className="w-full rounded-md border border-garis bg-panel2 px-3 py-2.5 text-sm text-tinta" />
-              </label>
-              <button type="submit" disabled={saving} className="sm:col-span-2 inline-flex min-h-11 items-center justify-center rounded-md bg-cta px-4 text-sm font-bold text-ctafg disabled:opacity-60">
-                {saving ? <Loader2 size={17} className="animate-spin" aria-hidden="true" /> : 'Simpan Master OPT'}
-              </button>
-            </div>
-          </form>
+          </div>
         </div>
       )}
 
       {/* Modal Usulan OPT */}
       {proposalOpen && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/55 p-4" onClick={() => setProposalOpen(false)}>
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/55 p-4" onClick={closeProposalForm}>
           <form
             onSubmit={(e) => void submitProposal(e)}
             onClick={(e) => e.stopPropagation()}
@@ -415,41 +515,92 @@ export function OptsPage() {
           >
             <div className="mb-4 flex items-center justify-between">
               <h2 className="font-display text-lg font-bold text-tinta">Usulkan OPT Baru</h2>
-              <button type="button" onClick={() => setProposalOpen(false)} aria-label="Tutup">
+              <Button type="button" onClick={closeProposalForm} aria-label="Tutup">
                 <X size={20} aria-hidden="true" />
-              </button>
+              </Button>
             </div>
-            {formError && <p role="alert" className="mb-3 rounded-md border border-chip-ditolak-bg bg-chip-ditolak-bg/40 px-3 py-2 text-xs font-semibold text-chip-ditolak-fg">{formError}</p>}
+            {formError && <Alert variant="destructive" className="mb-3 rounded-md border border-chip-ditolak-bg bg-chip-ditolak-bg/40 px-3 py-2 text-xs font-semibold text-chip-ditolak-fg">{formError}</Alert>}
             <div className="grid gap-3 sm:grid-cols-2">
-              <label className="block sm:col-span-2">
+              <Label className="block sm:col-span-2">
                 <span className="mb-1 block text-xs font-semibold text-tinta2">Nama OPT yang ditemukan *</span>
-                <input required value={proposalForm.name} onChange={(e) => setProposalForm({ ...proposalForm, name: e.target.value })} className="w-full rounded-md border border-garis bg-panel2 px-3 py-2.5 text-sm text-tinta" />
-              </label>
-              <label className="block sm:col-span-2">
-                <span className="mb-1 block text-xs font-semibold text-tinta2">Nama ilmiah / nama lokal</span>
-                <input value={proposalForm.scientific_name} onChange={(e) => setProposalForm({ ...proposalForm, scientific_name: e.target.value })} placeholder="Nama ilmiah" className="w-full rounded-md border border-garis bg-panel2 px-3 py-2.5 text-sm text-tinta" />
-              </label>
-              <label className="block">
+                <Input required value={proposalForm.name} onChange={(e) => setProposalForm({ ...proposalForm, name: e.target.value })} className="w-full rounded-md border border-garis bg-panel2 px-3 py-2.5 text-sm text-tinta" />
+              </Label>
+              <Label className="block sm:col-span-2">
+                <span className="mb-1 block text-xs font-semibold text-tinta2">Foto OPT *</span>
+                {proposalPhotoUrl && (
+                  <div className="mb-2 space-y-2">
+                    <img
+                      src={proposalPhotoUrl}
+                      alt="Pratinjau foto OPT"
+                      className="h-40 w-full rounded-md border border-garis object-cover"
+                    />
+                    <div className="flex flex-wrap gap-2">
+                      <Button
+                        type="button"
+                        variant="outline"
+                        onClick={() => proposalPhotoInputRef.current?.click()}
+                        className="inline-flex min-h-10 items-center gap-1.5 rounded-md px-3 text-xs font-bold"
+                      >
+                        <Camera size={14} aria-hidden="true" /> Ganti foto
+                      </Button>
+                      <Button
+                        type="button"
+                        variant="outline"
+                        onClick={resetProposalPhoto}
+                        className="inline-flex min-h-10 items-center gap-1.5 rounded-md px-3 text-xs font-bold"
+                      >
+                        <X size={14} aria-hidden="true" /> Hapus foto
+                      </Button>
+                    </div>
+                  </div>
+                )}
+                <Input
+                  ref={proposalPhotoInputRef}
+                  type="file"
+                  accept="image/jpeg,image/png,image/webp"
+                  required
+                  onChange={(event) => {
+                    event.currentTarget.setCustomValidity('');
+                    setProposalPhotoFile(event.target.files?.[0] ?? null);
+                  }}
+                  onInvalid={(event) => event.currentTarget.setCustomValidity('Foto OPT wajib diunggah.')}
+                  className="w-full rounded-md border border-garis bg-panel2 px-3 py-2 text-sm text-tinta file:mr-3 file:rounded-md file:border-0 file:bg-cta file:px-3 file:py-1.5 file:text-xs file:font-bold file:text-ctafg"
+                />
+                <span className="mt-1 block text-[11px] text-tinta3">
+                  Wajib. Foto jelas gejala/hama di lapangan (JPEG/PNG/WebP).
+                </span>
+              </Label>
+              <Label className="block sm:col-span-2">
+                <span className="mb-1 block text-xs font-semibold text-tinta2">Nama ilmiah</span>
+                <Input value={proposalForm.scientific_name} onChange={(e) => setProposalForm({ ...proposalForm, scientific_name: e.target.value })} placeholder="Bila diketahui" className="w-full rounded-md border border-garis bg-panel2 px-3 py-2.5 text-sm text-tinta" />
+              </Label>
+              <Label className="block sm:col-span-2">
+                <span className="mb-1 block text-xs font-semibold text-tinta2">Nama lokal</span>
+                <Input value={proposalForm.local_name} onChange={(e) => setProposalForm({ ...proposalForm, local_name: e.target.value })} placeholder="Sebutan petani setempat" className="w-full rounded-md border border-garis bg-panel2 px-3 py-2.5 text-sm text-tinta" />
+              </Label>
+              <Label className="block">
                 <span className="mb-1 block text-xs font-semibold text-tinta2">Kategori</span>
-                <select value={proposalForm.category} onChange={(e) => setProposalForm({ ...proposalForm, category: e.target.value })} className="w-full rounded-md border border-garis bg-panel2 px-3 py-2.5 text-sm text-tinta">
-                  <option value="hama">Hama</option><option value="penyakit">Penyakit</option><option value="gulma">Gulma</option>
-                </select>
-              </label>
-              <label className="block">
+                <SelectField value={proposalForm.category} onChange={(e) => setProposalForm({ ...proposalForm, category: e.target.value })} className="w-full rounded-md border border-garis bg-panel2 px-3 py-2.5 text-sm text-tinta">
+                  {OPT_CATEGORIES.map(({ value, label }) => <option key={value} value={value}>{label}</option>)}
+                </SelectField>
+              </Label>
+              <Label className="block">
                 <span className="mb-1 block text-xs font-semibold text-tinta2">Komoditas sasaran</span>
-                <input value={proposalForm.target_crop} onChange={(e) => setProposalForm({ ...proposalForm, target_crop: e.target.value })} className="w-full rounded-md border border-garis bg-panel2 px-3 py-2.5 text-sm text-tinta" />
-              </label>
-              <label className="block sm:col-span-2">
+                <SelectField value={proposalForm.target_crop} onChange={(e) => setProposalForm({ ...proposalForm, target_crop: e.target.value })} className="w-full rounded-md border border-garis bg-panel2 px-3 py-2.5 text-sm text-tinta">
+                  {OPT_TARGET_CROPS.map(({ value, label }) => <option key={value} value={value}>{label}</option>)}
+                </SelectField>
+              </Label>
+              <Label className="block sm:col-span-2">
                 <span className="mb-1 block text-xs font-semibold text-tinta2">Gejala serangan</span>
-                <textarea value={proposalForm.attack_signs} onChange={(e) => setProposalForm({ ...proposalForm, attack_signs: e.target.value })} className="w-full rounded-md border border-garis bg-panel2 px-3 py-2.5 text-sm text-tinta" />
-              </label>
-              <label className="block sm:col-span-2">
+                <Textarea value={proposalForm.attack_signs} onChange={(e) => setProposalForm({ ...proposalForm, attack_signs: e.target.value })} className="w-full rounded-md border border-garis bg-panel2 px-3 py-2.5 text-sm text-tinta" />
+              </Label>
+              <Label className="block sm:col-span-2">
                 <span className="mb-1 block text-xs font-semibold text-tinta2">Deskripsi</span>
-                <textarea value={proposalForm.description} onChange={(e) => setProposalForm({ ...proposalForm, description: e.target.value })} className="w-full rounded-md border border-garis bg-panel2 px-3 py-2.5 text-sm text-tinta" />
-              </label>
-              <button type="submit" disabled={saving} className="sm:col-span-2 inline-flex min-h-11 items-center justify-center rounded-md bg-cta px-4 text-sm font-bold text-ctafg disabled:opacity-60">
+                <Textarea value={proposalForm.description} onChange={(e) => setProposalForm({ ...proposalForm, description: e.target.value })} className="w-full rounded-md border border-garis bg-panel2 px-3 py-2.5 text-sm text-tinta" />
+              </Label>
+              <Button type="submit" disabled={saving} className="sm:col-span-2 inline-flex min-h-11 items-center justify-center rounded-md bg-cta px-4 text-sm font-bold text-ctafg disabled:opacity-60">
                 {saving ? <Loader2 size={17} className="animate-spin" aria-hidden="true" /> : 'Kirim Usulan'}
-              </button>
+              </Button>
             </div>
           </form>
         </div>
@@ -468,17 +619,17 @@ export function OptsPage() {
           >
             <div className="mb-4 flex items-center justify-between">
               <h2 className="font-display text-lg font-bold text-tinta">Tolak Usulan OPT</h2>
-              <button type="button" onClick={() => setRejectTarget(null)} aria-label="Tutup">
+              <Button type="button" onClick={() => setRejectTarget(null)} aria-label="Tutup">
                 <X size={20} aria-hidden="true" />
-              </button>
+              </Button>
             </div>
-            <label className="block">
+            <Label className="block">
               <span className="mb-1 block text-xs font-semibold text-tinta2">Catatan penolakan *</span>
-              <textarea required minLength={5} value={rejectNotes} onChange={(e) => setRejectNotes(e.target.value)} className="w-full rounded-md border border-garis bg-panel2 px-3 py-2.5 text-sm text-tinta" placeholder="Alasan penolakan (minimal 5 karakter)" />
-            </label>
-            <button type="submit" disabled={rejectMutation.isPending} className="mt-4 inline-flex min-h-11 w-full items-center justify-center rounded-md bg-chip-ditolak-fg px-4 text-sm font-bold text-white disabled:opacity-60">
+              <Textarea required minLength={5} value={rejectNotes} onChange={(e) => setRejectNotes(e.target.value)} className="w-full rounded-md border border-garis bg-panel2 px-3 py-2.5 text-sm text-tinta" placeholder="Alasan penolakan (minimal 5 karakter)" />
+            </Label>
+            <Button type="submit" disabled={rejectMutation.isPending} className="mt-4 inline-flex min-h-11 w-full items-center justify-center rounded-md bg-chip-ditolak-fg px-4 text-sm font-bold text-white disabled:opacity-60">
               Kirim Penolakan
-            </button>
+            </Button>
           </form>
         </div>
       )}
@@ -508,7 +659,7 @@ export function OptsPage() {
                   <p className="text-xs italic text-tinta3">{selected.scientific_name}</p>
                 )}
               </div>
-              <button
+              <Button
                 type="button"
                 onClick={() => setSelected(null)}
                 autoFocus
@@ -516,15 +667,34 @@ export function OptsPage() {
                 className="flex h-11 w-11 shrink-0 items-center justify-center rounded-md text-tinta3 transition-colors hover:bg-panel2 hover:text-tinta"
               >
                 <X size={22} aria-hidden="true" />
-              </button>
+              </Button>
             </div>
             <div className="px-6 py-5">
-              {selected.photo_url && (
-                <img
-                  src={selected.photo_url}
-                  alt={`Ilustrasi skematis ${selected.name}`}
-                  className="h-40 w-full rounded-md border border-garis object-contain bg-panel2"
-                />
+              {(selected.photo_url || selected.illustration_url) && (
+                <figure>
+                  <OptImage
+                    key={selected.id}
+                    opt={selected}
+                    className="h-56 w-full rounded-md border border-garis bg-panel2 object-contain sm:h-72"
+                  />
+                  {selected.photo_credit && (
+                    <figcaption className="mt-1.5 text-[11px] leading-4 text-tinta3">
+                      Foto:{' '}
+                      {selected.photo_source_url ? (
+                        <a href={selected.photo_source_url} target="_blank" rel="noopener noreferrer" className="underline underline-offset-2 hover:text-tinta">
+                          {selected.photo_credit}
+                        </a>
+                      ) : selected.photo_credit}
+                      {' · '}
+                      {selected.photo_license_url ? (
+                        <a href={selected.photo_license_url} target="_blank" rel="noopener noreferrer license" className="underline underline-offset-2 hover:text-tinta">
+                          {selected.photo_license}
+                        </a>
+                      ) : selected.photo_license}
+                      {' · via Wikimedia Commons, diperkecil & dikonversi ke WebP'}
+                    </figcaption>
+                  )}
+                </figure>
               )}
               <Section title="Deskripsi">{selected.description}</Section>
               {selected.attack_signs && (
@@ -544,6 +714,29 @@ export function OptsPage() {
         </div>
       )}
     </div>
+  );
+}
+
+/** Foto asli bila ada; jatuh ke ilustrasi skematis bila foto kosong / gagal dimuat. */
+function OptImage({ opt, className, lazy = false }: { opt: OptItem; className: string; lazy?: boolean }) {
+  const [failed, setFailed] = useState(false);
+  const usePhoto = !!opt.photo_url && !failed;
+  const src = usePhoto ? opt.photo_url : opt.illustration_url;
+  if (!src) {
+    return (
+      <div className="flex h-full items-center justify-center">
+        <Bug size={56} className="text-tinta3" aria-hidden="true" />
+      </div>
+    );
+  }
+  return (
+    <img
+      src={src}
+      alt={usePhoto ? `Foto ${opt.name}` : `Ilustrasi skematis ${opt.name}`}
+      loading={lazy ? 'lazy' : undefined}
+      onError={() => setFailed(true)}
+      className={usePhoto ? className : className.replace('object-cover', 'object-contain')}
+    />
   );
 }
 

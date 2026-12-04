@@ -1,9 +1,14 @@
-import { ChevronLeft, ChevronRight, FileText, Loader2, PenLine } from 'lucide-react';
+import { FileText, Loader2, PenLine } from 'lucide-react';
 import { Link, useSearchParams } from 'react-router-dom';
 import { useQuery } from '@tanstack/react-query';
 import { EmptyState } from '../components/EmptyState';
 import { KpiCard } from '../components/KpiCard';
 import { StatusBadge } from '../components/StatusBadge';
+import { Alert, AlertDescription } from '@/components/ui/alert';
+import { Button } from '@/components/ui/button';
+import { SelectField } from '@/components/ui/select-field';
+import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
+import { TablePagination } from '@/components/ui/table-pagination';
 import { getReportMetrics, listDistricts, listReports } from '../lib/api';
 import { useAuth } from '../lib/auth';
 import { REPORT_STATUS_LABEL, REPORT_TYPE_LABEL, type ReportStatus } from '../lib/types';
@@ -27,9 +32,10 @@ export function ReportsPage() {
   const subround = searchParams.get('subround') ?? '';
   const quarter = searchParams.get('quarter') ?? '';
   const page = Math.max(1, Number(searchParams.get('page') ?? '1') || 1);
+  const perPage = Number(searchParams.get('per_page') ?? '10') || 10;
 
   const query = useQuery({
-    queryKey: ['reports', { status, report_type: reportType, district_id: districtId, subround, quarter, page }],
+    queryKey: ['reports', { status, report_type: reportType, district_id: districtId, subround, quarter, page, per_page: perPage }],
     queryFn: () =>
       listReports({
         status: status === 'all' ? undefined : status,
@@ -38,6 +44,7 @@ export function ReportsPage() {
         subround: subround ? Number(subround) : undefined,
         quarter: quarter ? Number(quarter) : undefined,
         page,
+        per_page: perPage,
       }),
     placeholderData: (previous) => previous,
   });
@@ -106,11 +113,13 @@ export function ReportsPage() {
           const active = status === item;
           const label = item === 'all' ? 'Semua' : REPORT_STATUS_LABEL[item];
           return (
-            <button
+            <Button
               key={item}
+              type="button"
               role="tab"
               aria-selected={active}
               onClick={() => setParams({ status: item === 'all' ? null : item })}
+              size="sm"
               className={`min-h-10 shrink-0 rounded-full border px-4 text-xs font-bold transition-colors ${
                 active
                   ? 'border-cta bg-cta text-ctafg'
@@ -118,10 +127,10 @@ export function ReportsPage() {
               }`}
             >
               {label}
-            </button>
+            </Button>
           );
         })}
-        <select
+        <SelectField
           aria-label="Filter jenis laporan"
           className="ml-auto min-h-10 shrink-0 rounded-full border border-garis bg-panel px-3 text-xs font-semibold text-tinta2 focus:outline-none focus:ring-2 focus:ring-cta"
           value={reportType}
@@ -131,8 +140,8 @@ export function ReportsPage() {
           {(Object.keys(REPORT_TYPE_LABEL) as Array<keyof typeof REPORT_TYPE_LABEL>).map((type) => (
             <option key={type} value={type}>{REPORT_TYPE_LABEL[type]}</option>
           ))}
-        </select>
-        <select
+        </SelectField>
+        <SelectField
           aria-label="Filter subround"
           className="min-h-10 shrink-0 rounded-full border border-garis bg-panel px-3 text-xs font-semibold text-tinta2 focus:outline-none focus:ring-2 focus:ring-cta"
           value={subround}
@@ -142,8 +151,8 @@ export function ReportsPage() {
           <option value="1">SR I</option>
           <option value="2">SR II</option>
           <option value="3">SR III</option>
-        </select>
-        <select
+        </SelectField>
+        <SelectField
           aria-label="Filter triwulan"
           className="min-h-10 shrink-0 rounded-full border border-garis bg-panel px-3 text-xs font-semibold text-tinta2 focus:outline-none focus:ring-2 focus:ring-cta"
           value={quarter}
@@ -154,8 +163,8 @@ export function ReportsPage() {
           <option value="2">Tw II</option>
           <option value="3">Tw III</option>
           <option value="4">Tw IV</option>
-        </select>
-        <select
+        </SelectField>
+        <SelectField
           aria-label="Filter kecamatan"
           className="min-h-10 shrink-0 rounded-full border border-garis bg-panel px-3 text-xs font-semibold text-tinta2 focus:outline-none focus:ring-2 focus:ring-cta"
           value={districtId ?? ''}
@@ -167,7 +176,7 @@ export function ReportsPage() {
               {district.code} — {district.name}
             </option>
           ))}
-        </select>
+        </SelectField>
       </div>
 
       {query.isLoading ? (
@@ -175,9 +184,11 @@ export function ReportsPage() {
           <Loader2 size={28} className="animate-spin text-tinta3" aria-hidden="true" />
         </div>
       ) : query.isError ? (
-        <p role="alert" className="rounded-md border border-chip-ditolak-bg bg-chip-ditolak-bg/40 px-4 py-3 text-sm font-semibold text-chip-ditolak-fg">
-          Gagal memuat daftar laporan. {(query.error as Error)?.message}
-        </p>
+        <Alert variant="destructive" className="border-chip-ditolak-bg bg-chip-ditolak-bg/40 text-chip-ditolak-fg">
+          <AlertDescription className="text-sm font-semibold">
+            Gagal memuat daftar laporan. {(query.error as Error)?.message}
+          </AlertDescription>
+        </Alert>
       ) : reports.length === 0 ? (
         <EmptyState
           icon={FileText}
@@ -199,36 +210,44 @@ export function ReportsPage() {
         <>
           {/* Tabel — desktop */}
           <div className="hidden overflow-hidden rounded-lg border border-garis bg-panel shadow-card md:block">
-            <table className="w-full text-sm">
-              <thead>
-                <tr className="border-b border-garis text-left text-[11px] uppercase tracking-wider text-tinta3">
-                  <th className="px-4 py-3 font-semibold">Nomor</th>
-                  <th className="px-4 py-3 font-semibold">Jenis</th>
-                  <th className="px-4 py-3 font-semibold">Wilayah</th>
-                  <th className="px-4 py-3 font-semibold">Tanggal</th>
-                  <th className="px-4 py-3 font-semibold">Pelapor</th>
-                  <th className="px-4 py-3 font-semibold">Status</th>
-                </tr>
-              </thead>
-              <tbody className="divide-y divide-garis">
+            <Table className="text-sm">
+              <TableHeader>
+                <TableRow className="border-b border-garis text-left text-[11px] uppercase tracking-wider text-tinta3 hover:bg-transparent">
+                  <TableHead className="px-4 py-3 font-semibold">Nomor</TableHead>
+                  <TableHead className="px-4 py-3 font-semibold">Jenis</TableHead>
+                  <TableHead className="px-4 py-3 font-semibold">Wilayah</TableHead>
+                  <TableHead className="px-4 py-3 font-semibold">Tanggal</TableHead>
+                  <TableHead className="px-4 py-3 font-semibold">Pelapor</TableHead>
+                  <TableHead className="px-4 py-3 font-semibold">Status</TableHead>
+                </TableRow>
+              </TableHeader>
+              <TableBody className="divide-y divide-garis">
                 {reports.map((report) => (
-                  <tr key={report.id} className="transition-colors hover:bg-panel2">
-                    <td className="px-4 py-3">
+                  <TableRow key={report.id} className="transition-colors hover:bg-panel2">
+                    <TableCell className="px-4 py-3">
                       <Link to={`/reports/${report.id}`} className="font-mono text-xs font-semibold text-cta underline underline-offset-2 hover:text-sawah800">
                         {report.report_number ?? 'DRAF'}
                       </Link>
-                    </td>
-                    <td className="px-4 py-3 text-tinta2">{REPORT_TYPE_LABEL[report.report_type]}</td>
-                    <td className="px-4 py-3 text-tinta2">{report.district?.name ?? '—'}</td>
-                    <td className="px-4 py-3 text-tinta2">{formatDateId(report.report_date)}</td>
-                    <td className="px-4 py-3 text-tinta2">{report.user?.name ?? '—'}</td>
-                    <td className="px-4 py-3">
+                    </TableCell>
+                    <TableCell className="px-4 py-3 text-tinta2">{REPORT_TYPE_LABEL[report.report_type]}</TableCell>
+                    <TableCell className="px-4 py-3 text-tinta2">{report.district?.name ?? '—'}</TableCell>
+                    <TableCell className="px-4 py-3 text-tinta2">{formatDateId(report.report_date)}</TableCell>
+                    <TableCell className="px-4 py-3 text-tinta2">{report.user?.name ?? '—'}</TableCell>
+                    <TableCell className="px-4 py-3">
                       <StatusBadge status={report.status} size="sm" />
-                    </td>
-                  </tr>
+                      {(report.quality_flags?.length ?? 0) > 0 ? (
+                        <span
+                          title={report.quality_flags?.map((flag) => flag.pesan).join('\n')}
+                          className="ml-1 inline-flex rounded-full bg-chip-warn-bg/40 px-2 py-0.5 text-[10px] font-bold text-chip-warn-fg"
+                        >
+                          ⚠ Mutu
+                        </span>
+                      ) : null}
+                    </TableCell>
+                  </TableRow>
                 ))}
-              </tbody>
-            </table>
+              </TableBody>
+            </Table>
           </div>
 
           {/* Kartu — mobile */}
@@ -246,35 +265,29 @@ export function ReportsPage() {
                     </span>
                     <span className="block text-[11px] text-tinta3">{formatDateId(report.report_date)}</span>
                   </span>
-                  <StatusBadge status={report.status} size="sm" />
+                  <span className="flex items-center gap-1">
+                    <StatusBadge status={report.status} size="sm" />
+                    {(report.quality_flags?.length ?? 0) > 0 ? (
+                      <span className="inline-flex rounded-full bg-chip-warn-bg/40 px-2 py-0.5 text-[10px] font-bold text-chip-warn-fg">⚠ Mutu</span>
+                    ) : null}
+                  </span>
                 </Link>
               </li>
             ))}
           </ul>
 
           {/* Paginasi */}
-          {meta && meta.last_page > 1 && (
-            <div className="flex items-center justify-between gap-3 pt-1">
-              <button
-                type="button"
-                disabled={page <= 1}
-                onClick={() => setParams({ page: String(page - 1) })}
-                className="inline-flex min-h-11 items-center gap-1 rounded-md border border-garis bg-panel px-4 text-sm font-semibold text-tinta2 disabled:opacity-40"
-              >
-                <ChevronLeft size={17} aria-hidden="true" /> Sebelumnya
-              </button>
-              <p className="text-xs font-medium text-tinta2">
-                Halaman {meta.current_page} dari {meta.last_page} · {meta.total} laporan
-              </p>
-              <button
-                type="button"
-                disabled={page >= meta.last_page}
-                onClick={() => setParams({ page: String(page + 1) })}
-                className="inline-flex min-h-11 items-center gap-1 rounded-md border border-garis bg-panel px-4 text-sm font-semibold text-tinta2 disabled:opacity-40"
-              >
-                Berikutnya <ChevronRight size={17} aria-hidden="true" />
-              </button>
-            </div>
+          {meta && meta.total > 0 && (
+            <TablePagination
+              page={meta.current_page}
+              pageCount={meta.last_page}
+              total={meta.total}
+              pageSize={perPage}
+              onPageChange={(p) => setParams({ page: String(p) })}
+              onPageSizeChange={(n) => setParams({ per_page: String(n) })}
+              itemLabel="laporan"
+              disabled={query.isFetching}
+            />
           )}
         </>
       )}

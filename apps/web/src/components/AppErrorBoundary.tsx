@@ -1,5 +1,7 @@
 import { Component, type ErrorInfo, type ReactNode } from 'react';
 import { AlertTriangle, RotateCcw } from 'lucide-react';
+import { Button } from '@/components/ui/button';
+import { Card } from '@/components/ui/card';
 
 interface Props {
   children: ReactNode;
@@ -30,7 +32,7 @@ export class AppErrorBoundary extends Component<Props, State> {
 
     return (
       <main className="flex min-h-screen items-center justify-center bg-panel p-6">
-        <div className="w-full max-w-lg rounded-xl border border-garis bg-panel2 p-6 text-center shadow-sm">
+        <Card className="w-full max-w-lg rounded-xl border border-garis bg-panel2 p-6 text-center shadow-sm">
           <AlertTriangle className="mx-auto text-amber-600" size={38} aria-hidden="true" />
           <h1 className="mt-3 font-display text-xl font-bold text-tinta">Halaman gagal dimuat</h1>
           <p className="mt-2 text-sm text-tinta2">
@@ -39,15 +41,15 @@ export class AppErrorBoundary extends Component<Props, State> {
           <pre className="mt-3 max-h-32 overflow-auto rounded-md bg-panel p-3 text-left text-[11px] text-tinta3">
             {error.message}
           </pre>
-          <button
+          <Button
             type="button"
             onClick={() => window.location.reload()}
             className="mt-5 inline-flex min-h-11 items-center gap-2 rounded-md bg-cta px-5 text-sm font-bold text-ctafg"
           >
             <RotateCcw size={16} aria-hidden="true" />
             Muat ulang
-          </button>
-        </div>
+          </Button>
+        </Card>
       </main>
     );
   }
