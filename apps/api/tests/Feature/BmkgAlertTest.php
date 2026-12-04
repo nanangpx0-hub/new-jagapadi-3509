@@ -80,7 +80,8 @@ final class BmkgAlertTest extends TestCase
 
     public function test_hanya_peringatan_yang_mengenai_jember_disimpan_dan_dinotifikasikan(): void
     {
-        $kaliwates = District::where('name', 'Kaliwates')->firstOrFail();
+        // Cari via kode wilayah BPS (stabil); nama bisa berubah kapitalisasi setelah bps:import-mfd.
+        $kaliwates = District::where('code', '3509710')->firstOrFail();
         $petugas = User::where('email', 'petugas@jagapadi.test')->firstOrFail();
         $petugas->update(['assigned_district_id' => $kaliwates->id]);
         $this->fakeFeed();
@@ -96,7 +97,7 @@ final class BmkgAlertTest extends TestCase
 
         $notif = AppNotification::where('user_id', $petugas->id)->where('type', 'bmkg_peringatan')->latest('id')->first();
         $this->assertNotNull($notif);
-        $this->assertStringContainsString('Kaliwates', $notif->body);
+        $this->assertStringContainsString($kaliwates->name, $notif->body);
 
         // Jalankan ulang: tidak ada unduhan detail atau notifikasi ganda.
         $before = AppNotification::where('type', 'bmkg_peringatan')->count();
