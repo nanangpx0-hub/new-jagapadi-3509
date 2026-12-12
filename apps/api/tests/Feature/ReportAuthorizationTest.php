@@ -61,12 +61,11 @@ final class ReportAuthorizationTest extends TestCase
     {
         $reportId = $this->createDraft($this->user('petugas'));
 
-        foreach (['viewer', 'statistisi', 'operator'] as $role) {
+        foreach (['viewer', 'statistisi', 'operator', 'admin', 'superadmin'] as $role) {
             $this->uploadPhoto($this->user($role), $reportId)->assertStatus(403);
         }
 
         $this->uploadPhoto($this->user('petugas'), $reportId)->assertStatus(201);
-        $this->uploadPhoto($this->user('admin'), $reportId)->assertStatus(201);
     }
 
     public function test_photo_cannot_be_added_after_submit(): void
@@ -77,7 +76,7 @@ final class ReportAuthorizationTest extends TestCase
         $this->actingAs($petugas)->postJson("/api/reports/{$reportId}/submit")->assertStatus(200);
 
         $this->uploadPhoto($petugas, $reportId)->assertStatus(422);
-        $this->uploadPhoto($this->user('admin'), $reportId)->assertStatus(422);
+        $this->uploadPhoto($this->user('admin'), $reportId)->assertStatus(403);
         $this->assertSame(1, Report::findOrFail($reportId)->photos()->count());
     }
 

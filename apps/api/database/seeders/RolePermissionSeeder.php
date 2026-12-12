@@ -46,15 +46,20 @@ class RolePermissionSeeder extends Seeder
             Permission::firstOrCreate(['name' => $permissionName, 'guard_name' => 'web']);
         }
 
+        $superadminPermissions = array_values(array_filter(
+            $permissions,
+            fn (string $permission): bool => $permission !== 'reports.create'
+        ));
+
         $adminPermissions = array_values(array_filter(
             $permissions,
-            fn (string $permission): bool => $permission !== 'system.manage'
+            fn (string $permission): bool => ! in_array($permission, ['system.manage', 'reports.create'], true)
         ));
 
         // Definisi 6 Role & Matriks Permission
         $rolePermissions = [
-            'superadmin' => $permissions, // Superadmin memiliki semua permission termasuk system.manage
-            'admin' => $adminPermissions, // Admin memiliki semua permission kecuali system.manage
+            'superadmin' => $superadminPermissions, // Superadmin memiliki semua permission kecuali reports.create
+            'admin' => $adminPermissions, // Admin memiliki semua permission kecuali system.manage dan reports.create
             'operator' => [
                 'regions.view',
                 'opts.view',

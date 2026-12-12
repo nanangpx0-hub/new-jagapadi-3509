@@ -79,13 +79,14 @@ final class PeriodClosureTest extends TestCase
     {
         Storage::fake('public');
         $admin = User::where('email', 'admin@jagapadi.test')->firstOrFail();
+        $operator = User::where('email', 'operator@jagapadi.test')->firstOrFail();
         $district = District::firstOrFail();
 
         $this->actingAs($admin)->postJson('/api/v1/periods/close', [
             'year' => 2090, 'period_type' => 'quarter', 'period_value' => 'Q1',
         ])->assertCreated();
 
-        $response = $this->actingAs($admin)->postJson('/api/reports', [
+        $response = $this->actingAs($operator)->post('/api/reports', [
             'report_type' => 'pest', 'action' => 'submit',
             'report_date' => '2090-04-03', 'event_date' => '2090-03-28',
             'district_id' => $district->id, 'commodity' => 'padi',

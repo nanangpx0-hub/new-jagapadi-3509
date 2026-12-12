@@ -29,10 +29,11 @@ final class EventDateTest extends TestCase
 
     public function test_tanggal_kejadian_menentukan_triwulan_rekap(): void
     {
+        $operator = User::where('email', 'operator@jagapadi.test')->firstOrFail();
         $admin = User::where('email', 'admin@jagapadi.test')->firstOrFail();
         $district = District::firstOrFail();
 
-        $response = $this->actingAs($admin)->postJson('/api/reports', $this->payload('2087-04-03', '2087-03-28'));
+        $response = $this->actingAs($operator)->postJson('/api/reports', $this->payload('2087-04-03', '2087-03-28'));
         $response->assertCreated()
             ->assertJsonPath('data.event_date', '2087-03-28')
             ->assertJsonPath('data.quarter', 1)
@@ -48,20 +49,20 @@ final class EventDateTest extends TestCase
 
     public function test_default_event_date_sama_dengan_tanggal_laporan(): void
     {
-        $admin = User::where('email', 'admin@jagapadi.test')->firstOrFail();
+        $operator = User::where('email', 'operator@jagapadi.test')->firstOrFail();
 
-        $response = $this->actingAs($admin)->postJson('/api/reports', $this->payload('2087-06-10'));
+        $response = $this->actingAs($operator)->postJson('/api/reports', $this->payload('2087-06-10'));
         $response->assertCreated()->assertJsonPath('data.event_date', '2087-06-10');
     }
 
     public function test_validasi_event_date(): void
     {
-        $admin = User::where('email', 'admin@jagapadi.test')->firstOrFail();
+        $operator = User::where('email', 'operator@jagapadi.test')->firstOrFail();
 
-        $this->actingAs($admin)->postJson('/api/reports', $this->payload('2087-06-10', '2087-06-11'))
+        $this->actingAs($operator)->postJson('/api/reports', $this->payload('2087-06-10', '2087-06-11'))
             ->assertUnprocessable()->assertJsonValidationErrors('event_date');
 
-        $this->actingAs($admin)->postJson('/api/reports', $this->payload('2087-06-10', '2086-01-01'))
+        $this->actingAs($operator)->postJson('/api/reports', $this->payload('2087-06-10', '2086-01-01'))
             ->assertUnprocessable()->assertJsonValidationErrors('event_date');
     }
 }
