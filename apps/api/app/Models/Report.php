@@ -47,6 +47,9 @@ class Report extends Model
     /** Status yang tetap dihitung dalam agregat (arsip = pernah terverifikasi). */
     public const AGGREGATABLE_STATUSES = [self::STATUS_VERIFIED, self::STATUS_ARCHIVED];
 
+    /** Role yang diberi notifikasi & berwenang memvalidasi laporan masuk (permission reports.verify). */
+    public const VALIDATOR_ROLES = ['superadmin', 'admin', 'operator'];
+
     protected $hidden = ['geom', 'submitted_ip'];
 
     protected $fillable = [

@@ -360,6 +360,7 @@ final class ReportLifecycleTest extends TestCase
     public function test_verifikator_can_verify_and_reject_report(): void
     {
         $petugas = User::where('email', 'petugas@jagapadi.test')->firstOrFail();
+        $operator = User::where('email', 'operator@jagapadi.test')->firstOrFail();
         $statistisi = User::where('email', 'statistisi@jagapadi.test')->firstOrFail();
         $district = District::firstOrFail();
         $village = Village::where('district_id', $district->id)->firstOrFail();
@@ -372,8 +373,13 @@ final class ReportLifecycleTest extends TestCase
             ->postJson("/api/reports/{$reportId}/verify");
         $forbiddenResponse->assertStatus(403);
 
-        // Statistisi memverifikasi laporan -> 200 OK
-        $verifyResponse = $this->actingAs($statistisi)
+        // Statistisi bukan validator -> 403 Forbidden
+        $this->actingAs($statistisi)
+            ->postJson("/api/reports/{$reportId}/verify")
+            ->assertStatus(403);
+
+        // Operator memvalidasi laporan -> 200 OK
+        $verifyResponse = $this->actingAs($operator)
             ->postJson("/api/reports/{$reportId}/verify", [
                 'notes' => 'Data serangan terkonfirmasi sesuai sampel lapangan.',
             ]);
@@ -387,7 +393,7 @@ final class ReportLifecycleTest extends TestCase
     public function test_operator_can_archive_verified_report(): void
     {
         $petugas = User::where('email', 'petugas@jagapadi.test')->firstOrFail();
-        $statistisi = User::where('email', 'statistisi@jagapadi.test')->firstOrFail();
+        $admin = User::where('email', 'admin@jagapadi.test')->firstOrFail();
         $operator = User::where('email', 'operator@jagapadi.test')->firstOrFail();
         $district = District::firstOrFail();
         $village = Village::where('district_id', $district->id)->firstOrFail();
@@ -395,7 +401,7 @@ final class ReportLifecycleTest extends TestCase
 
         $reportId = $this->createSubmittedPestReport($petugas, $district, $village, $opt);
 
-        $this->actingAs($statistisi)
+        $this->actingAs($admin)
             ->postJson("/api/reports/{$reportId}/verify", ['notes' => 'OK.'])
             ->assertStatus(200);
 

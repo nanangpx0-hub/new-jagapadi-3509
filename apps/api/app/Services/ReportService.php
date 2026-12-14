@@ -653,7 +653,7 @@ class ReportService
 
             $verifierIds = User::query()
                 ->where('is_active', true)
-                ->whereHas('roles', fn ($q) => $q->whereIn('name', ['operator', 'statistisi']))
+                ->whereHas('roles', fn ($q) => $q->whereIn('name', Report::VALIDATOR_ROLES))
                 ->pluck('id')
                 ->all();
             $this->notifyUsers(
@@ -680,7 +680,7 @@ class ReportService
     }
 
     /**
-     * Verifikasi laporan oleh verifikator (Admin / Operator / Statistisi).
+     * Validasi laporan oleh validator (Superadmin / Admin / Operator).
      */
     public function verifyReport(Report $report, User $actor, ?string $notes = null): Report
     {

@@ -95,13 +95,15 @@ final class PhenomenonFilterTest extends TestCase
         $this->assertSame(1, $default['regency']['total_reports']);
         $this->assertSame('terverifikasi', $default['data_status']);
 
+        // Kebijakan validasi: laporan belum tervalidasi TIDAK pernah masuk dashboard,
+        // walau klien meminta include_unverified / alias lamanya.
         $semua = $this->actingAs($admin)->getJson('/api/phenomena/summary?year='.$year.'&include_unverified=1')->assertOk()->json('data');
-        $this->assertSame(2, $semua['regency']['total_reports']);
-        $this->assertSame('termasuk_belum_terverifikasi', $semua['data_status']);
+        $this->assertSame(1, $semua['regency']['total_reports']);
+        $this->assertSame('terverifikasi', $semua['data_status']);
 
-        // Alias lama tetap diterima (deprecated).
+        // Alias lama tetap diterima (deprecated) tetapi diabaikan.
         $alias = $this->actingAs($admin)->getJson('/api/phenomena/summary?year='.$year.'&include_submitted=1')->assertOk()->json('data');
-        $this->assertSame(2, $alias['regency']['total_reports']);
+        $this->assertSame(1, $alias['regency']['total_reports']);
         $aliasLama = $this->actingAs($admin)->getJson('/api/phenomena/summary?year='.$year.'&only_verified=1')->assertOk()->json('data');
         $this->assertSame(1, $aliasLama['regency']['total_reports']);
     }

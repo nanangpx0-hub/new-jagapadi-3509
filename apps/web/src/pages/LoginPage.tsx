@@ -20,8 +20,8 @@ const DEMO_PASSWORD = SHOW_DEMO_LOGIN ? 'password' : '';
 
 const DEMO_ACCOUNTS = !SHOW_DEMO_LOGIN ? [] : [
   { email: 'petugas@jagapadi.test', label: 'Petugas lapangan', hint: 'mitra statistik / PPL' },
-  { email: 'operator@jagapadi.test', label: 'Operator data', hint: 'dinas kabupaten' },
-  { email: 'statistisi@jagapadi.test', label: 'Statistisi', hint: 'verifikator laporan' },
+  { email: 'operator@jagapadi.test', label: 'Operator data', hint: 'validator laporan' },
+  { email: 'statistisi@jagapadi.test', label: 'Statistisi', hint: 'analisis & tutup periode' },
   { email: 'admin@jagapadi.test', label: 'Admin', hint: 'kelola sistem & master' },
   { email: 'superadmin@jagapadi.test', label: 'Super Admin', hint: 'akses tertinggi sistem BPS 3509' },
   { email: 'viewer@jagapadi.test', label: 'Pimpinan', hint: 'baca dashboard & laporan resmi' },
@@ -91,7 +91,7 @@ export function LoginPage() {
           <ul className="mt-8 space-y-3 text-sm text-white/75">
             <li className="flex items-center gap-2.5">
               <ShieldCheck size={18} className="text-padi" aria-hidden="true" />
-              Data lapangan terverifikasi oleh statistisi sebelum terbit
+              Data lapangan divalidasi operator/admin sebelum terbit
             </li>
             <li className="flex items-center gap-2.5">
               <Leaf size={18} className="text-padi" aria-hidden="true" />

@@ -221,7 +221,7 @@ final class UjiDummyCommand extends Command
             ['petugas1', 'Petugas Uji Satu', 'petugas1.uji@jagapadi.test', 'petugas', 'MITRA-UJI-001'],
             ['petugas2', 'Petugas Uji Dua', 'petugas2.uji@jagapadi.test', 'petugas', 'MITRA-UJI-002'],
             ['petugas3', 'Petugas Uji Tiga', 'petugas3.uji@jagapadi.test', 'petugas', 'MITRA-UJI-003'],
-            ['verifikator', 'Verifikator Uji', 'verifikator.uji@jagapadi.test', 'statistisi', null],
+            ['verifikator', 'Verifikator Uji', 'verifikator.uji@jagapadi.test', 'operator', null],
         ];
 
         $districtIds = $this->districts->pluck('id')->values();
@@ -678,7 +678,7 @@ final class UjiDummyCommand extends Command
     {
         $plan = $this->matrixPlan();
         $creatorKeys = ['petugas1', 'petugas2', 'petugas3'];
-        $verifierKeys = ['verifikator', 'operator', 'statistisi'];
+        $verifierKeys = ['verifikator', 'operator', 'admin'];
         $archiverKeys = ['operator', 'admin'];
 
         $seq = $this->uuidSeq;

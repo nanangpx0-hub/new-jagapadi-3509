@@ -154,7 +154,7 @@ describe('Filter titik peta khusus role petugas (MapPage & HomePage)', () => {
     });
     const lastCall = mockMapView.mock.calls.at(-1)?.[0] as Report[];
     expect(lastCall.map((r) => r.id)).toEqual([101]);
-    expect(screen.getByText(/Hanya menampilkan titik laporan ber-GPS milik akun Anda/i)).toBeDefined();
+    expect(screen.getByText(/Titik laporan ber-GPS milik akun Anda yang sudah divalidasi/i)).toBeDefined();
   });
 
   it('HomePage peta dashboard tetap meneruskan semua titik untuk role non-petugas', async () => {
@@ -166,5 +166,23 @@ describe('Filter titik peta khusus role petugas (MapPage & HomePage)', () => {
     });
     const lastCall = mockMapView.mock.calls.at(-1)?.[0] as Report[];
     expect(lastCall.map((r) => r.id)).toEqual([101, 102]);
+  });
+
+  it('peta dashboard & halaman Peta hanya meminta laporan yang sudah divalidasi', async () => {
+    setupAuth(['statistisi'], 10);
+    renderWithProviders(<HomePage />);
+    await waitFor(() => {
+      expect(screen.getByTestId('mock-map-view')).toBeDefined();
+    });
+    expect(mockListReports).toHaveBeenCalledWith(expect.objectContaining({ verified_only: true }));
+
+    mockListReports.mockClear();
+    renderWithProviders(<MapPage />);
+    await waitFor(() => {
+      expect(mockListReports).toHaveBeenCalled();
+    });
+    for (const call of mockListReports.mock.calls) {
+      expect(call[0]).toEqual(expect.objectContaining({ verified_only: true }));
+    }
   });
 });

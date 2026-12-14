@@ -70,6 +70,11 @@ final class ReportController extends Controller
             $query->where('status', $request->query('status'));
         }
 
+        // Tampilan dashboard/peta: hanya laporan yang sudah divalidasi.
+        if ($request->boolean('verified_only')) {
+            $query->whereIn('status', Report::AGGREGATABLE_STATUSES);
+        }
+
         if ($request->filled('report_type')) {
             $query->where('report_type', $request->query('report_type'));
         }
@@ -118,7 +123,7 @@ final class ReportController extends Controller
 
     /**
      * Metrik ringkas untuk kartu KPI halaman Laporan (menghormati filter aktif).
-     * Luas terdampak: SUM affected_area_ha laporan non-Draf/Ditolak.
+     * Luas terdampak: SUM affected_area_ha laporan yang sudah divalidasi (Diverifikasi/Diarsipkan).
      */
     public function metrics(Request $request): JsonResponse
     {
@@ -136,7 +141,7 @@ final class ReportController extends Controller
         };
 
         $affected = (float) $scoped()
-            ->whereIn('reports.status', ['Submitted', 'Diverifikasi'])
+            ->whereIn('reports.status', Report::AGGREGATABLE_STATUSES)
             ->join('report_pest_details', 'reports.id', '=', 'report_pest_details.report_id')
             ->sum('report_pest_details.affected_area_ha');
 
@@ -245,7 +250,7 @@ final class ReportController extends Controller
         $user = $request->user();
 
         // Akses selaras dengan scoping index(): petugas/role lain hanya miliknya,
-        // viewer (pimpinan) hanya laporan resmi.
+        // viewer (pimpinan) hanya laporan yang sudah divalidasi.
         if (! $this->canViewReport($user, $report)) {
             return response()->json(['message' => 'Anda tidak memiliki akses ke laporan ini.'], 403);
         }
@@ -1035,7 +1040,7 @@ final class ReportController extends Controller
      * Cakupan baca laporan per pengguna (default-deny):
      * - 'own'      : petugas & role lain yang tidak dikenal -> hanya laporan miliknya
      * - 'all'      : superadmin/admin/operator/statistisi
-     * - 'official' : viewer (pimpinan) -> hanya laporan resmi (Submitted/Diverifikasi)
+     * - 'official' : viewer (pimpinan) -> hanya laporan yang sudah divalidasi (Diverifikasi/Diarsipkan)
      */
     private function reportScope(User $user): string
     {
@@ -1059,7 +1064,7 @@ final class ReportController extends Controller
     {
         match ($this->reportScope($user)) {
             'own' => $query->where('user_id', $user->id),
-            'official' => $query->whereIn('status', [Report::STATUS_SUBMITTED, Report::STATUS_VERIFIED]),
+            'official' => $query->whereIn('status', Report::AGGREGATABLE_STATUSES),
             default => null,
         };
     }
@@ -1068,7 +1073,7 @@ final class ReportController extends Controller
     {
         return match ($this->reportScope($user)) {
             'all' => true,
-            'official' => in_array($report->status, [Report::STATUS_SUBMITTED, Report::STATUS_VERIFIED], true),
+            'official' => in_array($report->status, Report::AGGREGATABLE_STATUSES, true),
             default => $report->user_id === $user->id,
         };
     }

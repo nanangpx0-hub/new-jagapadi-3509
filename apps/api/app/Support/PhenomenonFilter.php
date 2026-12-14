@@ -45,7 +45,11 @@ final class PhenomenonFilter
     ) {}
 
     /** Bangun filter sekaligus memvalidasi parameter permintaan. */
-    public static function fromRequest(Request $request): self
+    /**
+     * @param  bool  $allowUnverified  Hanya untuk pemanggil internal khusus validator
+     *                                 (monitoring verifikasi) yang perlu melihat antrean Submitted.
+     */
+    public static function fromRequest(Request $request, bool $allowUnverified = false): self
     {
         $validated = Validator::make($request->query(), [
             'year' => ['sometimes', 'integer', 'between:2000,2100'],
@@ -74,15 +78,13 @@ final class PhenomenonFilter
             ]);
         }
 
-        // Default KBP (P0-3): HANYA Diverifikasi. Parameter lama tetap jadi alias.
-        if (isset($validated['include_unverified'])) {
+        // Kebijakan validasi laporan: dashboard & agregat HANYA memuat laporan yang
+        // sudah divalidasi (Diverifikasi/Diarsipkan). Parameter include_unverified,
+        // include_submitted, dan only_verified tetap diterima demi kompatibilitas
+        // klien lama, tetapi tidak lagi dapat memasukkan laporan belum tervalidasi.
+        $onlyVerified = true;
+        if ($allowUnverified && isset($validated['include_unverified'])) {
             $onlyVerified = ! (bool) $validated['include_unverified'];
-        } elseif (isset($validated['include_submitted'])) {
-            $onlyVerified = ! (bool) $validated['include_submitted'];
-        } elseif (isset($validated['only_verified'])) {
-            $onlyVerified = (bool) $validated['only_verified'];
-        } else {
-            $onlyVerified = true;
         }
 
         $user = $request->user();

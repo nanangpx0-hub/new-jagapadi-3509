@@ -38,10 +38,8 @@ final class PestClusterController extends Controller
         $seesAll = ! $user->hasRole('petugas')
             && $user->hasAnyRole(['superadmin', 'admin', 'operator', 'statistisi', 'viewer']);
         $userId = $seesAll ? null : $user->id;
-        $clusterStatuses = "'".implode("', '", array_merge(
-            Report::AGGREGATABLE_STATUSES,
-            [Report::STATUS_SUBMITTED]
-        ))."'";
+        // Hanya laporan yang sudah divalidasi yang ikut dalam klaster dashboard/peta.
+        $clusterStatuses = "'".implode("', '", Report::AGGREGATABLE_STATUSES)."'";
 
         $rows = DB::select(<<<SQL
             WITH clustered AS (

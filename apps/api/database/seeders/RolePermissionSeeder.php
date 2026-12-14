@@ -77,11 +77,11 @@ class RolePermissionSeeder extends Seeder
                 'exports.generate',
                 'exports.microdata',
             ],
+            // Validasi laporan hanya oleh operator/admin/superadmin (kebijakan validasi laporan).
             'statistisi' => [
                 'regions.view',
                 'opts.view',
                 'reports.view',
-                'reports.verify',
                 'dashboard.view',
                 'reference-data.view',
                 'reference-data.manage',

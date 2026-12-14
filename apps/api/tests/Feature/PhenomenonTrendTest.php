@@ -114,7 +114,8 @@ final class PhenomenonTrendTest extends TestCase
             ->assertOk()
             ->json('data');
         $aprilSubmitted = collect($withSubmitted['months'])->firstWhere('month', 4);
-        $this->assertSame(1, $aprilSubmitted['total']);
+        // Laporan belum tervalidasi tidak masuk dashboard walau include_submitted=1.
+        $this->assertSame(0, $aprilSubmitted['total']);
     }
 
     public function test_filter_komoditas_dan_kecamatan_berlaku(): void

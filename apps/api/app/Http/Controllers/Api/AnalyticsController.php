@@ -123,7 +123,7 @@ final class AnalyticsController extends Controller
             $internalParams['quarter'] = (int) $validated['quarter'];
         }
         $monitoringRequest = Request::create('/api/phenomena/summary', 'GET', $internalParams);
-        $filter = PhenomenonFilter::fromRequest($monitoringRequest);
+        $filter = PhenomenonFilter::fromRequest($monitoringRequest, allowUnverified: true);
         $query = Report::query();
         $filter->applyToReportQuery($query);
         $reports = $query->get(['id', 'district_id', 'user_id', 'status', 'event_date', 'report_date', 'created_at']);

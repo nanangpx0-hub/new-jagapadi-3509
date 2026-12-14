@@ -162,9 +162,9 @@ Route::middleware(['auth:sanctum', 'password.changed', 'ai.readonly'])->group(fu
         Route::get('/accuracy', [AnalyticsController::class, 'accuracy'])
             ->middleware('permission:dashboard.view')->name('analytics.accuracy');
         Route::get('/mitra-workload', [AnalyticsController::class, 'mitraWorkload'])
-            ->middleware('permission:reports.verify')->name('analytics.mitra-workload');
+            ->middleware('permission:reports.verify|periods.close')->name('analytics.mitra-workload');
         Route::get('/monitoring', [AnalyticsController::class, 'monitoring'])
-            ->middleware('permission:reports.verify')->name('analytics.monitoring');
+            ->middleware('permission:reports.verify|periods.close')->name('analytics.monitoring');
         Route::get('/harvest-outlook', [StrategicDataController::class, 'harvestOutlook'])
             ->middleware('permission:reference-data.view')->name('analytics.harvest-outlook');
         Route::get('/rice-balance', [StrategicDataController::class, 'riceBalance'])

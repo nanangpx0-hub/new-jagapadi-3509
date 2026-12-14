@@ -72,6 +72,11 @@ export function HomePage() {
     queryKey: ['reports', { page: 1, scope: isPetugas ? user?.id : 'all' }],
     queryFn: () => listReports({ page: 1 }),
   });
+  // Peta sebaran dashboard hanya memuat laporan yang sudah divalidasi.
+  const mapSource = useQuery({
+    queryKey: ['reports', { page: 1, verified_only: true, scope: isPetugas ? user?.id : 'all' }],
+    queryFn: () => listReports({ page: 1, verified_only: true, has_coordinates: true }),
+  });
   const submitted = useQuery({
     queryKey: ['reports', { status: 'Submitted', page: 1 }],
     queryFn: () => listReports({ status: 'Submitted', page: 1 }),
@@ -90,7 +95,7 @@ export function HomePage() {
   });
 
   // Hanya laporan ber-GPS yang bisa jadi titik; untuk petugas dikunci ke titik milik akunnya sendiri.
-  const mapReports = (recent.data?.data ?? []).filter((r) => {
+  const mapReports = (mapSource.data?.data ?? []).filter((r) => {
     if (r.latitude == null || r.longitude == null) return false;
     if (isPetugas && user) {
       const ownerId = r.user_id ?? r.user?.id;
@@ -123,7 +128,7 @@ export function HomePage() {
             {greeting()}, {user?.name.split(' ')[0]}
           </h1>
           <p className="mt-0.5 text-xs text-tinta2">
-            Ringkasan {isVerifier ? 'laporan masuk se-kabupaten' : 'laporan lapangan Anda'} hari ini.
+            Ringkasan {isPetugas ? 'laporan lapangan Anda' : isVerifier ? 'laporan masuk se-kabupaten' : 'laporan tervalidasi se-kabupaten'} hari ini.
           </p>
         </div>
         {hasPermission('reports.create') && !isVerifier && (
@@ -165,11 +170,11 @@ export function HomePage() {
           title="Peta Sebaran Laporan"
           subtitle={
             isPetugas
-              ? 'Hanya menampilkan titik laporan ber-GPS milik akun Anda'
-              : 'Titik adalah laporan terbaru dengan koordinat GPS'
+              ? 'Titik laporan ber-GPS milik akun Anda yang sudah divalidasi'
+              : 'Titik adalah laporan tervalidasi terbaru dengan koordinat GPS'
           }
         >
-          {recent.isLoading ? (
+          {mapSource.isLoading ? (
             <div className="flex h-[380px] items-center justify-center sm:h-[420px]">
               <Loader2 size={28} className="animate-spin text-tinta3" aria-hidden="true" />
             </div>
@@ -180,8 +185,8 @@ export function HomePage() {
                 <MapLegend types={mapTypes} />
                 <p className="text-[11px] text-tinta3">
                   {mapReports.length > 0
-                    ? `Menampilkan ${mapReports.length} laporan terbaru ber-GPS · `
-                    : 'Belum ada laporan terbaru dengan koordinat GPS · '}
+                    ? `Menampilkan ${mapReports.length} laporan tervalidasi ber-GPS · `
+                    : 'Belum ada laporan tervalidasi dengan koordinat GPS · '}
                   <Link to="/reports" className="font-semibold text-cta underline underline-offset-2">
                     Lihat semua
                   </Link>
@@ -227,7 +232,7 @@ export function HomePage() {
           <Panel
             className="xl:col-span-2"
             title="Laporan Terbaru"
-            subtitle="Enam laporan terakhir yang Anda buat"
+            subtitle={isPetugas ? 'Enam laporan terakhir yang Anda buat' : 'Enam laporan terakhir yang dapat Anda akses'}
             actions={
               <Link
                 to="/reports"

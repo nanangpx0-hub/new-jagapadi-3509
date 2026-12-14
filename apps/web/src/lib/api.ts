@@ -479,6 +479,8 @@ export interface ListReportsParams {
   intensity_level?: string;
   /** Jumlah baris per halaman (server membatasi 5–100, default 15). */
   per_page?: number;
+  /** Hanya laporan yang sudah divalidasi (Diverifikasi/Diarsipkan) — untuk dashboard & peta. */
+  verified_only?: boolean;
 }
 
 export async function getReportMetrics(params: { report_type?: string; district_id?: number; subround?: number; quarter?: number } = {}): Promise<{
@@ -557,6 +559,7 @@ export async function listReports(params: ListReportsParams = {}): Promise<Pagin
   if (params.has_coordinates) query.set('has_coordinates', '1');
   if (params.intensity_level) query.set('intensity_level', params.intensity_level);
   if (params.per_page) query.set('per_page', String(params.per_page));
+  if (params.verified_only) query.set('verified_only', '1');
   const qs = query.toString();
   const res = await apiFetch<Paginated<Record<string, unknown>>>(`/api/reports${qs ? `?${qs}` : ''}`);
   return { ...res, data: (res.data ?? []).map(normalizeReport) };

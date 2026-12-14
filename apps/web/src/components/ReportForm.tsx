@@ -1333,7 +1333,7 @@ export function ReportForm({
         <div className="sticky top-4 space-y-3 rounded-lg border border-garis bg-panel p-5 shadow-card">
           <h2 className="font-display text-base font-bold tracking-tight text-tinta">Kirim Laporan</h2>
           <p className="text-xs text-tinta2">
-            Laporan akan divalidasi otomatis (batas desa, kelengkapan, foto) lalu masuk antrian verifikasi petugas/statistisi.
+            Laporan akan divalidasi otomatis (batas desa, kelengkapan, foto) lalu masuk antrean validasi operator/admin sebelum tampil di dashboard.
           </p>
 
           {error && (

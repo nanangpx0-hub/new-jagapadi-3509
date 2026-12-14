@@ -98,7 +98,7 @@ final class ReportAuthorizationTest extends TestCase
             ->assertStatus(200);
     }
 
-    public function test_viewer_cannot_view_draft_detail_but_can_view_submitted(): void
+    public function test_viewer_hanya_dapat_melihat_laporan_yang_sudah_divalidasi(): void
     {
         $petugas = $this->user('petugas');
         $viewer = $this->user('viewer');
@@ -108,6 +108,12 @@ final class ReportAuthorizationTest extends TestCase
 
         $this->uploadPhoto($petugas, $reportId)->assertStatus(201);
         $this->actingAs($petugas)->postJson("/api/reports/{$reportId}/submit")->assertStatus(200);
+
+        // Submitted = belum divalidasi -> viewer belum boleh melihat.
+        $this->actingAs($viewer)->getJson("/api/reports/{$reportId}")->assertStatus(403);
+
+        $this->actingAs($this->user('operator'))->postJson("/api/reports/{$reportId}/verify")->assertStatus(200);
+        $this->assertSame(Report::STATUS_VERIFIED, Report::findOrFail($reportId)->status);
 
         $this->actingAs($viewer)->getJson("/api/reports/{$reportId}")->assertStatus(200);
     }

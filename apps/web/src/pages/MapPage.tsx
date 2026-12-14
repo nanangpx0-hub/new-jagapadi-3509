@@ -41,10 +41,12 @@ export function MapPage() {
     // Filter jenis, kecamatan, periode, dan keparahan dikirim ke server dengan
     // has_coordinates=1, sehingga 45 laporan yang dimuat semuanya bisa dipetakan
     // dan sudah sesuai filter (bukan disaring dari 45 laporan terbaru saja).
-    queryKey: ['reports-map', isPetugas ? user?.id : 'all', reportType, subround, quarter, districtId, severity],
+    queryKey: ['reports-map', 'verified', isPetugas ? user?.id : 'all', reportType, subround, quarter, districtId, severity],
     queryFn: async () => {
       const params = {
         has_coordinates: true,
+        // Laporan belum tervalidasi tidak ditampilkan di peta/dashboard.
+        verified_only: true,
         report_type: reportType === 'all' ? undefined : reportType,
         district_id: districtId === 'all' ? undefined : districtId,
         subround: subround ? Number(subround) : undefined,
