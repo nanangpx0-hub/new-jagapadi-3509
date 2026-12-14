@@ -159,3 +159,17 @@ export async function requestPersistentStorage(): Promise<boolean> {
   return typeof navigator !== 'undefined' && !!navigator.storage?.persist
     ? navigator.storage.persist() : false;
 }
+
+/** Daftar antrian kirim milik pengguna (terbaru dulu) untuk layar Antrian di tampilan mobile. */
+export async function listOutbox(ownerId: string): Promise<OutboxItem[]> {
+  const db = await getFieldDB();
+  const items = await db.getAllFromIndex('outbox', 'by-owner', ownerId);
+  return items.sort((a, b) => b.created_at - a.created_at);
+}
+
+/** Daftar draf offline milik pengguna (terbaru dulu). */
+export async function listDrafts(ownerId: string): Promise<ReportDraft[]> {
+  const db = await getFieldDB();
+  const items = await db.getAllFromIndex('drafts', 'by-owner', ownerId);
+  return items.sort((a, b) => b.updated_at - a.updated_at);
+}

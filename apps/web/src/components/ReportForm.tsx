@@ -22,7 +22,7 @@ import { SelectField } from '@/components/ui/select-field';
 import { Textarea } from '@/components/ui/textarea';
 import { CascadingRegionSelect } from './CascadingRegionSelect';
 import { GpsMapPicker } from './GpsMapPicker';
-import { useFieldSync } from './AppShell';
+import { useFieldSync } from '../offline/field-sync';
 import { readExifMetadata, toReportDateInput } from '../offline/exif';
 import { compressPhoto } from '../offline/compress-image';
 import { saveDraft, uuid } from '../offline/database';
@@ -66,9 +66,12 @@ const OptItemCache = new Map<number, OptItem>();
 export function ReportForm({
   mode,
   report,
+  detailPath = (id: number) => `/reports/${id}`,
 }: {
   mode: 'create' | 'edit';
   report?: Report;
+  /** Rute detail setelah simpan/kirim; tampilan mobile memakai `/m/laporan/:id`. */
+  detailPath?: (id: number) => string;
 }) {
   const { user } = useAuth();
   const sync = useFieldSync();
@@ -77,8 +80,8 @@ export function ReportForm({
 
   const stableUuid = useRef(uuid()).current;
 
-  const [reportType, setReportType] = useState<ReportType>(
-    (report?.report_type as ReportType) ?? 'pest',
+  const [reportType, setReportType] = useState<ReportType | ''>(
+    (report?.report_type as ReportType) ?? '',
   );
   const todayLocalYmd = () => {
     const now = new Date();
@@ -359,10 +362,15 @@ export function ReportForm({
             ...(ownershipGroup ? { ownership_group: ownershipGroup } : {}),
           },
         };
+      case '':
+        return {};
     }
   };
 
   const buildPayload = (): ReportFormPayload => {
+    if (!reportType) {
+      throw new Error('Pilih jenis laporan terlebih dahulu.');
+    }
     // Blok Konteks Statistik BPS tidak ditampilkan untuk semua jenis laporan:
     // komoditas top-level diturunkan dari field domain (crop_type hama /
     // komoditas panen) agar tetap ikut fenomena PDRB, termasuk draf offline.
@@ -529,6 +537,7 @@ export function ReportForm({
   };
 
   const validateSubmit = (): string | null => {
+    if (!reportType) return 'Pilih jenis laporan terlebih dahulu.';
     if (!districtId) return 'Pilih kecamatan terlebih dahulu.';
     if (reportType === 'pest') {
       if (!optId) return 'Pilih OPT terlebih dahulu.';
@@ -565,6 +574,10 @@ export function ReportForm({
     setError(null);
     setNotice(null);
     try {
+      if (!reportType) {
+        setError('Pilih jenis laporan terlebih dahulu.');
+        return;
+      }
       if (mode === 'edit' && report) {
         // Foto baru yang dipilih tetap diunggah agar tidak hilang saat simpan draf.
         const compressed = await compressAll();
@@ -573,7 +586,7 @@ export function ReportForm({
         }
         const updated = await updateReport(report.id, buildPayload());
         void queryClient.invalidateQueries({ queryKey: ['report', report.id] });
-        navigate(`/reports/${updated.id}`, { state: { toast: 'Perubahan draf tersimpan.' } });
+        navigate(detailPath(updated.id), { state: { toast: 'Perubahan draf tersimpan.' } });
         return;
       }
       if (!navigator.onLine) {
@@ -588,7 +601,7 @@ export function ReportForm({
       );
       const created = await createReportWithPhotos({ ...buildPayload(), action: 'draft' }, files);
       void queryClient.invalidateQueries({ queryKey: ['reports'] });
-      navigate(`/reports/${created.id}`, { state: { toast: 'Draf laporan tersimpan.' } });
+      navigate(detailPath(created.id), { state: { toast: 'Draf laporan tersimpan.' } });
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Gagal menyimpan draf.');
     } finally {
@@ -621,7 +634,7 @@ export function ReportForm({
         const submitted = await submitReport(report.id);
         void queryClient.invalidateQueries({ queryKey: ['reports'] });
         void queryClient.invalidateQueries({ queryKey: ['report', report.id] });
-        navigate(`/reports/${submitted.id}`, {
+        navigate(detailPath(submitted.id), {
           replace: true,
           state: { toast: 'Laporan terkirim untuk verifikasi.' },
         });
@@ -633,7 +646,7 @@ export function ReportForm({
       );
       const created = await createReportWithPhotos({ ...buildPayload(), action: 'submit' }, files);
       void queryClient.invalidateQueries({ queryKey: ['reports'] });
-      navigate(`/reports/${created.id}`, {
+      navigate(detailPath(created.id), {
         replace: true,
         state: { toast: 'Laporan terkirim untuk verifikasi.' },
       });
@@ -863,8 +876,8 @@ export function ReportForm({
                     type="button"
                     onClick={() => setGpsMode(key)}
                     aria-pressed={gpsMode === key}
-                    className={`inline-flex min-h-10 items-center justify-center gap-1.5 rounded-md px-2 py-2 text-xs font-bold transition-colors sm:text-sm ${
-                      gpsMode === key ? 'bg-cta text-ctafg' : 'text-tinta2 hover:text-tinta'
+                    className={`inline-flex h-auto min-h-11 whitespace-normal items-center justify-center gap-1.5 rounded-md px-2 py-2 text-xs font-bold transition-colors sm:text-sm text-white hover:text-white ${
+                      gpsMode === key ? 'bg-cta hover:bg-cta ring-2 ring-inset ring-white/80' : 'bg-[color-mix(in_srgb,var(--cta)_85%,white)] hover:bg-cta'
                     }`}
                   >
                     <Icon size={15} aria-hidden="true" />
@@ -1005,30 +1018,30 @@ export function ReportForm({
               </p>
             </div>
             {mode === 'create' && (
-              <fieldset>
-                <legend className={labelClass}>Jenis laporan</legend>
-                <div className="grid grid-cols-2 gap-2 sm:grid-cols-3">
+              <div className="sm:col-span-2">
+                <Label className={labelClass} htmlFor="report_type">Jenis laporan *</Label>
+                <SelectField
+                  id="report_type"
+                  aria-required="true"
+                  className={inputClass}
+                  value={reportType}
+                  onChange={(e) => setReportType(e.target.value as ReportType | '')}
+                >
+                  <option value="">-- Pilih jenis laporan --</option>
                   {/* Jenis "Panen" tidak lagi bisa dipilih untuk laporan baru;
                       laporan Panen lama tetap tampil & bisa diedit. */}
                   {(Object.keys(REPORT_TYPE_LABEL) as ReportType[])
                     .filter((type) => type !== 'harvest')
                     .map((type) => (
-                    <Button
-                      key={type}
-                      type="button"
-                      onClick={() => setReportType(type)}
-                      aria-pressed={reportType === type}
-                      className={`min-h-11 rounded-md border px-2 py-2 text-xs font-semibold transition-colors sm:text-sm ${
-                        reportType === type
-                          ? 'border-cta bg-cta text-ctafg'
-                          : 'border-garis bg-panel2 text-tinta2 hover:text-tinta'
-                      }`}
-                    >
-                      {REPORT_TYPE_LABEL[type]}
-                    </Button>
-                  ))}
-                </div>
-              </fieldset>
+                      <option key={type} value={type}>{REPORT_TYPE_LABEL[type]}</option>
+                    ))}
+                </SelectField>
+                {reportType === '' && (
+                  <p className="mt-1 text-[11px] text-tinta3">
+                    Pilih jenis laporan untuk menampilkan isian berikutnya.
+                  </p>
+                )}
+              </div>
             )}
           </div>
 
@@ -1046,8 +1059,9 @@ export function ReportForm({
                     </div>
                     <Button
                       type="button"
+                      variant="outline"
                       onClick={clearOpt}
-                      className="inline-flex min-h-9 items-center gap-1 rounded-md px-2 text-xs font-semibold text-tinta2 hover:text-tinta"
+                      className="inline-flex min-h-9 items-center gap-1 rounded-md px-2 text-xs font-semibold text-tinta hover:text-tinta"
                       aria-label="Ganti OPT"
                     >
                       <X size={14} aria-hidden="true" /> Ganti
@@ -1087,19 +1101,20 @@ export function ReportForm({
                       <ul
                         id="opt-listbox"
                         role="listbox"
-                        className="absolute z-50 mt-1 max-h-72 w-full overflow-auto rounded-md border border-garis bg-panel p-1 text-tinta shadow-pop"
+                        className="absolute z-50 mt-1 max-h-80 w-full divide-y divide-garis overflow-auto rounded-md border border-garis bg-panel text-tinta shadow-pop"
                       >
                         {optItems.map((item) => (
                           <li key={item.id} role="option" aria-selected={false}>
                             <Button
                               type="button"
+                              variant="ghost"
                               onMouseDown={(e) => e.preventDefault()}
                               onClick={() => handleOptSelect(item)}
-                              className="flex w-full items-center rounded-sm px-2 py-1.5 text-sm hover:bg-accent hover:text-accent-foreground"
+                              className="flex h-auto min-h-12 w-full items-center justify-start whitespace-normal rounded-md px-3 py-2.5 text-left text-sm text-tinta hover:bg-panel2 hover:text-tinta focus-visible:bg-panel2"
                             >
                               <span className="min-w-0">
-                                <span className="block truncate font-medium text-tinta">{item.name}</span>
-                                <span className="block font-mono text-[11px] text-tinta3">
+                                <span className="block break-words text-sm font-semibold text-tinta">{item.name}</span>
+                                <span className="mt-0.5 block break-words font-mono text-xs text-tinta2">
                                   {item.code} · {item.category}
                                 </span>
                               </span>
@@ -1244,7 +1259,7 @@ export function ReportForm({
                 <Textarea id="action_taken" className={`${inputClass} min-h-20`} value={actionTaken} onChange={(e) => setActionTaken(e.target.value)} placeholder="Pembersihan saluran, pelaporan ke dinas, dll." />
               </div>
             </div>
-          ) : (
+          ) : reportType === '' ? null : (
             extraDomainForm()
           )}
         </Card>

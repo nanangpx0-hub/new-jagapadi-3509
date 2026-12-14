@@ -488,7 +488,7 @@ export function OptsPage() {
               </Alert>
             )}
             <div className="mt-5 flex justify-end gap-2">
-              <Button type="button" onClick={() => setDeleteTarget(null)} className="min-h-10 rounded-md border border-garis px-4 text-sm font-semibold text-tinta2">
+              <Button type="button" variant="outline" onClick={() => setDeleteTarget(null)} className="min-h-10 rounded-md border border-garis px-4 text-sm font-semibold text-tinta hover:bg-panel2 hover:text-tinta">
                 Batal
               </Button>
               <Button
@@ -664,7 +664,9 @@ export function OptsPage() {
                 onClick={() => setSelected(null)}
                 autoFocus
                 aria-label="Tutup"
-                className="flex h-11 w-11 shrink-0 items-center justify-center rounded-md text-tinta3 transition-colors hover:bg-panel2 hover:text-tinta"
+                variant="ghost"
+                size="icon"
+                className="shrink-0 text-tinta2 hover:bg-panel2 hover:text-tinta"
               >
                 <X size={22} aria-hidden="true" />
               </Button>

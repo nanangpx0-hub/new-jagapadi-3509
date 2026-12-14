@@ -8,6 +8,7 @@ import { Button } from '@/components/ui/button';
 import { Card } from '@/components/ui/card';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
+import { homePathFor } from '../mobile/preference';
 
 /**
  * Akun demo (password seragam) HANYA untuk pengembangan. Di build produksi blok ini dibuang saat kompilasi
@@ -27,7 +28,7 @@ const DEMO_ACCOUNTS = !SHOW_DEMO_LOGIN ? [] : [
 ];
 
 export function LoginPage() {
-  const { isAuthenticated, login } = useAuth();
+  const { isAuthenticated, login, user } = useAuth();
   const navigate = useNavigate();
   const [email, setEmail] = useState(SHOW_DEMO_LOGIN ? 'petugas@jagapadi.test' : '');
   const [password, setPassword] = useState(DEMO_PASSWORD);
@@ -36,8 +37,8 @@ export function LoginPage() {
   const [busy, setBusy] = useState(false);
 
   useEffect(() => {
-    if (isAuthenticated) navigate('/', { replace: true });
-  }, [isAuthenticated, navigate]);
+    if (isAuthenticated) navigate(homePathFor(user?.roles), { replace: true });
+  }, [isAuthenticated, navigate, user?.roles]);
 
   const handleSubmit = async (event: React.FormEvent) => {
     event.preventDefault();
@@ -46,7 +47,7 @@ export function LoginPage() {
     try {
       const data = await apiLogin(email.trim(), password);
       login(data.user);
-      navigate('/', { replace: true });
+      navigate(homePathFor(data.user.roles), { replace: true });
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Gagal masuk. Periksa email dan password Anda.');
     } finally {

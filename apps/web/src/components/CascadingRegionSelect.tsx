@@ -181,18 +181,19 @@ export function CascadingRegionSelect({
           {slsId && selectedSls ? (
             <div className="flex items-center justify-between gap-3 rounded-lg border border-cta/40 bg-cta/10 px-3.5 py-2.5">
               <div className="min-w-0">
-                <p className="truncate text-sm font-semibold text-tinta">
+                <p className="break-words text-sm font-semibold text-tinta">
                   {selectedSls.name}
                 </p>
-                <p className="font-mono text-[11px] text-tinta3">
+                <p className="font-mono text-xs text-tinta2">
                   {formatSlsCode(selectedSls)} · {selectedSls.idsubsls ?? selectedSls.idsls}
                 </p>
               </div>
               <Button
                 type="button"
+                variant="outline"
                 size="sm"
-                 onClick={clearSls}
-                className="inline-flex min-h-9 items-center gap-1 rounded-md px-2 text-xs font-semibold text-tinta2 hover:text-tinta"
+                onClick={clearSls}
+                className="min-h-9 gap-1 rounded-md px-2 text-xs font-semibold text-tinta hover:text-tinta"
                 aria-label="Hapus pilihan SLS"
               >
                 <X size={14} aria-hidden="true" /> Hapus
@@ -219,7 +220,7 @@ export function CascadingRegionSelect({
                 }
                 className="w-full rounded-lg border border-garis bg-panel2 py-2.5 pl-9 pr-3 text-sm font-medium text-tinta placeholder:text-tinta3 transition-all hover:border-cta/50 focus:border-cta focus:bg-panel focus:outline-none focus:ring-2 focus:ring-cta/20 disabled:cursor-not-allowed disabled:opacity-60"
                 value={slsSearch}
-                disabled={!villageId || slsQuery.isLoading}
+                disabled={!villageId}
                 onChange={(e) => {
                   setSlsSearch(e.target.value);
                   setSlsOpen(true);
@@ -237,21 +238,22 @@ export function CascadingRegionSelect({
                 <ul
                   id="crs-sls-listbox"
                   role="listbox"
-                  className="absolute z-50 mt-1 max-h-72 w-full overflow-auto rounded-md border border-garis bg-panel p-1 text-tinta shadow-pop"
+                  className="absolute z-50 mt-1 max-h-80 w-full divide-y divide-garis overflow-auto rounded-md border border-garis bg-panel text-tinta shadow-pop"
                 >
                   {slsItems.map((item) => (
                     <li key={item.id} role="option" aria-selected={item.id === slsId}>
                       <Button
                         type="button"
+                        variant="ghost"
                         onMouseDown={(e) => e.preventDefault()}
                         onClick={() => handleSlsSelect(item)}
-                        className="flex w-full items-center rounded-sm px-2 py-1.5 text-sm hover:bg-accent hover:text-accent-foreground"
+                        className="flex h-auto min-h-12 w-full items-center justify-start whitespace-normal rounded-md px-3 py-2.5 text-left text-sm text-tinta hover:bg-panel2 hover:text-tinta focus-visible:bg-panel2"
                       >
                         <span className="min-w-0">
-                          <span className="block truncate font-medium text-tinta">
+                          <span className="block break-words text-sm font-semibold text-tinta">
                             {item.name}
                           </span>
-                          <span className="block font-mono text-[11px] text-tinta3">
+                          <span className="mt-0.5 block break-words font-mono text-xs text-tinta2">
                             {formatSlsCode(item)} · {item.idsubsls ?? item.idsls}
                           </span>
                         </span>
@@ -259,6 +261,11 @@ export function CascadingRegionSelect({
                     </li>
                   ))}
                 </ul>
+              )}
+              {slsOpen && villageId && slsQuery.isLoading && (
+                <div className="absolute left-0 right-0 z-50 mt-1 rounded-lg border border-garis bg-panel px-3.5 py-3 text-sm text-tinta2 shadow-card">
+                  Memuat SLS…
+                </div>
               )}
               {slsOpen && villageId && !slsQuery.isLoading && slsItems.length === 0 && (
                 <div className="absolute left-0 right-0 z-10 mt-1 rounded-lg border border-garis bg-panel px-3.5 py-3 text-sm text-tinta2 shadow-card">

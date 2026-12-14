@@ -18,6 +18,14 @@ import { ReportsPage } from './pages/ReportsPage';
 import { StatusPage } from './pages/StatusPage';
 import { UsersPage } from './pages/UsersPage';
 import { WilayahPage } from './pages/WilayahPage';
+import { MobileShell } from './mobile/MobileShell';
+import { MobileHomePage } from './mobile/MobileHomePage';
+import { MobileReportsPage } from './mobile/MobileReportsPage';
+import { MobileReportDetailPage } from './mobile/MobileReportDetailPage';
+import { MobileReportNewPage } from './mobile/MobileReportNewPage';
+import { MobileReportEditPage } from './mobile/MobileReportEditPage';
+import { MobileOutboxPage } from './mobile/MobileOutboxPage';
+import { MobileAccountPage } from './mobile/MobileAccountPage';
 import { Sprout, Loader2 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 
@@ -107,6 +115,17 @@ export default function App() {
                   </RequireAuth>
                 }
               />
+              {/* Tampilan mobile petugas lapangan (PWA). MobileShell menjaga login & permission reports.create. */}
+              <Route path="/m" element={<MobileShell />}>
+                <Route index element={<MobileHomePage />} />
+                <Route path="laporan" element={<MobileReportsPage />} />
+                <Route path="laporan/baru" element={<MobileReportNewPage />} />
+                <Route path="laporan/:id" element={<MobileReportDetailPage />} />
+                <Route path="laporan/:id/edit" element={<MobileReportEditPage />} />
+                <Route path="antrian" element={<MobileOutboxPage />} />
+                <Route path="akun" element={<MobileAccountPage />} />
+                <Route path="*" element={<Navigate to="/m" replace />} />
+              </Route>
               <Route element={<AppShell />}>
                 <Route path="/" element={<HomePage />} />
                 <Route path="/reports" element={<ReportsPage />} />

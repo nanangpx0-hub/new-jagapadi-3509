@@ -23,8 +23,6 @@ import {
   X,
 } from 'lucide-react';
 import {
-  createContext,
-  useContext,
   useEffect,
   useMemo,
   useRef,
@@ -32,7 +30,6 @@ import {
 } from 'react';
 import { Link, Navigate, Outlet, useLocation, useNavigate } from 'react-router-dom';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
-import { readXsrfToken } from '../lib/api';
 import {
   listNotifications,
   listReports,
@@ -40,20 +37,15 @@ import {
   markNotificationRead,
 } from '../lib/api';
 import { useAuth } from '../lib/auth';
-import { useOfflineReports } from '../offline/use-offline-reports';
+import { FieldSyncProvider } from '../offline/field-sync';
 import { ThemeToggle } from './ThemeToggle';
 import { Button } from '@/components/ui/button';
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from '@/components/ui/dropdown-menu';
 import { Input } from '@/components/ui/input';
 import { Sheet, SheetContent, SheetHeader, SheetTitle } from '@/components/ui/sheet';
 
-const FieldSyncContext = createContext<ReturnType<typeof useOfflineReports> | null>(null);
-
-export function useFieldSync() {
-  const ctx = useContext(FieldSyncContext);
-  if (!ctx) throw new Error('useFieldSync must be used within AppShell');
-  return ctx;
-}
+// Konteks sinkron offline kini dipakai bersama tampilan mobile; ekspor ulang demi kompatibilitas.
+export { useFieldSync } from '../offline/field-sync';
 
 /**
  * Status aktif menu. NavLink bawaan memakai prefix match sehingga "/reports"
@@ -210,16 +202,6 @@ function ShellInner() {
   const searchRef = useRef<HTMLDivElement>(null);
   const notificationsRef = useRef<HTMLDivElement>(null);
 
-  const sync = useOfflineReports({
-    endpoint: '/api/reports',
-    ownerId: String(user?.id ?? 'anonymous'),
-    getSession: async (): Promise<{ ownerId: string; headers: Record<string, string> } | null> => {
-      if (!user) return null;
-      const xsrf = readXsrfToken();
-      const headers: Record<string, string> = xsrf ? { 'X-XSRF-TOKEN': xsrf } : {};
-      return { ownerId: String(user.id), headers };
-    },
-  });
 
   const submittedCountQuery = useQuery({
     queryKey: ['reports-submitted-count'],
@@ -318,7 +300,7 @@ function ShellInner() {
   const crumbLabels = crumbs(location.pathname);
 
   return (
-    <FieldSyncContext.Provider value={sync}>
+    <FieldSyncProvider>
       <div className="min-h-screen bg-latar text-tinta">
         {/* Sidebar — desktop */}
         <aside
@@ -742,7 +724,7 @@ function ShellInner() {
           <BotNavItem to="/akun" label="Akun" Icon={CircleUserRound} />
         </nav>
       </div>
-    </FieldSyncContext.Provider>
+    </FieldSyncProvider>
   );
 }
 

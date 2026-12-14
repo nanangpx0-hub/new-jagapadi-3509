@@ -135,7 +135,7 @@ export function OptFormModal({
       >
         <div className="mb-4 flex items-center justify-between gap-3">
           <h2 id="opt-form-title" className="font-display text-lg font-bold text-tinta">{TITLE[state.mode]}</h2>
-          <Button type="button" onClick={onClose} aria-label="Tutup" className="flex h-10 w-10 items-center justify-center rounded-md text-tinta3 hover:bg-panel2">
+          <Button type="button" variant="ghost" size="icon" onClick={onClose} aria-label="Tutup" className="shrink-0 text-tinta2 hover:bg-panel2 hover:text-tinta">
             <X size={20} aria-hidden="true" />
           </Button>
         </div>
