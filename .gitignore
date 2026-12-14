@@ -57,3 +57,10 @@ Thumbs.db
 .orchestra/runs/
 .orchestra/results/
 .orchestra/tasks.json
+
+# Riwayat percakapan Claude Code (lokal, bisa berisi data sensitif)
+.claude-history/
+
+# Arsip lokal: ekspor percakapan & cadangan manual
+_chat_exports/
+backup/
