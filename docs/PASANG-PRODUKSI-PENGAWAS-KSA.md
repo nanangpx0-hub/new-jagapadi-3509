@@ -2,6 +2,8 @@
 
 Disusun 15 Desember 2026. Semua langkah dijalankan di **PC server** (yang melayani `https://jagapadi.my.id`), bukan di laptop pengembangan.
 
+> **Status 15 Desember 2026, 19.10 WIB:** web versi ganti foto dan jalur API-nya sudah terdeteksi aktif di `https://jagapadi.my.id`, dan health API normal. Server tampaknya diperbarui lewat git, bukan ZIP. Langkah pemasangan di bawah disimpan untuk server lain atau pemasangan ulang. Impor akun pengawas di server belum dipastikan.
+
 ## Baca dulu: yang ikut berubah
 
 Web yang tayang di server sama dengan build commit `0d9a1c5`, sebelum pembaruan 12-15 Desember. Karena itu paket ini juga membawa pembaruan setelahnya:
@@ -83,7 +85,7 @@ php artisan tinker --execute="App\Models\User::role('petugas')->get()->each(fn (
 powershell -ExecutionPolicy Bypass -File .\pasang-pembaruan.ps1 -Batalkan "C:\laragon\www\new-jagapadi-3509\backup\pembaruan-<waktu>"
 ```
 
-Berkas dan izin role statistisi kembali seperti semula. Data di database tidak ditimpa, jadi laporan baru tidak hilang dan akun pengawas tetap ada; nonaktifkan lewat menu Pengguna bila perlu.
+Berkas dan izin role statistisi kembali seperti semula. Data di database tidak ditimpa, jadi laporan baru tidak hilang dan akun pengawas tetap ada; nonaktifkan lewat Manajemen Pengguna bila perlu.
 
 ## Catatan
 
