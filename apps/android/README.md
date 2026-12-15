@@ -1,6 +1,6 @@
 # JAGAPADI Lapangan (Android)
 
-Aplikasi Android native (Kotlin + Jetpack Compose) untuk role **petugas**. Memakai API Laravel yang sama dengan versi web.
+Aplikasi Android native (Kotlin + Jetpack Compose) untuk role **petugas**, termasuk pengawas KSA (petugas + operator) yang juga bisa memvalidasi laporan. Memakai API Laravel yang sama dengan versi web.
 
 ## Membangun
 
@@ -12,6 +12,18 @@ $env:JAVA_HOME = 'C:\jdk-17.0.0.1'
 ```
 
 APK: `app/build/outputs/apk/debug/app-debug.apk`.
+
+### APK rilis
+
+```powershell
+.\gradlew assembleRelease
+```
+
+APK: `app/build/outputs/apk/release/app-release.apk`. Penandatanganan memakai `keystore.properties` di folder ini (tidak ikut git) dengan isi `storeFile`, `storePassword`, `keyAlias`, dan `keyPassword`. Tanpa berkas itu, APK yang dihasilkan belum bertanda tangan dan tidak bisa dipasang.
+
+**Cadangkan kunci rilis dan `keystore.properties` di tempat aman, terpisah dari komputer ini.** Bila hilang, versi berikutnya tidak bisa dipasang sebagai pembaruan; aplikasi harus dihapus dulu, dan antrian laporan yang belum terkirim ikut hilang. Naikkan `versionCode` setiap rilis.
+
+Sidik jari SHA-256 sertifikat rilis: `5c80bc42edcf1c2bf2687c4b9466dc334786ada05d7cd398f496d14b72191df6`
 
 ## Alamat server
 
