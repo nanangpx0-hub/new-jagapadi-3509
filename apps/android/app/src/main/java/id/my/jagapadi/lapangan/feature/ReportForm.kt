@@ -176,6 +176,9 @@ class ReportFormViewModel(
 
     val totalPhotos: Int get() = serverPhotos + photos.size
 
+    /** Laporan baru (termasuk item antrian) wajib berfoto, juga saat disimpan sebagai draf. */
+    val isNew: Boolean get() = reportId == null
+
     val types: List<String>
         get() {
             val harvest = originalType == "harvest" || draft.reportType == "harvest"
@@ -184,7 +187,7 @@ class ReportFormViewModel(
 
     /** Galat per field; baru dihitung setelah pengguna mencoba mengirim. */
     val errors: Map<String, String>
-        get() = if (showErrors) draft.validate(submitIntent, totalPhotos) else emptyMap()
+        get() = if (showErrors) draft.validate(submitIntent, totalPhotos, requirePhoto = isNew) else emptyMap()
 
     // ---------- Pemuatan awal ----------
 
@@ -389,6 +392,13 @@ class ReportFormViewModel(
     }
 
     private suspend fun locate(latitude: Double, longitude: Double) {
+        // Server selalu mengembalikan kecamatan terdekat, walau titiknya jauh di luar Jember.
+        // Jangan isi wilayah otomatis dari titik yang jelas keliru (mis. GPS belum terkunci).
+        if (latitude !in JEMBER_LAT || longitude !in JEMBER_LNG) {
+            warning = "Titik berada di luar Kabupaten Jember. Periksa GPS atau pilih titik di peta."
+            persist()
+            return
+        }
         val result = try {
             app.api.locate(latitude, longitude)
         } catch (e: ApiException) {
@@ -422,7 +432,7 @@ class ReportFormViewModel(
         if (busy) return
         submitIntent = kirim
         error = null
-        if (draft.validate(kirim, totalPhotos).isNotEmpty()) {
+        if (draft.validate(kirim, totalPhotos, requirePhoto = isNew).isNotEmpty()) {
             showErrors = true
             return
         }
@@ -622,7 +632,7 @@ fun ReportFormScreen(nav: Navigator, reportId: Long?, outboxId: String?) {
                 modifier = Modifier.weight(1f).fillMaxWidth().verticalScroll(rememberScrollState()).padding(16.dp),
                 verticalArrangement = Arrangement.spacedBy(12.dp),
             ) {
-                ReportTypeCard(vm)
+                ReportTypeCard(vm, locked = reportId != null)
                 val type = vm.draft.reportType
                 if (type != null) {
                     if (type == "harvest") {
@@ -683,14 +693,17 @@ fun ReportFormScreen(nav: Navigator, reportId: Long?, outboxId: String?) {
 }
 
 @Composable
-private fun ReportTypeCard(vm: ReportFormViewModel) {
+private fun ReportTypeCard(vm: ReportFormViewModel, locked: Boolean) {
     SectionCard(title = "Jenis laporan") {
         PickerField(
             label = "Jenis laporan *",
             options = vm.types.map { Option(it, Labels.type(it)) },
             selected = vm.draft.reportType,
             onSelect = vm::setType,
+            // Server menolak perubahan jenis pada laporan yang sudah ada.
+            enabled = !locked,
             error = vm.errors["report_type"],
+            hint = if (locked) "Jenis laporan tidak dapat diubah." else null,
         )
         if (vm.draft.reportType == null) {
             Text(
@@ -816,7 +829,7 @@ private fun CropInput(vm: ReportFormViewModel, field: ReportField, label: String
     val app = LocalApp.current
     val loader = rememberLoader { app.reference.commodities() }
     val options = loader.data?.map { Option(it.code, it.name) }
-        ?: (if (loader.loading) emptyList() else Labels.crops.map { Option(it.first, it.second) })
+        ?: (if (loader.loading) emptyList() else Labels.crops.filter { it.first in FALLBACK_CROPS }.map { Option(it.first, it.second) })
     PickerField(
         label = label,
         options = options,
@@ -979,7 +992,7 @@ private fun LoadFailure(label: String, loader: Loader<*>) {
 
 @Composable
 private fun PhotoCard(vm: ReportFormViewModel, onCamera: () -> Unit, onGallery: () -> Unit) {
-    SectionCard(title = "Foto bukti (${vm.totalPhotos}/${ReportDraft.MAX_PHOTOS})") {
+    SectionCard(title = "Foto bukti${if (vm.isNew) " *" else ""} (${vm.totalPhotos}/${ReportDraft.MAX_PHOTOS})") {
         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
             OutlinedButton(
                 onClick = onCamera,
@@ -1141,3 +1154,10 @@ private fun optDescription(opt: Opt): String {
     val category = Labels.optCategories.find { it.first == opt.category }?.second ?: opt.category
     return "${opt.code} · $category"
 }
+
+/** Batas kasar Kabupaten Jember (termasuk Pulau Nusa Barong) dengan sedikit kelonggaran. */
+private val JEMBER_LAT = -8.75..-7.80
+private val JEMBER_LNG = 113.15..114.15
+
+/** Cadangan offline: hanya komoditas yang pasti ada di tabel referensi server (ubi tidak ada). */
+private val FALLBACK_CROPS = setOf("padi", "jagung", "kedelai")

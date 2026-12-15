@@ -47,7 +47,12 @@ data class ReportDraft(
      * Kesalahan per field; kunci = nama field API ("district_id", "opt_id", ...) atau "photos".
      * Draf hanya mewajibkan jenis & kecamatan; [submit] menerapkan semua isian wajib.
      */
-    fun validate(submit: Boolean, photoCount: Int, today: LocalDate = LocalDate.now()): Map<String, String> = buildMap {
+    fun validate(
+        submit: Boolean,
+        photoCount: Int,
+        today: LocalDate = LocalDate.now(),
+        requirePhoto: Boolean = false,
+    ): Map<String, String> = buildMap {
         if (reportType == null) {
             this["report_type"] = "Pilih jenis laporan terlebih dahulu."
             return@buildMap
@@ -70,7 +75,9 @@ data class ReportDraft(
             }
         }
         if (photoCount > MAX_PHOTOS) this["photos"] = "Maksimal $MAX_PHOTOS foto per laporan."
-        if (submit && photoCount == 0) this["photos"] = "Minimal 1 foto bukti lapangan wajib dilampirkan sebelum mengirim."
+        if (photoCount == 0 && (submit || requirePhoto)) {
+            this["photos"] = "Minimal 1 foto bukti lapangan wajib dilampirkan."
+        }
     }
 
     private fun MutableMap<String, String>.checkDates(today: LocalDate) {

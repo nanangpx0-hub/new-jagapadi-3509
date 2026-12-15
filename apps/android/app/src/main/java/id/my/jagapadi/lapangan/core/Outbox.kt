@@ -165,12 +165,17 @@ class OutboxSyncer(
     }
 
     private suspend fun attempt(item: OutboxItem): SendResult = try {
-        val report = send(item.payload, store.photos(item))
+        val photos = store.photos(item)
+        // Foto yang hilang tidak akan pulih dengan dicoba ulang; jangan sampai menahan antrian.
+        if (photos.any { !it.isFile }) {
+            throw ApiException(MISSING_PHOTO, "Foto laporan ini hilang dari perangkat. Ketuk Perbaiki lalu lampirkan ulang fotonya.")
+        }
+        val report = send(item.payload, photos)
         store.remove(item.id)
         SendResult.Sent(report.id)
     } catch (e: ApiException) {
         // 401: sesi habis/dicabut, bukan salah laporan -> tetap antri sampai login ulang.
-        val retryable = e.status <= 0 || e.status >= 500 || e.status in RETRYABLE
+        val retryable = e.status != MISSING_PHOTO && (e.status <= 0 || e.status >= 500 || e.status in RETRYABLE)
         store.update(
             item.copy(
                 attempts = item.attempts + 1,
@@ -178,11 +183,14 @@ class OutboxSyncer(
                 status = if (retryable) OutboxStatus.QUEUED else OutboxStatus.FAILED,
             ),
         )
-        if (retryable) SendResult.Deferred(e.message, offline = e.status <= 0 || e.status == 401) else SendResult.Rejected(e.message)
+        if (retryable) SendResult.Deferred(e.message, offline = e.status == 0 || e.status == 401) else SendResult.Rejected(e.message)
     }
 
     private companion object {
         val RETRYABLE = setOf(401, 408, 425, 429)
+
+        /** Kode internal: berkas foto antrian tidak ditemukan. */
+        const val MISSING_PHOTO = -2
     }
 }
 

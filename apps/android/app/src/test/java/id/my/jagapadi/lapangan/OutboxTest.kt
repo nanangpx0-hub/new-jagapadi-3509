@@ -161,4 +161,23 @@ class OutboxTest {
         assertTrue(syncer.syncAll(1L))
         assertEquals(listOf("uuid-a"), seen)
     }
+
+    @Test
+    fun syncAll_fotoHilangMenjadiFailedTanpaMenahanAntrian() = runTest {
+        val store = OutboxStore(temp.newFolder("outbox"))
+        val broken = store.put("uuid-a", 1L, payload("uuid-a"), listOf(photo("a.jpg")), now = 1)
+        store.put("uuid-b", 1L, payload("uuid-b"), listOf(photo("b.jpg")), now = 2)
+        store.photos(broken).single().delete()
+        val sent = mutableListOf<String>()
+        val syncer = OutboxSyncer(store) { p, _ ->
+            sent += (p["client_uuid"] as JsonPrimitive).content
+            Report(id = 9L, reportType = "pest", status = "Submitted", districtId = 35L)
+        }
+
+        assertFalse(syncer.syncAll(1L))
+        assertEquals(listOf("uuid-b"), sent)
+        val left = store.list(1L).single()
+        assertEquals("uuid-a", left.id)
+        assertEquals(OutboxStatus.FAILED, left.status)
+    }
 }

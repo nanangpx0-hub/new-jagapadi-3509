@@ -102,7 +102,7 @@ fun ReportDetailScreen(nav: Navigator, reportId: Long) {
     var actionError by remember { mutableStateOf<String?>(null) }
     var actionBusy by remember { mutableStateOf(false) }
     var showDeleteConfirm by remember { mutableStateOf(false) }
-    var showFollowupSheet by remember { mutableStateOf(false) }
+    var showFollowupSheet by rememberSaveable { mutableStateOf(false) }
     var previewPhoto by remember { mutableStateOf<String?>(null) }
 
     Column(Modifier.fillMaxSize()) {
@@ -155,8 +155,8 @@ fun ReportDetailScreen(nav: Navigator, reportId: Long) {
                             nav.editReport(report.id)
                             return@ActionSection
                         }
+                        actionBusy = true
                         scope.launch {
-                            actionBusy = true
                             try {
                                 app.api.submitReport(report.id)
                                 actionError = null
@@ -188,8 +188,8 @@ fun ReportDetailScreen(nav: Navigator, reportId: Long) {
                 TextButton(
                     onClick = {
                         if (actionBusy) return@TextButton
+                        actionBusy = true
                         scope.launch {
-                            actionBusy = true
                             try {
                                 app.api.deleteReport(report.id)
                                 actionError = null
@@ -220,8 +220,8 @@ fun ReportDetailScreen(nav: Navigator, reportId: Long) {
             outcomeOptions = app.kamus.options("followup.outcome_status").map { Option(it.kode, it.label) },
             onSubmit = { actionDate, controlMethod, outcomeStatus, controlledAreaHa, chemicals, notes ->
                 if (actionBusy) return@FollowupSheet
+                actionBusy = true
                 scope.launch {
-                    actionBusy = true
                     try {
                         val payload = buildJsonObject {
                             put("action_date", actionDate)
@@ -544,7 +544,19 @@ private fun FollowupSheet(
             verticalArrangement = Arrangement.spacedBy(12.dp),
         ) {
             Text("Tambah Tindak Lanjut", style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.SemiBold)
-            (localError ?: serverError)?.let { MessageBox(it) }
+            // Pesan validasi hanya tampil selama masalahnya masih ada.
+            val pendingError = localError?.let {
+                when {
+                    actionDate.isBlank() -> "Tanggal tindakan wajib diisi."
+                    controlMethod.isNullOrBlank() -> "Cara pengendalian wajib dipilih."
+                    outcomeStatus.isNullOrBlank() -> "Hasil wajib dipilih."
+                    controlledAreaHa.isNotBlank() &&
+                        ReportDraft.parseNumber(controlledAreaHa).let { it == null || it < 0 || it > 9999.99 } ->
+                        "Luas dikendalikan harus angka 0 sampai 9.999,99."
+                    else -> null
+                }
+            }
+            (pendingError ?: serverError)?.let { MessageBox(it) }
 
             DateField(
                 label = "Tanggal tindakan *",
@@ -600,7 +612,8 @@ private fun FollowupSheet(
                         actionDate.isBlank() -> localError = "Tanggal tindakan wajib diisi."
                         method.isNullOrBlank() -> localError = "Cara pengendalian wajib dipilih."
                         outcome.isNullOrBlank() -> localError = "Hasil wajib dipilih."
-                        controlledAreaHa.isNotBlank() && area == null -> localError = "Luas dikendalikan harus berupa angka yang valid."
+                        controlledAreaHa.isNotBlank() && (area == null || area < 0 || area > 9999.99) ->
+                            localError = "Luas dikendalikan harus angka 0 sampai 9.999,99."
                         else -> {
                             localError = null
                             onSubmit(actionDate, method, outcome, area, chemicals, notes)

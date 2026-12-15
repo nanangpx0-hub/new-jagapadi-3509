@@ -40,7 +40,14 @@ class AppContainer(private val app: Application) {
     )
     val reference = ReferenceRepository(api, File(app.filesDir, "reference"))
     val outbox = OutboxStore(File(app.filesDir, "outbox"))
-    val syncer = OutboxSyncer(outbox, api::createReport)
+    val syncer = OutboxSyncer(outbox) { payload, photos ->
+        val report = api.createReport(payload, photos)
+        // client_uuid yang sudah pernah masuk sebagai draf dikembalikan apa adanya oleh server,
+        // tanpa menjalankan action=submit; kirim ulang secara eksplisit.
+        val wantsSubmit = (payload["action"] as? kotlinx.serialization.json.JsonPrimitive)?.content == "submit"
+        if (wantsSubmit && report.status == "Draf") api.submitReport(report.id)
+        report
+    }
     val photos = PhotoProcessor(app)
     val location = LocationProvider(app)
     val kamus by lazy { Kamus.load(app) }

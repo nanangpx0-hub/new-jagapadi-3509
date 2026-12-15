@@ -51,13 +51,24 @@ class ReportDraftTest {
     }
 
     @Test
+    fun validateDraftBaru_wajibFoto_draftLamaTidak() {
+        val draft = ReportDraft(reportType = "weather", districtId = 35L, reportDate = "2026-12-12")
+        assertEquals(
+            "Minimal 1 foto bukti lapangan wajib dilampirkan.",
+            draft.validate(submit = false, photoCount = 0, today = today, requirePhoto = true)["photos"],
+        )
+        assertEquals(null, draft.validate(submit = false, photoCount = 1, today = today, requirePhoto = true)["photos"])
+        assertEquals(null, draft.validate(submit = false, photoCount = 0, today = today)["photos"])
+    }
+
+    @Test
     fun validateSubmit_mewajibkanFieldDanFotoPerJenis() {
         val pest = ReportDraft(reportType = "pest", districtId = 35L, reportDate = "2026-12-12")
             .validate(submit = true, photoCount = 0, today = today)
         assertEquals("Wajib diisi.", pest["opt_id"])
         assertEquals("Wajib diisi.", pest["intensity_level"])
         assertEquals("Wajib diisi.", pest["affected_area_ha"])
-        assertEquals("Minimal 1 foto bukti lapangan wajib dilampirkan sebelum mengirim.", pest["photos"])
+        assertEquals("Minimal 1 foto bukti lapangan wajib dilampirkan.", pest["photos"])
 
         val irrigation = ReportDraft(reportType = "irrigation", districtId = 35L, reportDate = "2026-12-12")
             .validate(submit = true, photoCount = 1, today = today)
