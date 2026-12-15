@@ -123,6 +123,7 @@ Sistem mematuhi standar *quality gate* yang ketat:
 Lihat panduan terinci pada folder `docs/`:
 - **[`docs/bps/DOKUMENTASI-IMPLEMENTASI.md`](docs/bps/DOKUMENTASI-IMPLEMENTASI.md)** — **Panduan terpadu implementasi rekomendasi BPS 3509** (arsitektur, config, skema, API, alur kerja, operator)
 - **[`docs/DOKUMENTASI_SISTEM_V3.md`](docs/DOKUMENTASI_SISTEM_V3.md)** — **Dokumentasi Utama Sistem & Integrasi BPS Jember**
+- [`docs/PENGAWAS-KSA.md`](docs/PENGAWAS-KSA.md) — Akun pengawas KSA (petugas + operator): impor, hak akses, pemasangan
 - [`docs/BLUEPRINT.md`](docs/BLUEPRINT.md) — Arsitektur & model data terpadu
 - [`docs/PRD.md`](docs/PRD.md) — Matriks RBAC & spesifikasi 6 domain laporan
 - [`docs/ROADMAP.md`](docs/ROADMAP.md) — Rencana eksekusi Fase 0 s.d. Fase 5
