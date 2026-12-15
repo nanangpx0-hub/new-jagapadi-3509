@@ -52,7 +52,7 @@ class AppContainer(private val app: Application) {
     val location = LocationProvider(app)
     val kamus by lazy { Kamus.load(app) }
 
-    /** Masuk; hanya akun berperan petugas yang diterima. @throws ApiException */
+    /** Masuk; hanya akun berperan petugas yang diterima, termasuk pengawas (petugas + operator). @throws ApiException */
     suspend fun signIn(email: String, password: String) {
         val result = api.login(email.trim(), password)
         if ("petugas" !in result.user.roles) {

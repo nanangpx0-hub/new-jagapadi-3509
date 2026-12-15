@@ -35,7 +35,7 @@ final class PestClusterController extends Controller
         $optId = isset($validated['opt_id']) ? (int) $validated['opt_id'] : null;
         // Default-deny: hanya peran pemantau yang melihat klaster lintas pengguna;
         // petugas & role tak dikenal hanya klaster dari laporannya sendiri.
-        $seesAll = ! $user->hasRole('petugas')
+        $seesAll = ! $user->isFieldOfficerOnly()
             && $user->hasAnyRole(['superadmin', 'admin', 'operator', 'statistisi', 'viewer']);
         $userId = $seesAll ? null : $user->id;
         // Hanya laporan yang sudah divalidasi yang ikut dalam klaster dashboard/peta.

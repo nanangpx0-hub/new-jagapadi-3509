@@ -76,16 +76,21 @@ class ApiClient(
         page: Int = 1,
         perPage: Int = 10,
         hasCoordinates: Boolean = false,
+        mine: Boolean = false,
     ): Page<Report> = get("/api/reports", buildMap {
         status?.let { put("status", it) }
         type?.let { put("report_type", it) }
         put("page", page.toString())
         put("per_page", perPage.toString())
         if (hasCoordinates) put("has_coordinates", "1")
+        if (mine) put("mine", "1")
     })
 
     suspend fun report(id: Long): Report = get<Envelope<Report>>("/api/reports/$id").data
-    suspend fun metrics(): ReportMetrics = get<Envelope<ReportMetrics>>("/api/reports/metrics").data
+
+    /** [mine]: hanya laporan buatan sendiri (pengawas melihat semua laporan bila false). */
+    suspend fun metrics(mine: Boolean = false): ReportMetrics =
+        get<Envelope<ReportMetrics>>("/api/reports/metrics", if (mine) mapOf("mine" to "1") else emptyMap()).data
 
     /** Idempoten lewat `client_uuid` di [payload]: kirim ulang tidak menggandakan laporan. `action` = draft|submit. */
     suspend fun createReport(payload: JsonObject, photos: List<File>): Report {
@@ -106,6 +111,17 @@ class ApiClient(
     }
 
     suspend fun submitReport(id: Long) { send<JsonObject>("POST", url("/api/reports/$id/submit"), emptyBody()) }
+
+    /** Validasi (khusus pemegang izin `reports.verify`). */
+    suspend fun verifyReport(id: Long, notes: String) {
+        send<JsonObject>("POST", url("/api/reports/$id/verify"), jsonBody(buildJsonObject { if (notes.isNotBlank()) put("notes", notes.trim()) }))
+    }
+
+    /** [reason] wajib, minimal 5 karakter. */
+    suspend fun rejectReport(id: Long, reason: String) {
+        send<JsonObject>("POST", url("/api/reports/$id/reject"), jsonBody(buildJsonObject { put("reason", reason.trim()) }))
+    }
+
     suspend fun deleteReport(id: Long) { send<JsonObject>("DELETE", url("/api/reports/$id"), null) }
 
     suspend fun addFollowup(reportId: Long, payload: JsonObject): Followup =

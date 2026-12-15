@@ -18,6 +18,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import id.my.jagapadi.lapangan.core.ApiClient
 import id.my.jagapadi.lapangan.core.Labels
 import id.my.jagapadi.lapangan.core.Report
@@ -51,11 +52,12 @@ private suspend fun loadLocatedReports(api: ApiClient): List<Report> {
 @Composable
 fun MapScreen(nav: Navigator) {
     val app = LocalApp.current
+    val session by app.session.session.collectAsStateWithLifecycle()
     val loader = rememberLoader { loadLocatedReports(app.api) }
     var selectedId by rememberSaveable { mutableStateOf<Long?>(null) }
 
     Column(Modifier.fillMaxSize()) {
-        AppTopBar("Peta Laporan Saya", onBack = nav::back)
+        AppTopBar(if (session?.user?.canVerify == true) "Peta Laporan" else "Peta Laporan Saya", onBack = nav::back)
         LoaderBox(loader, Modifier.weight(1f)) { reports ->
             val points = remember(reports) {
                 reports.mapNotNull { report ->

@@ -651,8 +651,10 @@ class ReportService
 
             $this->logReportActivity('submitted', $locked, $actor);
 
+            // Pengirim yang juga validator (pengawas) tidak bisa memvalidasi laporannya sendiri.
             $verifierIds = User::query()
                 ->where('is_active', true)
+                ->whereKeyNot($actor->id)
                 ->whereHas('roles', fn ($q) => $q->whereIn('name', Report::VALIDATOR_ROLES))
                 ->pluck('id')
                 ->all();

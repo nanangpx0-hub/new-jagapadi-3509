@@ -23,9 +23,15 @@ vi.mock('../lib/api', async (importOriginal) => {
   };
 });
 
+// Petugas murni, pemilik laporan (id 7).
+vi.mock('../lib/auth', () => ({
+  useAuth: () => ({ user: { id: 7, roles: ['petugas'] }, hasPermission: (p: string) => p !== 'reports.verify' }),
+}));
+
 function makeReport(overrides: Partial<Report> = {}): Report {
   return {
     id: 10,
+    user_id: 7,
     report_number: 'RPT-001',
     report_type: 'pest',
     status: 'Draf',

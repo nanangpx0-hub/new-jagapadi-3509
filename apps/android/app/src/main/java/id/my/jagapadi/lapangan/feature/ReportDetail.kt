@@ -19,6 +19,7 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.CheckCircle
 import androidx.compose.material.icons.filled.Delete
 import androidx.compose.material.icons.filled.Edit
 import androidx.compose.material.icons.filled.Send
@@ -50,6 +51,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
 import androidx.lifecycle.compose.LifecycleResumeEffect
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import coil.compose.AsyncImage
 import id.my.jagapadi.lapangan.core.ApiException
 import id.my.jagapadi.lapangan.core.CropPhases
@@ -87,6 +89,7 @@ import kotlinx.serialization.json.put
 fun ReportDetailScreen(nav: Navigator, reportId: Long) {
     val app = LocalApp.current
     val scope = rememberCoroutineScope()
+    val session by app.session.session.collectAsStateWithLifecycle()
     val loader = rememberLoader(reportId) { app.api.report(reportId) }
 
     var hasResumed by remember(reportId) { mutableStateOf(false) }
@@ -102,17 +105,38 @@ fun ReportDetailScreen(nav: Navigator, reportId: Long) {
     var actionError by remember { mutableStateOf<String?>(null) }
     var actionBusy by remember { mutableStateOf(false) }
     var showDeleteConfirm by remember { mutableStateOf(false) }
+    var showRejectDialog by rememberSaveable { mutableStateOf(false) }
     var showFollowupSheet by rememberSaveable { mutableStateOf(false) }
     var previewPhoto by remember { mutableStateOf<String?>(null) }
+
+    /** Jalankan aksi validasi lalu muat ulang; galat server (mis. sudah divalidasi orang lain) ditampilkan. */
+    fun review(action: suspend () -> Unit) {
+        if (actionBusy) return
+        actionBusy = true
+        scope.launch {
+            try {
+                action()
+                actionError = null
+                showRejectDialog = false
+                loader.reload()
+            } catch (e: ApiException) {
+                actionError = e.message
+            } finally {
+                actionBusy = false
+            }
+        }
+    }
 
     Column(Modifier.fillMaxSize()) {
         AppTopBar("Detail Laporan", onBack = nav::back)
         LoaderBox(loader, Modifier.weight(1f)) { report ->
+            val user = session?.user
+            val isOwner = user != null && report.isOwnedBy(user)
             Column(
                 Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(16.dp),
                 verticalArrangement = Arrangement.spacedBy(12.dp),
             ) {
-                ReportStatusSection(report)
+                ReportStatusSection(report, showReporter = !isOwner)
 
                 if (report.status == "Ditolak" && !report.verificationNotes.isNullOrBlank()) {
                     MessageBox("Catatan verifikasi: ${report.verificationNotes}", isError = true)
@@ -143,8 +167,19 @@ fun ReportDetailScreen(nav: Navigator, reportId: Long) {
                     FollowupSection(report.followups, kamusLabel = { key, code -> app.kamus.label(key, code) })
                 }
 
-                if (!showFollowupSheet) actionError?.let { MessageBox(it) }
-                ActionSection(
+                if (!showFollowupSheet && !showRejectDialog) actionError?.let { MessageBox(it) }
+                if (user != null && report.canBeVerifiedBy(user)) {
+                    ReviewSection(
+                        busy = actionBusy,
+                        onVerify = { notes -> review { app.api.verifyReport(report.id, notes) } },
+                        onReject = {
+                            actionError = null
+                            showRejectDialog = true
+                        },
+                    )
+                }
+                // Edit, kirim, hapus, dan tindak lanjut hanya untuk pemilik laporan.
+                if (isOwner) ActionSection(
                     report = report,
                     busy = actionBusy,
                     onEdit = { nav.editReport(report.id) },
@@ -211,6 +246,15 @@ fun ReportDetailScreen(nav: Navigator, reportId: Long) {
         )
     }
 
+    if (showRejectDialog && report != null) {
+        RejectDialog(
+            busy = actionBusy,
+            serverError = actionError,
+            onDismiss = { if (!actionBusy) showRejectDialog = false },
+            onReject = { reason -> review { app.api.rejectReport(report.id, reason) } },
+        )
+    }
+
     if (showFollowupSheet && report != null) {
         FollowupSheet(
             busy = actionBusy,
@@ -268,7 +312,7 @@ fun ReportDetailScreen(nav: Navigator, reportId: Long) {
 }
 
 @Composable
-private fun ReportStatusSection(report: Report) {
+private fun ReportStatusSection(report: Report, showReporter: Boolean) {
     SectionCard(title = "Status Laporan") {
         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
             Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
@@ -277,6 +321,7 @@ private fun ReportStatusSection(report: Report) {
             }
             StatusChip(report.status)
         }
+        if (showReporter) InfoRow("Pelapor", report.user?.name)
     }
 }
 
@@ -459,6 +504,68 @@ private fun FollowupSection(followups: List<Followup>, kamusLabel: (String, Stri
             }
         }
     }
+}
+
+@Composable
+private fun ReviewSection(busy: Boolean, onVerify: (String) -> Unit, onReject: () -> Unit) {
+    var notes by rememberSaveable { mutableStateOf("") }
+    SectionCard(title = "Validasi Laporan") {
+        FormTextField(
+            label = "Catatan verifikasi (opsional)",
+            value = notes,
+            onValueChange = { notes = it },
+            minLines = 2,
+            maxLength = 1000,
+        )
+        Row(horizontalArrangement = Arrangement.spacedBy(10.dp), modifier = Modifier.fillMaxWidth()) {
+            OutlinedButton(
+                onClick = onReject,
+                enabled = !busy,
+                modifier = Modifier.weight(1f).heightIn(min = 48.dp),
+                colors = ButtonDefaults.outlinedButtonColors(contentColor = MaterialTheme.colorScheme.error),
+            ) { Text("Tolak") }
+            Button(
+                onClick = { onVerify(notes) },
+                enabled = !busy,
+                modifier = Modifier.weight(1f).heightIn(min = 48.dp),
+            ) {
+                if (busy) {
+                    CircularProgressIndicator(Modifier.size(18.dp), strokeWidth = 2.dp)
+                } else {
+                    Icon(Icons.Filled.CheckCircle, contentDescription = null)
+                    Text("  Verifikasi")
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun RejectDialog(busy: Boolean, serverError: String?, onDismiss: () -> Unit, onReject: (String) -> Unit) {
+    var reason by rememberSaveable { mutableStateOf("") }
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        title = { Text("Tolak laporan?") },
+        text = {
+            Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                serverError?.let { MessageBox(it) }
+                FormTextField(
+                    label = "Alasan penolakan *",
+                    value = reason,
+                    onValueChange = { reason = it },
+                    hint = "Minimal 5 karakter. Alasan ini dibaca pelapor.",
+                    minLines = 3,
+                    maxLength = 1000,
+                )
+            }
+        },
+        confirmButton = {
+            TextButton(onClick = { onReject(reason) }, enabled = !busy && reason.trim().length >= 5) { Text("Tolak") }
+        },
+        dismissButton = {
+            TextButton(onClick = onDismiss, enabled = !busy) { Text("Batal") }
+        },
+    )
 }
 
 @Composable

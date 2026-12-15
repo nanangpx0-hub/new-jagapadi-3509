@@ -1,6 +1,6 @@
 import { Link } from 'react-router-dom';
 import { useQuery } from '@tanstack/react-query';
-import { AlertTriangle, ChevronRight, ClipboardList, PlusCircle, WifiOff } from 'lucide-react';
+import { AlertTriangle, ChevronRight, ClipboardList, PlusCircle, ShieldCheck, WifiOff } from 'lucide-react';
 import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
@@ -53,13 +53,13 @@ function StatusCountCard({
 }) {
   const query = useQuery({
     queryKey: ['reports', 'mobile-home-count', status],
-    queryFn: () => listReports({ status, per_page: 5 }),
+    queryFn: () => listReports({ status, per_page: 5, mine: true }),
     staleTime: 30_000,
   });
 
   return (
     <Link
-      to={`/m/laporan?status=${encodeURIComponent(status)}`}
+      to={`/m/laporan?status=${encodeURIComponent(status)}&mine=1`}
       className={`block rounded-xl border p-3 transition-colors hover:bg-panel2 ${tone}`}
     >
       <p className="text-[11px] font-semibold uppercase tracking-wide">{label}</p>
@@ -95,14 +95,22 @@ function RecentReportCard({ report }: { report: Report }) {
 }
 
 export function MobileHomePage() {
-  const { user } = useAuth();
+  const { user, hasPermission } = useAuth();
   const { online } = useFieldSync();
   const today = new Date();
 
   const recentQuery = useQuery({
     queryKey: ['reports', 'mobile-home-recent'],
-    queryFn: () => listReports({ per_page: 5 }),
+    queryFn: () => listReports({ per_page: 5, mine: true }),
     staleTime: 30_000,
+  });
+
+  const canVerify = hasPermission('reports.verify');
+  const queueQuery = useQuery({
+    queryKey: ['reports', 'mobile-home-queue'],
+    queryFn: () => listReports({ status: 'Submitted', per_page: 5 }),
+    staleTime: 30_000,
+    enabled: canVerify,
   });
 
   const reports = recentQuery.data?.data ?? [];
@@ -142,12 +150,28 @@ export function MobileHomePage() {
         </CardContent>
       </Card>
 
+      {canVerify && (
+        <Link
+          to="/m/laporan?status=Submitted"
+          className="flex min-h-14 items-center gap-3 rounded-xl border border-chip-dikirim-bg bg-chip-dikirim-bg/20 p-4 transition-colors hover:bg-panel2"
+        >
+          <ShieldCheck size={22} className="shrink-0 text-chip-dikirim-fg" aria-hidden="true" />
+          <span className="min-w-0 flex-1">
+            <span className="block text-sm font-semibold text-tinta">Validasi Laporan</span>
+            <span className="block text-xs text-tinta2">
+              {queueQuery.data ? `${queueQuery.data.meta.total} laporan menunggu validasi` : 'Periksa laporan yang masuk'}
+            </span>
+          </span>
+          <ChevronRight size={18} className="shrink-0 text-tinta3" aria-hidden="true" />
+        </Link>
+      )}
+
       <section aria-labelledby="ringkasan-status">
         <div className="mb-2 flex items-center justify-between gap-2">
           <h2 id="ringkasan-status" className="text-sm font-bold text-tinta">
             Ringkasan Laporan Saya
           </h2>
-          <Link to="/m/laporan" className="text-xs font-semibold text-cta hover:underline">
+          <Link to="/m/laporan?mine=1" className="text-xs font-semibold text-cta hover:underline">
             Lihat semua
           </Link>
         </div>

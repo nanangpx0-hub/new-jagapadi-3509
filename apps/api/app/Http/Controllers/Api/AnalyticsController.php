@@ -25,7 +25,10 @@ final class AnalyticsController extends Controller
     public function mitraWorkload(): JsonResponse
     {
         // FIX-9: 3 query untuk seluruh mitra, bukan 1 + 2N (N+1).
-        $mitras = User::role('petugas')->get(['id', 'mitra_code']);
+        // Pengawas (petugas + operator) bukan mitra, jadi tidak ikut direkap.
+        $mitras = User::role('petugas')
+            ->whereDoesntHave('roles', fn ($q) => $q->whereIn('name', Report::VALIDATOR_ROLES))
+            ->get(['id', 'mitra_code']);
         $allReports = Report::whereIn('user_id', $mitras->pluck('id'))
             ->get(['id', 'user_id', 'status', 'report_date'])
             ->groupBy('user_id');

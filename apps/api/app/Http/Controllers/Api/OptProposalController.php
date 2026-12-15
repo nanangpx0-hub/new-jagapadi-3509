@@ -31,7 +31,7 @@ final class OptProposalController extends Controller
         }
 
         $query = OptProposal::with(['user:id,name', 'reviewer:id,name'])->latest('id');
-        if ($user->hasRole('petugas')) {
+        if ($user->isFieldOfficerOnly()) {
             $query->where('user_id', $user->id);
         }
 

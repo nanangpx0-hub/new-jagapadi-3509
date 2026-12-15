@@ -11,6 +11,7 @@ import { MapLegend, MapView } from '../components/MapView';
 import { Panel } from '../components/Panel';
 import { districtSlsGeo, listDistricts, listPestClusters, listReports } from '../lib/api';
 import { useAuth } from '../lib/auth';
+import { isFieldOfficerOnly } from '../lib/roles';
 import { REPORT_TYPE_LABEL, type ReportType } from '../lib/types';
 import { kamusOpsi } from '../lib/kamus';
 import { BmkgForecastPanel } from '../components/BmkgForecastPanel';
@@ -25,7 +26,7 @@ const MAP_MAX_PAGES = 3;
 
 export function MapPage() {
   const { user } = useAuth();
-  const isPetugas = !!user?.roles.includes('petugas');
+  const isPetugas = isFieldOfficerOnly(user?.roles);
   const [reportType, setReportType] = useState<ReportType | 'all'>('all');
   const [subround, setSubround] = useState('');
   const [quarter, setQuarter] = useState('');

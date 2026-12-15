@@ -16,6 +16,7 @@ import androidx.compose.material.icons.filled.AddCircleOutline
 import androidx.compose.material.icons.filled.CloudUpload
 import androidx.compose.material.icons.filled.Map
 import androidx.compose.material.icons.filled.MenuBook
+import androidx.compose.material.icons.filled.FactCheck
 import androidx.compose.material.icons.filled.Notifications
 import androidx.compose.material3.Badge
 import androidx.compose.material3.BadgedBox
@@ -58,6 +59,7 @@ fun HomeScreen(nav: Navigator) {
     var unread by remember { mutableIntStateOf(0) }
     var pending by remember { mutableIntStateOf(0) }
     var metrics by remember { mutableStateOf<ReportMetrics?>(null) }
+    var toVerify by remember { mutableStateOf<Int?>(null) }
     var latest by remember { mutableStateOf<List<Report>>(emptyList()) }
 
     // revision: angka & daftar ikut segar setelah antrian terkirim.
@@ -69,14 +71,19 @@ fun HomeScreen(nav: Navigator) {
             unread = 0
         }
         try {
-            metrics = app.api.metrics()
+            metrics = app.api.metrics(mine = true)
         } catch (e: ApiException) {
             metrics = null
         }
         try {
-            latest = app.api.reports(perPage = 5).data.take(3)
+            latest = app.api.reports(perPage = 5, mine = true).data.take(3)
         } catch (e: ApiException) {
             latest = emptyList()
+        }
+        toVerify = if (!user.canVerify) null else try {
+            app.api.metrics().submitted
+        } catch (e: ApiException) {
+            null
         }
     }
     LaunchedEffect(user?.id, revision) {
@@ -112,6 +119,26 @@ fun HomeScreen(nav: Navigator) {
                 )
             }
             PrimaryButton("Buat Laporan", { nav.newReport() })
+            if (user?.canVerify == true) {
+                SectionCard(onClick = { nav.verification() }) {
+                    Row(
+                        Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.spacedBy(12.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                    ) {
+                        Icon(Icons.Filled.FactCheck, null, tint = MaterialTheme.colorScheme.primary)
+                        Column {
+                            Text("Validasi Laporan", style = MaterialTheme.typography.bodyLarge, fontWeight = FontWeight.SemiBold)
+                            Text(
+                                toVerify?.let { "$it laporan menunggu validasi" } ?: "Periksa laporan yang masuk",
+                                style = MaterialTheme.typography.bodyMedium,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            )
+                        }
+                    }
+                }
+                Text("Laporan saya", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold)
+            }
             metrics?.let { data ->
                 if (data.ditolak > 0) {
                     MessageBox("${data.ditolak} laporan ditolak perlu diperbaiki.", isError = false)
@@ -144,7 +171,7 @@ fun HomeScreen(nav: Navigator) {
             SectionCard(title = "Pintasan") {
                 ShortcutRow(Icons.Filled.MenuBook, "Katalog OPT") { nav.opts() }
                 ShortcutRow(Icons.Filled.AddCircleOutline, "Usulan OPT") { nav.proposals() }
-                ShortcutRow(Icons.Filled.Map, "Peta Laporan Saya") { nav.map() }
+                ShortcutRow(Icons.Filled.Map, if (user?.canVerify == true) "Peta Laporan" else "Peta Laporan Saya") { nav.map() }
             }
             if (latest.isNotEmpty()) {
                 Text(

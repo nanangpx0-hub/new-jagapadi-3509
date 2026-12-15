@@ -155,4 +155,36 @@ class ApiClientTest {
         assertEquals(1.5, report.pestDetail?.affectedAreaHa!!, 0.0001)
         assertEquals(2.0, report.pestDetail?.populationIntensity!!, 0.0001)
     }
+
+    @Test
+    fun verifyDanReject_mengirimIsianYangDimintaServer() = runTest {
+        repeat(3) { server.enqueue(MockResponse().setResponseCode(200).setBody("{}")) }
+
+        client().verifyReport(5, "  ")
+        client().verifyReport(5, " Sesuai ")
+        client().rejectReport(6, " Foto buram ")
+
+        server.takeRequest().let {
+            assertEquals("/api/reports/5/verify", it.path)
+            assertEquals("{}", it.body.readUtf8())
+        }
+        assertEquals("""{"notes":"Sesuai"}""", server.takeRequest().body.readUtf8())
+        server.takeRequest().let {
+            assertEquals("POST", it.method)
+            assertEquals("/api/reports/6/reject", it.path)
+            assertEquals("""{"reason":"Foto buram"}""", it.body.readUtf8())
+        }
+    }
+
+    @Test
+    fun filterMine_dikirimUntukDaftarDanMetrik() = runTest {
+        server.enqueue(MockResponse().setResponseCode(200).setBody("""{"data":[]}"""))
+        server.enqueue(MockResponse().setResponseCode(200).setBody("""{"data":{"total":2}}"""))
+
+        client().reports(mine = true)
+        client().metrics(mine = true)
+
+        assertEquals("1", server.takeRequest().requestUrl!!.queryParameter("mine"))
+        assertEquals("1", server.takeRequest().requestUrl!!.queryParameter("mine"))
+    }
 }

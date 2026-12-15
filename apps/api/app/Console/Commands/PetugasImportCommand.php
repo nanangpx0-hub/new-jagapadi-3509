@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Console\Commands;
 
+use App\Models\Report;
 use App\Models\User;
 use Illuminate\Console\Command;
 use Illuminate\Support\Facades\DB;
@@ -93,7 +94,8 @@ final class PetugasImportCommand extends Command
                 }
 
                 $otherRoles = $user->roles()->where('name', '!=', 'petugas')->pluck('name')->all();
-                if ($otherRoles !== [] && ! $user->hasRole('petugas')) {
+                // Pengawas (petugas + operator) punya sandi sendiri: jangan ditimpa sandi bersama petugas.
+                if ($otherRoles !== [] && (! $user->hasRole('petugas') || $user->hasAnyRole(Report::VALIDATOR_ROLES))) {
                     $this->warn("  [LEWATI]  {$email} sudah berperan ".implode(', ', $otherRoles).' - tidak diubah.');
                     $skipped++;
 
@@ -115,8 +117,8 @@ final class PetugasImportCommand extends Command
                 }
             }
 
-            // Permintaan pengguna: sandi SEMUA akun ber-peran petugas disamakan.
-            foreach (User::role('petugas')->get() as $petugas) {
+            // Permintaan pengguna: sandi SEMUA akun petugas disamakan, kecuali yang juga validator (pengawas).
+            foreach (User::role('petugas')->withoutRole(Report::VALIDATOR_ROLES)->get() as $petugas) {
                 $synced++;
                 if (! $dryRun) {
                     $petugas->forceFill([

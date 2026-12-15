@@ -18,6 +18,7 @@ import { Button } from '@/components/ui/button';
 import { StatusBadge } from '../components/StatusBadge';
 import { listReports } from '../lib/api';
 import { useAuth } from '../lib/auth';
+import { isFieldOfficerOnly } from '../lib/roles';
 import { REPORT_TYPE_LABEL, type Report } from '../lib/types';
 
 function greeting(): string {
@@ -66,7 +67,7 @@ export function HomePage() {
   const { user, hasPermission } = useAuth();
   const navigate = useNavigate();
   const isVerifier = hasPermission('reports.verify');
-  const isPetugas = !!user?.roles.includes('petugas');
+  const isPetugas = isFieldOfficerOnly(user?.roles);
 
   const recent = useQuery({
     queryKey: ['reports', { page: 1, scope: isPetugas ? user?.id : 'all' }],
@@ -131,7 +132,7 @@ export function HomePage() {
             Ringkasan {isPetugas ? 'laporan lapangan Anda' : isVerifier ? 'laporan masuk se-kabupaten' : 'laporan tervalidasi se-kabupaten'} hari ini.
           </p>
         </div>
-        {hasPermission('reports.create') && !isVerifier && (
+        {hasPermission('reports.create') && (!isVerifier || user?.roles.includes('petugas')) && (
           <Button
             type="button"
             onClick={() => navigate('/reports/new')}

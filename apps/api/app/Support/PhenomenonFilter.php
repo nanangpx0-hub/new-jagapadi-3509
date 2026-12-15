@@ -88,7 +88,7 @@ final class PhenomenonFilter
         }
 
         $user = $request->user();
-        $ownerId = $user !== null && $user->hasRole('petugas') ? (int) $user->id : null;
+        $ownerId = $user !== null && $user->isFieldOfficerOnly() ? (int) $user->id : null;
         $musimTanam = isset($validated['musim_tanam']) ? (int) $validated['musim_tanam'] : null;
         $tahunMusim = isset($validated['tahun_musim']) ? (int) $validated['tahun_musim']
             : (isset($validated['year']) ? (int) $validated['year'] : (int) now()->year);

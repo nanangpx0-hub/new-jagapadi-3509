@@ -1,4 +1,4 @@
-import { ArrowLeft, ExternalLink, Loader2, MapPin, Trash2 } from 'lucide-react';
+import { ArrowLeft, BadgeCheck, ExternalLink, Loader2, MapPin, Trash2, X } from 'lucide-react';
 import { useState } from 'react';
 import { Link, useLocation, useNavigate, useParams } from 'react-router-dom';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
@@ -14,7 +14,9 @@ import {
   DialogTitle,
 } from '@/components/ui/dialog';
 import { Skeleton } from '@/components/ui/skeleton';
-import { deleteReport, getReport, publicPhotoUrl, submitReport } from '../lib/api';
+import { Textarea } from '@/components/ui/textarea';
+import { deleteReport, getReport, publicPhotoUrl, rejectReport, submitReport, verifyReport } from '../lib/api';
+import { useAuth } from '../lib/auth';
 import { REPORT_TYPE_LABEL, type Report } from '../lib/types';
 
 function formatDateId(value: string | null | undefined): string {
@@ -135,6 +137,11 @@ function domainDetails(report: Report): Array<{ label: string; value: string | n
   return [];
 }
 
+/** Pesan hasil tampil di atas halaman, sedangkan tombol aksi ada di bawah. */
+function showResultMessage() {
+  window.scrollTo({ top: 0, behavior: 'smooth' });
+}
+
 export function MobileReportDetailPage() {
   const { id } = useParams<{ id: string }>();
   const reportId = Number(id);
@@ -147,6 +154,9 @@ export function MobileReportDetailPage() {
   );
   const [actionError, setActionError] = useState<string | null>(null);
   const [confirmDeleteOpen, setConfirmDeleteOpen] = useState(false);
+  const [rejectOpen, setRejectOpen] = useState(false);
+  const [reviewNote, setReviewNote] = useState('');
+  const { user, hasPermission } = useAuth();
 
   const query = useQuery({
     queryKey: ['report', reportId],
@@ -165,6 +175,26 @@ export function MobileReportDetailPage() {
     onError: (err: unknown) => {
       setActionError(err instanceof Error ? err.message : 'Gagal mengirim laporan.');
     },
+    onSettled: showResultMessage,
+  });
+
+  const reviewMutation = useMutation({
+    mutationFn: (decision: 'verify' | 'reject') =>
+      decision === 'verify'
+        ? verifyReport(reportId, reviewNote.trim() || undefined)
+        : rejectReport(reportId, reviewNote.trim()),
+    onSuccess: (_, decision) => {
+      setActionError(null);
+      setRejectOpen(false);
+      setReviewNote('');
+      setToast(decision === 'verify' ? 'Laporan terverifikasi.' : 'Laporan ditolak.');
+      void queryClient.invalidateQueries({ queryKey: ['report', reportId] });
+      void queryClient.invalidateQueries({ queryKey: ['reports'] });
+    },
+    onError: (err: unknown) => {
+      setActionError(err instanceof Error ? err.message : 'Gagal menyimpan hasil validasi.');
+    },
+    onSettled: showResultMessage,
   });
 
   const deleteMutation = useMutation({
@@ -210,9 +240,12 @@ export function MobileReportDetailPage() {
   }
 
   const report = query.data;
-  const canEdit = report.status === 'Draf' || report.status === 'Ditolak';
-  const canSubmit = report.status === 'Draf';
-  const canDelete = report.status === 'Draf';
+  // Pengawas juga membuka laporan orang lain: aksi pemilik dan aksi validasi dipisah.
+  const isOwner = (report.user_id ?? report.user?.id) === user?.id;
+  const canEdit = isOwner && (report.status === 'Draf' || report.status === 'Ditolak');
+  const canSubmit = isOwner && report.status === 'Draf';
+  const canDelete = isOwner && report.status === 'Draf';
+  const canVerify = !isOwner && report.status === 'Submitted' && hasPermission('reports.verify');
   const details = domainDetails(report);
   const coords =
     report.latitude != null && report.longitude != null
@@ -259,6 +292,9 @@ export function MobileReportDetailPage() {
               {REPORT_TYPE_LABEL[report.report_type]}
             </h1>
             <p className="mt-1 text-xs text-tinta2">{report.report_number ?? 'Draf (belum bernomor)'}</p>
+            {!isOwner && report.user?.name && (
+              <p className="mt-0.5 text-xs text-tinta3">Pelapor: {report.user.name}</p>
+            )}
           </div>
           <StatusBadge status={report.status} />
         </div>
@@ -349,6 +385,65 @@ export function MobileReportDetailPage() {
           </div>
         )}
       </section>
+
+      {canVerify && (
+        <section className="space-y-3 rounded-lg border border-garis bg-panel p-4 shadow-card">
+          <h2 className="text-sm font-bold text-tinta">Validasi Laporan</h2>
+          <label className="block text-xs font-semibold text-tinta2" htmlFor="review_note">
+            {rejectOpen ? 'Alasan penolakan (min. 5 karakter) *' : 'Catatan verifikasi (opsional)'}
+          </label>
+          <Textarea
+            id="review_note"
+            value={reviewNote}
+            maxLength={1000}
+            onChange={(e) => setReviewNote(e.target.value)}
+            className="min-h-20 w-full border-garis bg-panel text-sm text-tinta"
+          />
+          {rejectOpen ? (
+            <div className="grid grid-cols-2 gap-2">
+              <Button
+                type="button"
+                variant="outline"
+                onClick={() => setRejectOpen(false)}
+                disabled={reviewMutation.isPending}
+                className="min-h-11 border-garis text-tinta"
+              >
+                Batal
+              </Button>
+              <Button
+                type="button"
+                onClick={() => reviewMutation.mutate('reject')}
+                disabled={reviewMutation.isPending || reviewNote.trim().length < 5}
+                className="min-h-11 bg-chip-ditolak-fg text-white hover:bg-chip-ditolak-fg/90"
+              >
+                Tolak Laporan
+              </Button>
+            </div>
+          ) : (
+            <div className="grid grid-cols-2 gap-2">
+              <Button
+                type="button"
+                variant="outline"
+                onClick={() => setRejectOpen(true)}
+                disabled={reviewMutation.isPending}
+                className="min-h-11 border-chip-ditolak-fg/40 text-chip-ditolak-fg"
+              >
+                <X size={16} aria-hidden="true" />
+                Tolak…
+              </Button>
+              <Button
+                type="button"
+                onClick={() => reviewMutation.mutate('verify')}
+                disabled={reviewMutation.isPending}
+                className="min-h-11 bg-cta text-ctafg hover:bg-sawah800"
+              >
+                <BadgeCheck size={16} aria-hidden="true" />
+                Verifikasi
+              </Button>
+            </div>
+          )}
+        </section>
+      )}
 
       {(canEdit || canSubmit || canDelete) && (
         <div className="sticky bottom-[calc(4.75rem+env(safe-area-inset-bottom))] z-10 space-y-2 rounded-lg border border-garis bg-panel/95 p-3 shadow-pop backdrop-blur">

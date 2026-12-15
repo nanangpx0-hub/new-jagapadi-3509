@@ -91,6 +91,9 @@ class Navigator(private val controller: NavHostController) {
     fun opt(id: Long) = go("opt/$id")
     fun proposals() = go("proposals")
     fun map() = go("map")
+
+    /** Antrean validasi pengawas. */
+    fun verification() = go("verification")
     fun notifications() = go("notifications")
     fun changePassword() = go("change-password")
 
@@ -219,6 +222,7 @@ private fun MainScaffold(userId: Long, online: Boolean) {
             }
             composable("proposals") { OptProposalScreen(nav) }
             composable("map") { MapScreen(nav) }
+            composable("verification") { ReportListScreen(nav, initialStatus = "Submitted") }
             composable("notifications") { NotificationsScreen(nav) }
             composable("change-password") { ChangePasswordScreen(forced = false, onDone = nav::back) }
         }

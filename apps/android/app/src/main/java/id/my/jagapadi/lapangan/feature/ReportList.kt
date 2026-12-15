@@ -34,6 +34,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import id.my.jagapadi.lapangan.core.ApiException
 import id.my.jagapadi.lapangan.core.Labels
 import id.my.jagapadi.lapangan.core.Report
@@ -53,12 +54,16 @@ private val typeOptions: List<Option<String?>> = listOf(Option<String?>(null, "S
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-fun ReportListScreen(nav: Navigator) {
+fun ReportListScreen(nav: Navigator, initialStatus: String? = null) {
     val app = LocalApp.current
     val scope = rememberCoroutineScope()
     val listState = rememberLazyListState()
 
-    var statusFilter by rememberSaveable { mutableStateOf<String?>(null) }
+    val session by app.session.session.collectAsStateWithLifecycle()
+    val canVerify = session?.user?.canVerify == true
+
+    var statusFilter by rememberSaveable { mutableStateOf(initialStatus) }
+    var mineOnly by rememberSaveable { mutableStateOf(false) }
     var typeFilter by rememberSaveable { mutableStateOf<String?>(null) }
     var items by remember { mutableStateOf<List<Report>>(emptyList()) }
     var page by remember { mutableIntStateOf(1) }
@@ -76,7 +81,7 @@ fun ReportListScreen(nav: Navigator) {
             if (refresh) refreshing = true
             if (targetPage == 1 && !refresh) error = null
             try {
-                val result = app.api.reports(status = statusFilter, type = typeFilter, page = targetPage, perPage = 20)
+                val result = app.api.reports(status = statusFilter, type = typeFilter, page = targetPage, perPage = 20, mine = mineOnly)
                 if (key != requestKey) return@launch
                 val merged = if (targetPage == 1) result.data else (items + result.data)
                 items = merged.distinctBy { it.id }
@@ -106,7 +111,7 @@ fun ReportListScreen(nav: Navigator) {
         load(targetPage = 1, refresh = false, force = true)
     }
 
-    LaunchedEffect(statusFilter, typeFilter) {
+    LaunchedEffect(statusFilter, typeFilter, mineOnly) {
         resetAndLoad()
     }
 
@@ -119,7 +124,7 @@ fun ReportListScreen(nav: Navigator) {
     }
 
     Column(Modifier.fillMaxSize()) {
-        AppTopBar("Laporan")
+        if (initialStatus == null) AppTopBar("Laporan") else AppTopBar("Validasi Laporan", onBack = nav::back)
         PullToRefreshBox(
             isRefreshing = refreshing,
             onRefresh = {
@@ -135,6 +140,15 @@ fun ReportListScreen(nav: Navigator) {
                 contentPadding = PaddingValues(16.dp),
                 verticalArrangement = Arrangement.spacedBy(12.dp),
             ) {
+                if (canVerify) {
+                    item(key = "owner-filter") {
+                        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                            FilterChip(selected = !mineOnly, onClick = { mineOnly = false }, label = { Text("Semua laporan") })
+                            FilterChip(selected = mineOnly, onClick = { mineOnly = true }, label = { Text("Laporan saya") })
+                        }
+                    }
+                }
+
                 item(key = "status-filter") {
                     Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                         Text("Status", style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.onSurfaceVariant)
@@ -193,7 +207,7 @@ fun ReportListScreen(nav: Navigator) {
                     }
                 } else {
                     items(items, key = { it.id }) { report ->
-                        ReportCard(report = report, onClick = { nav.report(report.id) })
+                        ReportCard(report = report, showReporter = canVerify, onClick = { nav.report(report.id) })
                     }
 
                     if (error != null && items.isNotEmpty()) {
@@ -221,7 +235,7 @@ fun ReportListScreen(nav: Navigator) {
 }
 
 @Composable
-private fun ReportCard(report: Report, onClick: () -> Unit) {
+private fun ReportCard(report: Report, showReporter: Boolean, onClick: () -> Unit) {
     SectionCard(onClick = onClick) {
         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
             Text(Labels.type(report.reportType), style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold)
@@ -235,6 +249,10 @@ private fun ReportCard(report: Report, onClick: () -> Unit) {
             Text(location, style = MaterialTheme.typography.bodyMedium)
         }
         Text(formatDate(report.reportDate ?: report.eventDate), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+        val reporter = report.user?.name
+        if (showReporter && reporter != null) {
+            Text("Pelapor: $reporter", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+        }
         reportSummary(report)?.let {
             Text(it, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
         }

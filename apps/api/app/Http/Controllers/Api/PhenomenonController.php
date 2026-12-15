@@ -112,7 +112,7 @@ final class PhenomenonController extends Controller
         $year = isset($validated['year']) ? (int) $validated['year'] : (int) now()->year;
         $quarter = (int) $validated['quarter'];
         $user = $request->user();
-        $ownerId = $user !== null && $user->hasRole('petugas') ? (int) $user->id : null;
+        $ownerId = $user !== null && $user->isFieldOfficerOnly() ? (int) $user->id : null;
 
         $data = [
             'period_label' => 'Triwulan '.['I', 'II', 'III', 'IV'][$quarter - 1].' '.$year,
@@ -734,7 +734,7 @@ final class PhenomenonController extends Controller
         $pdrbHeaders = ['Kode', 'Subkategori', 'Komoditas', 'Cakupan', 'Indikator Utama', 'Nilai', 'Satuan', 'Sumber Nilai', 'Produksi (ton)', 'Harga Produsen (Rp/kg)', 'Kekuatan Bukti', 'q-to-q (%)', 'y-on-y (%)', 'Penyebab Rinci', 'Sumber Laporan', 'Narasi'];
         /** @var list<list<mixed>> $pdrbRows */
         $pdrbRows = [];
-        $pdrbOwnerId = $user !== null && $user->hasRole('petugas') ? (int) $user->id : null;
+        $pdrbOwnerId = $user !== null && $user->isFieldOfficerOnly() ? (int) $user->id : null;
         foreach ($this->pdrbService->build($filter->year, $quarter, $pdrbOwnerId) as $item) {
             $rinci = array_map(
                 static fn (array $r): string => $r['penyebab'].' ('.$r['jumlah_laporan'].' laporan, '.$r['luas_ha'].' Ha)',

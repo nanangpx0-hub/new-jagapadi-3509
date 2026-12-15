@@ -64,6 +64,18 @@ class User extends Authenticatable
         ];
     }
 
+    /** Role yang membaca laporan semua orang. */
+    public const ROLES_VIEW_ALL_REPORTS = ['superadmin', 'admin', 'operator', 'statistisi'];
+
+    /**
+     * Petugas lapangan murni: datanya dibatasi ke laporan miliknya sendiri.
+     * Pengawas KSA memegang petugas + operator, sehingga TIDAK dibatasi.
+     */
+    public function isFieldOfficerOnly(): bool
+    {
+        return $this->hasRole('petugas') && ! $this->hasAnyRole(self::ROLES_VIEW_ALL_REPORTS);
+    }
+
     /** @return BelongsTo<District, $this> */
     public function assignedDistrict(): BelongsTo
     {

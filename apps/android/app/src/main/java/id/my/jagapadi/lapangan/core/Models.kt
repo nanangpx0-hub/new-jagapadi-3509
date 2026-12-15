@@ -44,7 +44,10 @@ data class User(
     @SerialName("assigned_district") val assignedDistrict: District? = null,
     val roles: List<String> = emptyList(),
     val permissions: List<String> = emptyList(),
-)
+) {
+    /** Pengawas KSA (petugas + operator): boleh memvalidasi laporan orang lain. */
+    val canVerify: Boolean get() = "reports.verify" in permissions
+}
 
 @Serializable
 data class District(
@@ -225,6 +228,9 @@ data class StatusHistory(
 data class Report(
     val id: Long,
     @SerialName("client_uuid") val clientUuid: String? = null,
+    @SerialName("user_id") val userId: Long? = null,
+    /** Pelapor. */
+    val user: Person? = null,
     @SerialName("report_number") val reportNumber: String? = null,
     /** pest | irrigation | fertilizer | harvest | weather | equipment */
     @SerialName("report_type") val reportType: String,
@@ -258,6 +264,11 @@ data class Report(
     val followups: List<Followup> = emptyList(),
 ) {
     val isEditable: Boolean get() = status == "Draf" || status == "Ditolak"
+
+    fun isOwnedBy(user: User): Boolean = userId == user.id
+
+    /** Aturan server: laporan Submitted milik orang lain; laporan sendiri tidak boleh divalidasi sendiri. */
+    fun canBeVerifiedBy(user: User): Boolean = user.canVerify && status == "Submitted" && !isOwnedBy(user)
 }
 
 @Serializable

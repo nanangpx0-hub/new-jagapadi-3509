@@ -66,6 +66,11 @@ final class ReportController extends Controller
         $this->applyReportScope($query, $user);
 
         // Filter Tambahan
+        // Pengawas melihat semua laporan; mine=1 menyaring laporan buatannya sendiri.
+        if ($request->boolean('mine')) {
+            $query->where('user_id', $user->id);
+        }
+
         if ($request->filled('status')) {
             $query->where('status', $request->query('status'));
         }
@@ -133,6 +138,7 @@ final class ReportController extends Controller
         $scoped = function () use ($user, $request): Builder {
             $query = Report::query()
                 ->tap(fn ($q) => $this->applyReportScope($q, $user))
+                ->when($request->boolean('mine'), fn ($q) => $q->where('user_id', $user->id))
                 ->when($request->filled('report_type'), fn ($q) => $q->where('report_type', $request->query('report_type')))
                 ->when($request->filled('district_id'), fn ($q) => $q->where('district_id', $request->query('district_id')));
             $this->applyPeriodFilters($query, $request);
@@ -1033,21 +1039,18 @@ final class ReportController extends Controller
         ];
     }
 
-    /** Role yang boleh melihat seluruh laporan (lintas pemilik & status). */
-    private const ROLES_VIEW_ALL_REPORTS = ['superadmin', 'admin', 'operator', 'statistisi'];
-
     /**
      * Cakupan baca laporan per pengguna (default-deny):
-     * - 'own'      : petugas & role lain yang tidak dikenal -> hanya laporan miliknya
-     * - 'all'      : superadmin/admin/operator/statistisi
+     * - 'own'      : petugas murni & role lain yang tidak dikenal -> hanya laporan miliknya
+     * - 'all'      : superadmin/admin/operator/statistisi, termasuk pengawas (petugas + operator)
      * - 'official' : viewer (pimpinan) -> hanya laporan yang sudah divalidasi (Diverifikasi/Diarsipkan)
      */
     private function reportScope(User $user): string
     {
-        if ($user->hasRole('petugas')) {
+        if ($user->isFieldOfficerOnly()) {
             return 'own';
         }
-        if ($user->hasAnyRole(self::ROLES_VIEW_ALL_REPORTS)) {
+        if ($user->hasAnyRole(User::ROLES_VIEW_ALL_REPORTS)) {
             return 'all';
         }
         if ($user->hasRole('viewer')) {

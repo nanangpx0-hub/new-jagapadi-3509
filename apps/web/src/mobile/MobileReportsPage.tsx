@@ -6,6 +6,7 @@ import { Alert, AlertDescription } from '@/components/ui/alert';
 import { Button } from '@/components/ui/button';
 import { Skeleton } from '@/components/ui/skeleton';
 import { listReports, publicPhotoUrl } from '../lib/api';
+import { useAuth } from '../lib/auth';
 import { REPORT_TYPE_LABEL, type Report, type ReportStatus, type ReportType } from '../lib/types';
 
 /** Ikon jenis laporan; dipakai sebagai thumbnail karena daftar laporan dari API tidak menyertakan foto. */
@@ -46,7 +47,11 @@ function locationLabel(report: Report): string {
 }
 
 export function MobileReportsPage() {
+  const { hasPermission } = useAuth();
+  // Validator (pengawas) melihat semua laporan dan bisa menyaring miliknya sendiri.
+  const canVerify = hasPermission('reports.verify');
   const [searchParams, setSearchParams] = useSearchParams();
+  const mine = !canVerify || searchParams.get('mine') === '1';
   const rawStatus = searchParams.get('status');
   const activeStatus: 'all' | ReportStatus =
     rawStatus === 'Draf' ||
@@ -57,13 +62,14 @@ export function MobileReportsPage() {
       : 'all';
 
   const query = useInfiniteQuery({
-    queryKey: ['reports', 'mobile', { status: activeStatus }],
+    queryKey: ['reports', 'mobile', { status: activeStatus, mine }],
     initialPageParam: 1,
     queryFn: ({ pageParam }) =>
       listReports({
         status: activeStatus === 'all' ? undefined : activeStatus,
         page: pageParam,
         per_page: 10,
+        mine,
       }),
     getNextPageParam: (lastPage) =>
       lastPage.meta.current_page < lastPage.meta.last_page
@@ -80,12 +86,42 @@ export function MobileReportsPage() {
     setSearchParams(next, { replace: true });
   };
 
+  const setMine = (value: boolean) => {
+    const next = new URLSearchParams(searchParams);
+    if (value) next.set('mine', '1');
+    else next.delete('mine');
+    setSearchParams(next, { replace: true });
+  };
+
   return (
     <div className="mx-auto w-full max-w-md space-y-4 px-4 pb-24 pt-4">
       <div>
-        <h1 className="font-display text-2xl font-bold tracking-tight text-tinta">Laporan Saya</h1>
-        <p className="mt-0.5 text-xs text-tinta2">Pantau status laporan yang Anda kirim dari lapangan.</p>
+        <h1 className="font-display text-2xl font-bold tracking-tight text-tinta">{mine ? 'Laporan Saya' : 'Semua Laporan'}</h1>
+        <p className="mt-0.5 text-xs text-tinta2">
+          {mine ? 'Pantau status laporan yang Anda kirim dari lapangan.' : 'Buka laporan berstatus Dikirim untuk memvalidasinya.'}
+        </p>
       </div>
+
+      {canVerify && (
+        <div className="grid grid-cols-2 gap-2" role="group" aria-label="Cakupan laporan">
+          {[false, true].map((value) => (
+            <Button
+              key={String(value)}
+              type="button"
+              variant="outline"
+              aria-pressed={mine === value}
+              onClick={() => setMine(value)}
+              className={`min-h-11 text-xs font-bold ${
+                mine === value
+                  ? 'border-cta bg-cta text-ctafg hover:bg-sawah800 hover:text-ctafg'
+                  : 'border-garis bg-panel text-tinta2 hover:text-tinta'
+              }`}
+            >
+              {value ? 'Laporan saya' : 'Semua laporan'}
+            </Button>
+          ))}
+        </div>
+      )}
 
       <div
         className="-mx-1 flex gap-2 overflow-x-auto px-1 pb-1"
@@ -143,7 +179,7 @@ export function MobileReportsPage() {
           <div>
             <p className="text-sm font-bold text-tinta">Belum ada laporan</p>
             <p className="mt-1 text-xs text-tinta2">
-              Laporan yang Anda buat akan muncul di sini.
+              {mine ? 'Laporan yang Anda buat akan muncul di sini.' : 'Tidak ada laporan untuk filter ini.'}
             </p>
           </div>
           <Link
