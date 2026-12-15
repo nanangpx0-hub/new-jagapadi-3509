@@ -57,11 +57,17 @@ final class MfdImportTest extends TestCase
         $origVillageKemendagri = $village->kemendagri_code;
 
         $existingSls = Sls::where('village_id', $village->id)->aktif()->orderBy('idsubsls')->firstOrFail();
-        $retiredCandidate = Sls::where('village_id', $village->id)
-            ->aktif()
-            ->where('idsls', '!=', $existingSls->idsls)
-            ->orderByDesc('idsubsls')
-            ->firstOrFail();
+        // Dibuat sendiri: fixture CI hanya memuat 1 SLS per desa, jadi SLS kedua tidak selalu ada.
+        $retiredIdsls = $village->code.'9998';
+        $retiredCandidate = $existingSls->replicate();
+        $retiredCandidate->forceFill([
+            'idsls' => $retiredIdsls,
+            'idsubsls' => $retiredIdsls.'00',
+            'kdsubsls' => '00',
+            'code' => '9998',
+            'name' => 'RT 098 RW 098 DUSUN LAMA',
+        ])->save();
+        $retiredCandidate->refresh();
 
         // Pastikan seluruh SLS lain di desa selain retiredCandidate tetap ada di MasterSLS atau pakai subset terkontrol:
         // Di sini kita masukkan seluruh SLS aktif KECUALI $retiredCandidate, ditambah 1 SLS baru 9999.
