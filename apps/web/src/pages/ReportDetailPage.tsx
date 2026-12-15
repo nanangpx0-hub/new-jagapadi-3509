@@ -30,6 +30,7 @@ import {
   archiveReport,
   createFollowup,
   deleteReport,
+  deleteReportPhoto,
   getReport,
   listFollowups,
   publicPhotoUrl,
@@ -647,7 +648,7 @@ export function ReportDetailPage() {
             {report.photos && report.photos.length > 0 ? (
               <ul className="grid grid-cols-2 gap-3 sm:grid-cols-3">
                 {report.photos.map((photo) => (
-                  <li key={photo.id}>
+                  <li key={photo.id} className="relative">
                     <a href={publicPhotoUrl(photo.file_path)} target="_blank" rel="noreferrer" className="block overflow-hidden rounded-md border border-garis">
                       <img
                         src={publicPhotoUrl(photo.file_path)}
@@ -656,6 +657,20 @@ export function ReportDetailPage() {
                         className="aspect-[4/3] w-full object-cover transition-transform hover:scale-[1.02]"
                       />
                     </a>
+                    {canAddPhoto && (
+                      <button
+                        type="button"
+                        aria-label="Hapus foto"
+                        onClick={() => {
+                          if (window.confirm('Hapus foto ini dari laporan?')) {
+                            void run(() => deleteReportPhoto(report.id, photo.id), 'Foto dihapus.');
+                          }
+                        }}
+                        className="absolute right-1 top-1 flex h-9 w-9 items-center justify-center rounded-full bg-black/55 text-white hover:bg-black/75"
+                      >
+                        <Trash2 size={15} aria-hidden="true" />
+                      </button>
+                    )}
                     {photo.caption && <p className="mt-1.5 truncate text-[11px] text-tinta2">{photo.caption}</p>}
                   </li>
                 ))}

@@ -28,10 +28,12 @@ import { compressPhoto } from '../offline/compress-image';
 import { saveDraft, uuid } from '../offline/database';
 import {
   createReportWithPhotos,
+  deleteReportPhoto,
   listCommodities,
   listCropPhases,
   listOpts,
   locateRegionByGps,
+  publicPhotoUrl,
   updateReport,
   uploadReportPhoto,
   villageSlsGeo,
@@ -206,6 +208,12 @@ export function ReportForm({
   const [ownershipGroup, setOwnershipGroup] = useState(report?.equipmentDetail?.ownership_group ?? '');
 
   const [photos, setPhotos] = useState<PhotoDraft[]>([]);
+  // Foto yang sudah di server: penghapusan baru dijalankan saat disimpan/dikirim.
+  const [removedPhotoIds, setRemovedPhotoIds] = useState<number[]>([]);
+  const serverPhotos = mode === 'edit' ? (report?.photos ?? []) : [];
+  const savedPhotos = serverPhotos.filter((p) => !removedPhotoIds.includes(p.id));
+  const photosToDelete = serverPhotos.filter((p) => removedPhotoIds.includes(p.id));
+  const photoCount = savedPhotos.length + photos.length;
   const [localDraftId, setLocalDraftId] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
@@ -421,6 +429,27 @@ export function ReportForm({
     return result;
   };
 
+  /** Simpan perubahan laporan lama: isian, hapus foto yang dibuang, lalu unggah foto baru. */
+  const saveEdit = async (reportId: number) => {
+    // Simpanan luring selalu membuat laporan BARU, jadi tidak boleh dipakai untuk perbaikan.
+    if (!navigator.onLine) throw new Error('Perbaikan laporan membutuhkan koneksi internet. Coba lagi saat sudah online.');
+    try {
+      const updated = await updateReport(reportId, buildPayload());
+      for (const photo of photosToDelete) await deleteReportPhoto(reportId, photo.id);
+      for (const photo of photos) {
+        const compressed = await compressPhoto(photo.file);
+        await uploadReportPhoto(reportId, compressed.blob, 'foto.webp');
+        // Keluarkan begitu terunggah, agar percobaan ulang tidak menggandakan foto.
+        removePhoto(photo.id);
+      }
+      return updated;
+    } finally {
+      // Juga saat gagal di tengah jalan: form harus menampilkan foto yang benar-benar ada di server.
+      await queryClient.invalidateQueries({ queryKey: ['report', reportId] });
+      void queryClient.invalidateQueries({ queryKey: ['reports'] });
+    }
+  };
+
   const saveLocal = async (submit: boolean) => {
     if (!user) return;
     const compressed = await compressAll();
@@ -499,7 +528,7 @@ export function ReportForm({
   const handlePickPhotos = async (event: React.ChangeEvent<HTMLInputElement>) => {
     const files = Array.from(event.target.files ?? []);
     setError(null);
-    const room = Math.max(0, 5 - photos.length);
+    const room = Math.max(0, 5 - photoCount);
     if (files.length > room) {
       setError(`Maksimal 5 foto per laporan. ${room} slot tersisa.`);
     }
@@ -564,8 +593,7 @@ export function ReportForm({
       if (!unitCount) return 'Isi jumlah unit.';
       if (!conditionStatus) return 'Pilih kondisi alat.';
     }
-    const existingPhotosCount = mode === 'edit' ? (report?.photos?.length ?? 0) : 0;
-    if (existingPhotosCount + photos.length === 0) return 'Minimal 1 foto bukti lapangan wajib diunggah sebelum mengirim.';
+    if (photoCount === 0) return 'Minimal 1 foto bukti lapangan wajib diunggah sebelum mengirim.';
     return null;
   };
 
@@ -579,13 +607,7 @@ export function ReportForm({
         return;
       }
       if (mode === 'edit' && report) {
-        // Foto baru yang dipilih tetap diunggah agar tidak hilang saat simpan draf.
-        const compressed = await compressAll();
-        for (const item of compressed) {
-          await uploadReportPhoto(report.id, item.blob, item.name);
-        }
-        const updated = await updateReport(report.id, buildPayload());
-        void queryClient.invalidateQueries({ queryKey: ['report', report.id] });
+        const updated = await saveEdit(report.id);
         navigate(detailPath(updated.id), { state: { toast: 'Perubahan draf tersimpan.' } });
         return;
       }
@@ -619,17 +641,12 @@ export function ReportForm({
     setError(null);
     setNotice(null);
     try {
-      if (!navigator.onLine) {
+      if (mode !== 'edit' && !navigator.onLine) {
         await saveLocal(true);
         return;
       }
       if (mode === 'edit' && report) {
-        // Unggah foto dulu, lalu submit
-        const compressed = await compressAll();
-        for (const item of compressed) {
-          await uploadReportPhoto(report.id, item.blob, item.name);
-        }
-        await updateReport(report.id, buildPayload());
+        await saveEdit(report.id);
         const { submitReport } = await import('../lib/api');
         const submitted = await submitReport(report.id);
         void queryClient.invalidateQueries({ queryKey: ['reports'] });
@@ -652,7 +669,7 @@ export function ReportForm({
       });
     } catch (err) {
       // Kegagalan jaringan -> simpan offline sebagai cadangan
-      if (err instanceof TypeError) {
+      if (mode !== 'edit' && err instanceof TypeError) {
         try {
           await saveLocal(true);
           return;
@@ -1272,7 +1289,7 @@ export function ReportForm({
               <p className="mt-0.5 text-xs text-tinta2">Minimal 1 foto sebelum mengirim · maks 5 · dikompresi WebP &lt; 300 KB otomatis</p>
             </div>
             <span className="rounded-full bg-chip-draf-bg px-2.5 py-1 text-xs font-bold text-chip-draf-fg tabular-nums">
-              {photos.length}/5
+              {photoCount}/5
             </span>
           </div>
           <Label
@@ -1292,6 +1309,40 @@ export function ReportForm({
               onChange={handlePickPhotos}
             />
           </Label>
+          {savedPhotos.length > 0 && (
+            <ul aria-label="Foto tersimpan" className="mt-3 grid grid-cols-3 gap-2 sm:grid-cols-5">
+              {savedPhotos.map((photo) => (
+                <li key={photo.id} className="relative">
+                  <img
+                    src={publicPhotoUrl(photo.file_path)}
+                    alt={photo.caption ?? 'Foto tersimpan'}
+                    className="aspect-square w-full rounded-md object-cover"
+                  />
+                  <Button
+                    type="button"
+                    onClick={() => setRemovedPhotoIds((prev) => [...prev, photo.id])}
+                    aria-label="Hapus foto tersimpan"
+                    className="absolute right-1 top-1 flex h-8 w-8 items-center justify-center rounded-full bg-black/55 text-white opacity-90 transition-opacity hover:bg-black/75"
+                  >
+                    <Trash2 size={15} aria-hidden="true" />
+                  </Button>
+                </li>
+              ))}
+            </ul>
+          )}
+          {photosToDelete.length > 0 && (
+            <p className="mt-3 text-xs text-tinta2">
+              {photosToDelete.length} foto lama akan dihapus saat laporan disimpan atau dikirim.{' '}
+              <button
+                type="button"
+                onClick={() => setRemovedPhotoIds([])}
+                disabled={busy || photoCount + photosToDelete.length > 5}
+                className="min-h-11 font-semibold text-cta underline underline-offset-2 disabled:opacity-60"
+              >
+                Urungkan
+              </button>
+            </p>
+          )}
           {photos.length > 0 && (
             <ul className="mt-3 grid grid-cols-3 gap-2 sm:grid-cols-5">
               {photos.map((photo) => (

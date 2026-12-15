@@ -177,6 +177,31 @@ class ApiClientTest {
     }
 
     @Test
+    fun hapusFoto_404DiperiksaKeLaporan() = runTest {
+        server.enqueue(MockResponse().setBody("{\"status\":\"ok\"}"))
+        val laporan = { foto: String ->
+            MockResponse().setBody("""{"data":{"id":5,"report_type":"pest","status":"Ditolak","district_id":35,"photos":[$foto]}}""")
+        }
+        // Sudah terhapus sebelumnya.
+        server.enqueue(MockResponse().setResponseCode(404).setBody("{}"))
+        server.enqueue(laporan(""))
+        // Server lama tanpa rute hapus: foto masih ada.
+        server.enqueue(MockResponse().setResponseCode(404).setBody("{}"))
+        server.enqueue(laporan("""{"id":11,"file_path":"reports/5/lama.webp"}"""))
+        server.enqueue(MockResponse().setResponseCode(422).setBody("{\"message\":\"terkunci\"}"))
+
+        client().deleteReportPhoto(5, 11)
+        val request = server.takeRequest()
+        assertEquals("DELETE", request.method)
+        assertEquals("/api/reports/5/photos/11", request.path)
+        client().deleteReportPhoto(5, 11)
+        val lama = runCatching { client().deleteReportPhoto(5, 11) }.exceptionOrNull()
+        assertTrue((lama as ApiException).message.contains("belum mendukung"))
+        val error = runCatching { client().deleteReportPhoto(5, 11) }.exceptionOrNull()
+        assertEquals(422, (error as ApiException).status)
+    }
+
+    @Test
     fun filterMine_dikirimUntukDaftarDanMetrik() = runTest {
         server.enqueue(MockResponse().setResponseCode(200).setBody("""{"data":[]}"""))
         server.enqueue(MockResponse().setResponseCode(200).setBody("""{"data":{"total":2}}"""))

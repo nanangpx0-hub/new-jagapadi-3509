@@ -989,6 +989,27 @@ class ReportService
         ]);
     }
 
+    /** Hapus satu foto; laporan dikunci agar bukti tidak berubah bersamaan dengan pengiriman. */
+    public function deletePhoto(Report $report, ReportPhoto $photo, User $actor): void
+    {
+        DB::transaction(function () use ($report, $photo, $actor): void {
+            /** @var Report $locked */
+            $locked = Report::whereKey($report->id)->lockForUpdate()->firstOrFail();
+
+            if (! in_array($locked->status, [Report::STATUS_DRAFT, Report::STATUS_REJECTED], true)) {
+                throw ValidationException::withMessages([
+                    'photos' => ["Foto hanya dapat dihapus pada laporan berstatus 'Draf' atau 'Ditolak'."],
+                ]);
+            }
+
+            $photo->delete();
+            $this->logReportActivity('photo_deleted', $locked, $actor);
+        });
+
+        // Berkas dihapus setelah transaksi berhasil, agar baris foto tidak menunjuk berkas yang hilang.
+        Storage::disk('public')->delete((string) $photo->file_path);
+    }
+
     /**
      * Soft delete laporan (Admin: semua status; Petugas: hanya Draf miliknya).
      */

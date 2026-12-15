@@ -11,13 +11,16 @@ Web yang tayang di server sama dengan build commit `0d9a1c5`, sebelum pembaruan 
 | Pengawas KSA (petugas + operator) | Bisa membuat laporan dan memvalidasi laporan orang lain |
 | Wajib validasi | Laporan **Dikirim** tidak lagi tampil di dashboard, peta, dan rekap sampai divalidasi. Angka di dashboard bisa turun setelah pemasangan. |
 | Role statistisi | Tidak lagi bisa memvalidasi laporan; tetap bisa memantau |
+| Ganti foto laporan | Foto lama pada laporan Draf/Ditolak bisa dihapus dan diganti. Sebelumnya foto baru hanya ditambahkan. |
 | Tampilan mobile `/m` dan peta baru | Tampilan petugas di HP berubah |
 
 Tidak ada migrasi database, perubahan `.env`, atau pemasangan Composer/npm.
 
 ## Langkah
 
-1. Salin `jagapadi-pembaruan-pengawas-ksa.zip` ke PC server dan ekstrak, misalnya ke `C:\pembaruan`.
+Bila paket versi sebelumnya sudah terpasang, cukup langkah 1, 3, 4, lalu bagikan APK (langkah 8). Paket ini menggantikan paket sebelumnya dan mengenali kedua versi.
+
+1. Salin `jagapadi-pembaruan-ganti-foto.zip` ke PC server dan ekstrak, misalnya ke `C:\pembaruan`.
 2. Salin `Petugas KSA.xlsx` ke `C:\laragon\www\new-jagapadi-3509\data\daftar user\`. Berkas ini sengaja tidak ada di paket karena berisi data pribadi. Pindahkan langsung (USB), jangan lewat chat.
 3. Buka PowerShell di folder yang berisi `pasang-pembaruan.ps1`, lalu periksa. Langkah ini tidak mengubah apa pun:
 
@@ -48,7 +51,7 @@ Tidak ada migrasi database, perubahan `.env`, atau pemasangan Composer/npm.
    ```
 
 7. Uji di `https://jagapadi.my.id`: satu pengawas login, mengganti sandi, dan melihat antrean Verifikasi Laporan.
-8. Setelah itu baru bagikan `jagapadi-lapangan-1.1.0.apk`. Di HP, izinkan pemasangan dari sumber ini saat diminta.
+8. Setelah itu baru bagikan `jagapadi-lapangan-1.1.1.apk`. Di HP, izinkan pemasangan dari sumber ini saat diminta.
 
 ## Mengganti sandi bersama petugas
 

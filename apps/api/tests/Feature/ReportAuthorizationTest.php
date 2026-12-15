@@ -80,6 +80,37 @@ final class ReportAuthorizationTest extends TestCase
         $this->assertSame(1, Report::findOrFail($reportId)->photos()->count());
     }
 
+    public function test_foto_laporan_ditolak_dapat_diganti_pemilik(): void
+    {
+        $petugas = $this->user('petugas');
+        $reportId = $this->createDraft($petugas);
+        $lama = $this->uploadPhoto($petugas, $reportId)->assertStatus(201)->json('data');
+        $url = "/api/reports/{$reportId}/photos/{$lama['id']}";
+        $this->actingAs($petugas)->postJson("/api/reports/{$reportId}/submit")->assertStatus(200);
+
+        // Sudah dikirim: bukti terkunci.
+        $this->actingAs($petugas)->deleteJson($url)->assertStatus(422);
+        Storage::disk('public')->assertExists($lama['file_path']);
+
+        $this->actingAs($this->user('operator'))
+            ->postJson("/api/reports/{$reportId}/reject", ['reason' => 'Foto buram'])->assertStatus(200);
+        foreach (['viewer', 'operator'] as $role) {
+            $this->actingAs($this->user($role))->deleteJson($url)->assertStatus(403);
+        }
+
+        // Foto hanya bisa dihapus lewat laporannya sendiri.
+        $lain = $this->createDraft($petugas);
+        $this->actingAs($petugas)->deleteJson("/api/reports/{$lain}/photos/{$lama['id']}")->assertStatus(404);
+
+        $this->actingAs($petugas)->deleteJson($url)->assertStatus(200);
+        Storage::disk('public')->assertMissing($lama['file_path']);
+        $this->actingAs($petugas)->postJson("/api/reports/{$reportId}/submit")->assertStatus(422);
+
+        $baru = $this->uploadPhoto($petugas, $reportId)->assertStatus(201)->json('data.id');
+        $this->actingAs($petugas)->postJson("/api/reports/{$reportId}/submit")->assertStatus(200);
+        $this->assertSame([$baru], $this->actingAs($petugas)->getJson("/api/reports/{$reportId}")->json('data.photos.*.id'));
+    }
+
     public function test_only_owner_or_admin_can_submit_report(): void
     {
         $petugas = $this->user('petugas');

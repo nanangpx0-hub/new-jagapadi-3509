@@ -78,6 +78,7 @@ import id.my.jagapadi.lapangan.core.Opt
 import id.my.jagapadi.lapangan.core.ReportDraft
 import id.my.jagapadi.lapangan.core.ReportField
 import id.my.jagapadi.lapangan.core.ReportFields
+import id.my.jagapadi.lapangan.core.ReportPhoto
 import id.my.jagapadi.lapangan.core.SendResult
 import id.my.jagapadi.lapangan.ui.AppTopBar
 import id.my.jagapadi.lapangan.ui.DateField
@@ -102,6 +103,7 @@ import java.math.RoundingMode
 import java.time.LocalDate
 import java.util.UUID
 import kotlinx.coroutines.launch
+import kotlinx.serialization.builtins.ListSerializer
 
 /** Hasil akhir form yang perlu ditindaklanjuti layar (navigasi/toast). */
 sealed interface FormOutcome {
@@ -134,8 +136,12 @@ class ReportFormViewModel(
     var photos by mutableStateOf(restorePhotos())
         private set
 
-    /** Jumlah foto yang sudah tersimpan di server (mode edit); ikut dihitung pada batas maksimal. */
-    var serverPhotos by mutableStateOf(state.get<Int>(KEY_SERVER_PHOTOS) ?: 0)
+    /** Foto yang sudah tersimpan di server (mode edit); ikut dihitung pada batas maksimal. */
+    var serverPhotos by mutableStateOf(restoreServerPhotos(KEY_SERVER_PHOTOS))
+        private set
+
+    /** Foto server yang dibuang pengguna; baru dihapus saat disimpan atau dikirim. */
+    var removedPhotos by mutableStateOf(restoreServerPhotos(KEY_REMOVED_PHOTOS))
         private set
 
     /** Jenis laporan saat dimuat; "harvest" hanya boleh tetap ada pada laporan lama. */
@@ -174,7 +180,7 @@ class ReportFormViewModel(
     var outcome by mutableStateOf<FormOutcome?>(null)
         private set
 
-    val totalPhotos: Int get() = serverPhotos + photos.size
+    val totalPhotos: Int get() = serverPhotos.size + photos.size
 
     /** Laporan baru (termasuk item antrian) wajib berfoto, juga saat disimpan sebagai draf. */
     val isNew: Boolean get() = reportId == null
@@ -220,7 +226,8 @@ class ReportFormViewModel(
                 }
                 draft = ReportDraft.fromReport(report)
                 originalType = report.reportType
-                serverPhotos = report.photos.size
+                serverPhotos = report.photos
+                removedPhotos = emptyList()
             }
             outboxId != null -> loadOutbox(outboxId)
             else -> {
@@ -355,6 +362,21 @@ class ReportFormViewModel(
         }
     }
 
+    fun photoUrl(photo: ReportPhoto): String = app.api.photoUrl(photo.filePath)
+
+    fun removeServerPhoto(photo: ReportPhoto) {
+        serverPhotos = serverPhotos - photo
+        removedPhotos = removedPhotos + photo
+        dirty = true
+        persist()
+    }
+
+    fun restoreRemovedPhotos() {
+        serverPhotos = removedPhotos + serverPhotos
+        removedPhotos = emptyList()
+        persist()
+    }
+
     fun removePhoto(path: String) {
         photos = photos - path
         dirty = true
@@ -479,6 +501,11 @@ class ReportFormViewModel(
 
     private suspend fun sendEdit(id: Long, kirim: Boolean) {
         app.api.updateReport(id, draft.toPayload(null))
+        for (photo in removedPhotos.toList()) {
+            app.api.deleteReportPhoto(id, photo.id)
+            removedPhotos = removedPhotos - photo
+            persist()
+        }
         // Hapus dari state begitu sukses agar percobaan ulang tidak menggandakan foto.
         for (path in photos.toList()) {
             val file = File(path)
@@ -486,9 +513,9 @@ class ReportFormViewModel(
                 photos = photos - path
                 continue
             }
-            app.api.uploadReportPhoto(id, file)
+            val saved = app.api.uploadReportPhoto(id, file)
             photos = photos - path
-            serverPhotos += 1
+            serverPhotos = serverPhotos + saved
             persist()
         }
         if (kirim) app.api.submitReport(id)
@@ -501,7 +528,8 @@ class ReportFormViewModel(
     private fun persist() {
         state[KEY_DRAFT] = AppJson.encodeToString(ReportDraft.serializer(), draft)
         state[KEY_PHOTOS] = photos.joinToString("\n")
-        state[KEY_SERVER_PHOTOS] = serverPhotos
+        state[KEY_SERVER_PHOTOS] = AppJson.encodeToString(ListSerializer(ReportPhoto.serializer()), serverPhotos)
+        state[KEY_REMOVED_PHOTOS] = AppJson.encodeToString(ListSerializer(ReportPhoto.serializer()), removedPhotos)
         state[KEY_DIRTY] = dirty
         originalType?.let { state[KEY_ORIGINAL_TYPE] = it }
     }
@@ -514,10 +542,16 @@ class ReportFormViewModel(
     private fun restorePhotos(): List<String> =
         state.get<String>(KEY_PHOTOS)?.split('\n')?.filter { it.isNotBlank() }.orEmpty()
 
+    private fun restoreServerPhotos(key: String): List<ReportPhoto> =
+        state.get<String>(key)?.let { json ->
+            runCatching { AppJson.decodeFromString(ListSerializer(ReportPhoto.serializer()), json) }.getOrNull()
+        }.orEmpty()
+
     private companion object {
         const val KEY_DRAFT = "draft"
         const val KEY_PHOTOS = "photos"
-        const val KEY_SERVER_PHOTOS = "serverPhotos"
+        const val KEY_SERVER_PHOTOS = "savedPhotos"
+        const val KEY_REMOVED_PHOTOS = "removedPhotos"
         const val KEY_ORIGINAL_TYPE = "originalType"
         const val KEY_INIT = "initialized"
         const val KEY_DIRTY = "dirty"
@@ -1013,33 +1047,46 @@ private fun PhotoCard(vm: ReportFormViewModel, onCamera: () -> Unit, onGallery: 
                 Text("Galeri")
             }
         }
-        if (vm.serverPhotos > 0) {
-            Text(
-                "${vm.serverPhotos} foto sudah tersimpan di server.",
-                style = MaterialTheme.typography.bodySmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-            )
-        }
-        if (vm.photos.isNotEmpty()) {
+        if (vm.totalPhotos > 0) {
             LazyRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                items(vm.serverPhotos, key = { it.id }) { photo ->
+                    PhotoThumb(vm.photoUrl(photo), "Foto tersimpan", "Hapus foto tersimpan", !vm.busy) { vm.removeServerPhoto(photo) }
+                }
                 items(vm.photos, key = { it }) { path ->
-                    Box(Modifier.size(96.dp)) {
-                        AsyncImage(
-                            model = File(path),
-                            contentDescription = "Foto laporan",
-                            modifier = Modifier.fillMaxSize().clip(RoundedCornerShape(12.dp)),
-                            contentScale = ContentScale.Crop,
-                        )
-                        IconButton(
-                            onClick = { vm.removePhoto(path) },
-                            modifier = Modifier
-                                .align(Alignment.TopEnd)
-                                .background(MaterialTheme.colorScheme.surface.copy(alpha = 0.85f), CircleShape),
-                        ) { Icon(Icons.Filled.Close, "Hapus foto") }
-                    }
+                    PhotoThumb(File(path), "Foto laporan", "Hapus foto", !vm.busy) { vm.removePhoto(path) }
                 }
             }
         }
+        if (vm.removedPhotos.isNotEmpty()) {
+            Text(
+                "${vm.removedPhotos.size} foto lama akan dihapus saat laporan disimpan atau dikirim.",
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+            TextButton(
+                onClick = vm::restoreRemovedPhotos,
+                enabled = !vm.busy && vm.totalPhotos + vm.removedPhotos.size <= ReportDraft.MAX_PHOTOS,
+            ) { Text("Urungkan") }
+        }
+    }
+}
+
+@Composable
+private fun PhotoThumb(model: Any, description: String, removeLabel: String, enabled: Boolean, onRemove: () -> Unit) {
+    Box(Modifier.size(96.dp)) {
+        AsyncImage(
+            model = model,
+            contentDescription = description,
+            modifier = Modifier.fillMaxSize().clip(RoundedCornerShape(12.dp)),
+            contentScale = ContentScale.Crop,
+        )
+        IconButton(
+            onClick = onRemove,
+            enabled = enabled,
+            modifier = Modifier
+                .align(Alignment.TopEnd)
+                .background(MaterialTheme.colorScheme.surface.copy(alpha = 0.85f), CircleShape),
+        ) { Icon(Icons.Filled.Close, removeLabel) }
     }
 }
 

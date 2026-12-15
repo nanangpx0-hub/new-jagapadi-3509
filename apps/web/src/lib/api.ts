@@ -758,6 +758,11 @@ export async function uploadReportPhoto(
   await apiFetch(`/api/reports/${reportId}/photos`, { method: 'POST', body: form });
 }
 
+/** Hanya pemilik/admin, selama laporan Draf atau Ditolak. */
+export async function deleteReportPhoto(reportId: number, photoId: number): Promise<void> {
+  await apiFetch(`/api/reports/${reportId}/photos/${photoId}`, { method: 'DELETE' });
+}
+
 export async function verifyReport(id: number, notes?: string): Promise<Report> {
   const res = await apiFetch<{ status: string; data: Report }>(`/api/reports/${id}/verify`, {
     method: 'POST',

@@ -789,6 +789,24 @@ final class ReportController extends Controller
         ], 201);
     }
 
+    /**
+     * Hapus satu foto lampiran (mis. mengganti foto pada laporan yang ditolak).
+     * Aturannya sama dengan unggah: pemilik/Admin, hanya selama Draf/Ditolak.
+     */
+    public function destroyPhoto(Request $request, Report $report, ReportPhoto $photo): JsonResponse
+    {
+        /** @var User $user */
+        $user = $request->user();
+
+        if (! $this->isOwnerOrAdmin($user, $report)) {
+            return response()->json(['message' => 'Anda tidak memiliki hak menghapus foto laporan ini.'], 403);
+        }
+
+        $this->reportService->deletePhoto($report, $photo, $user);
+
+        return response()->json(['status' => 'ok', 'message' => 'Foto berhasil dihapus.']);
+    }
+
     /** Aturan tanggal kejadian (J-2): <= tanggal laporan & tidak terlalu lama. */
     private function eventDateRules(bool $sometimes, Request $request): array
     {

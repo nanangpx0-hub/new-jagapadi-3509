@@ -220,6 +220,7 @@ Route::middleware(['auth:sanctum', 'password.changed', 'ai.readonly'])->group(fu
         Route::delete('/{report}', [ReportController::class, 'destroy'])->name('reports.destroy')->middleware('permission:reports.delete');
         Route::post('/{report}/submit', [ReportController::class, 'submit'])->name('reports.submit')->middleware('permission:reports.submit');
         Route::post('/{report}/photos', [ReportController::class, 'uploadPhoto'])->name('reports.photos')->middleware('permission:reports.create');
+        Route::delete('/{report}/photos/{photo}', [ReportController::class, 'destroyPhoto'])->name('reports.photos.destroy')->middleware('permission:reports.create')->scopeBindings();
         Route::post('/{report}/followups', [ReportController::class, 'storeFollowup'])->name('reports.followups.store')->middleware('permission:reports.view');
 
         // Verifikasi & Penolakan Laporan (Admin, Operator, Statistisi)

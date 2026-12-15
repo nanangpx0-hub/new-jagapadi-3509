@@ -104,10 +104,23 @@ class ApiClient(
         send<JsonObject>("PUT", url("/api/reports/$id"), jsonBody(payload))
     }
 
-    suspend fun uploadReportPhoto(id: Long, photo: File) {
+    suspend fun uploadReportPhoto(id: Long, photo: File): ReportPhoto {
         val body = MultipartBody.Builder().setType(MultipartBody.FORM)
             .addFormDataPart("photo", "photo.jpg", photo.asRequestBody(JPEG)).build()
-        send<JsonObject>("POST", url("/api/reports/$id/photos"), body)
+        return send<Envelope<ReportPhoto>>("POST", url("/api/reports/$id/photos"), body).data
+    }
+
+    /**
+     * Hanya saat laporan Draf/Ditolak. 404 berarti sudah terhapus pada percobaan sebelumnya, atau server
+     * belum mendukung hapus foto; keduanya dibedakan supaya foto lama tidak tertinggal diam-diam.
+     */
+    suspend fun deleteReportPhoto(id: Long, photoId: Long) {
+        try {
+            send<JsonObject>("DELETE", url("/api/reports/$id/photos/$photoId"), null)
+        } catch (e: ApiException) {
+            if (e.status != 404) throw e
+            if (report(id).photos.any { it.id == photoId }) throw ApiException(404, "Server belum mendukung penghapusan foto. Hubungi admin.")
+        }
     }
 
     suspend fun submitReport(id: Long) { send<JsonObject>("POST", url("/api/reports/$id/submit"), emptyBody()) }

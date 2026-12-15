@@ -45,11 +45,12 @@ Impor aman diulang. Bila sumber bermasalah (nama tanpa email, email tidak valid,
 - **API**: parameter `mine=1` pada `GET /api/reports` dan `GET /api/reports/metrics` menyaring laporan milik sendiri.
 - **API**: pengirim laporan tidak lagi menerima notifikasi "menunggu verifikasi" atas laporannya sendiri. Pengawas tidak dihitung dalam rekap beban kerja mitra.
 - **Web**: dashboard dan peta tidak lagi dibatasi ke laporan sendiri untuk pengawas. Tampilan mobile `/m` punya kartu **Validasi Laporan**, pilihan Semua laporan/Laporan saya, serta tombol Verifikasi dan Tolak.
+- **Ganti foto** (web dan Android 1.1.1): saat memperbaiki laporan Draf/Ditolak, foto lama tampil dan bisa dihapus. Penghapusan baru berlaku saat disimpan atau dikirim (`DELETE /api/reports/{id}/photos/{foto}`).
 - **Android 1.1.0** (versionCode 2): kartu **Validasi Laporan** di Beranda, pilihan Semua laporan/Laporan saya, nama pelapor, serta tombol Verifikasi dan Tolak (alasan minimal 5 karakter).
 
 ## Memasang di server produksi
 
-Ikuti [PASANG-PRODUKSI-PENGAWAS-KSA.md](PASANG-PRODUKSI-PENGAWAS-KSA.md). Server harus diperbarui sebelum APK 1.1.0 dibagikan: pada server lama, pengawas belum bisa melihat laporan orang lain.
+Ikuti [PASANG-PRODUKSI-PENGAWAS-KSA.md](PASANG-PRODUKSI-PENGAWAS-KSA.md). Server harus diperbarui sebelum APK dibagikan: pada server lama, pengawas belum bisa melihat laporan orang lain.
 
 ## Membatalkan
 
@@ -80,6 +81,7 @@ Tes API memakai database pada `.env`. `AuthTokenLifecycleTest` dan `UjiDummyComm
 | Android (emulator): login pertama dan ganti sandi wajib | Berhasil |
 | Android (emulator): buat laporan dengan GPS dan foto galeri, lalu kirim | Berhasil |
 | Laporan pengawas dari Android divalidasi pengawas lain di web | Berhasil |
+| Web mobile dan Android (emulator): ganti foto laporan ditolak, lalu kirim ulang | Berhasil, hanya foto baru yang tersisa |
 
 APK rilis 1.1.0 diuji dengan varian yang hanya berbeda alamat server (server uji lokal): login, ganti sandi, buat laporan, Verifikasi, Tolak, katalog, dan peta berhasil.
 
