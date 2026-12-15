@@ -35,10 +35,18 @@ final class PetugasImportCommandTest extends TestCase
         (new Xlsx($spreadsheet))->save($file);
 
         try {
-            // Dijalankan dua kali untuk membuktikan idempoten (tidak menggandakan akun).
-            $this->artisan('petugas:import', ['file' => $file, '--password' => 'Rahasia123'])->assertSuccessful();
-            $this->artisan('petugas:import', ['file' => $file, '--password' => 'Rahasia123'])->assertSuccessful();
+            // Tanpa sandi: ditolak, tidak ada sandi bawaan dan tidak ada akun yang dibuat.
+            $this->artisan('petugas:import', ['file' => $file, '--no-interaction' => true])->assertFailed();
+            $this->assertFalse(User::where('email', 'test_petugas.a@example.com')->exists());
+
+            // Dijalankan dua kali untuk membuktikan idempoten (tidak menggandakan akun):
+            // sekali lewat prompt, sekali lewat environment.
+            $this->artisan('petugas:import', ['file' => $file])
+                ->expectsQuestion('Sandi bersama petugas', 'Rahasia123')->assertSuccessful();
+            putenv('PETUGAS_SHARED_PASSWORD=Rahasia123');
+            $this->artisan('petugas:import', ['file' => $file])->assertSuccessful();
         } finally {
+            putenv('PETUGAS_SHARED_PASSWORD');
             @unlink($file);
         }
 

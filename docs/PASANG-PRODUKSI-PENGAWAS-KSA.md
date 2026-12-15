@@ -50,6 +50,20 @@ Tidak ada migrasi database, perubahan `.env`, atau pemasangan Composer/npm.
 7. Uji di `https://jagapadi.my.id`: satu pengawas login, mengganti sandi, dan melihat antrean Verifikasi Laporan.
 8. Setelah itu baru bagikan `jagapadi-lapangan-1.1.0.apk`. Di HP, izinkan pemasangan dari sumber ini saat diminta.
 
+## Mengganti sandi bersama petugas
+
+`petugas:import` tidak punya sandi bawaan: sandi diminta lewat prompt tersembunyi atau environment `PETUGAS_SHARED_PASSWORD`. Perintah ini mengganti sandi **semua** akun petugas, kecuali pengawas. Beri tahu petugas sandi barunya lewat jalur pribadi.
+
+```powershell
+php artisan petugas:import
+```
+
+Lalu keluarkan semua perangkat petugas, agar sesi yang memakai sandi lama berakhir. Antrian laporan di HP tetap aman dan terkirim setelah login lagi.
+
+```powershell
+php artisan tinker --execute="App\Models\User::role('petugas')->get()->each(fn (`$u) => `$u->tokens()->delete());"
+```
+
 ## Bila pemeriksaan berhenti
 
 | Pesan | Arti dan tindakan |

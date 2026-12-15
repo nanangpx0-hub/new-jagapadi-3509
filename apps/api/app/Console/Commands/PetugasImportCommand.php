@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Console\Commands;
 
+use App\Console\Commands\Concerns\AsksAccountPassword;
 use App\Models\Report;
 use App\Models\User;
 use Illuminate\Console\Command;
@@ -17,9 +18,12 @@ use Spatie\Permission\Models\Role;
  */
 final class PetugasImportCommand extends Command
 {
+    use AsksAccountPassword;
+
+    private const PASSWORD_ENV = 'PETUGAS_SHARED_PASSWORD';
+
     protected $signature = 'petugas:import
         {file? : Berkas Excel daftar user (default: data/daftar user/Petugas KSA.xlsx)}
-        {--password=Jember3509 : Sandi bersama untuk semua akun petugas}
         {--dry-run : Tampilkan rencana tanpa menulis ke database}';
 
     protected $description = 'Impor akun petugas dari daftar user Excel dan samakan sandi semua akun petugas';
@@ -29,17 +33,10 @@ final class PetugasImportCommand extends Command
         $file = (string) ($this->argument('file')
             ?? dirname(base_path(), 2).DIRECTORY_SEPARATOR.'data'
             .DIRECTORY_SEPARATOR.'daftar user'.DIRECTORY_SEPARATOR.'Petugas KSA.xlsx');
-        $password = (string) $this->option('password');
         $dryRun = (bool) $this->option('dry-run');
 
         if (! is_file($file)) {
             $this->error("Berkas tidak ditemukan: {$file}");
-
-            return self::FAILURE;
-        }
-
-        if (mb_strlen($password) < 8) {
-            $this->error('Sandi minimal 8 karakter.');
 
             return self::FAILURE;
         }
@@ -56,6 +53,11 @@ final class PetugasImportCommand extends Command
             $this->warn('Tidak ada baris Email + Nama yang bisa diimpor.');
 
             return self::SUCCESS;
+        }
+
+        $password = $dryRun ? '' : $this->accountPassword(self::PASSWORD_ENV, 'Sandi bersama petugas');
+        if ($password === null) {
+            return self::FAILURE;
         }
 
         if ($dryRun) {

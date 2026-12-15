@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Console\Commands;
 
+use App\Console\Commands\Concerns\AsksAccountPassword;
 use App\Models\User;
 use Illuminate\Console\Command;
 use Illuminate\Support\Facades\DB;
@@ -17,6 +18,8 @@ use Spatie\Permission\Models\Role;
  */
 final class PengawasImportCommand extends Command
 {
+    use AsksAccountPassword;
+
     private const ROLES = ['petugas', 'operator'];
 
     private const PASSWORD_ENV = 'PENGAWAS_INITIAL_PASSWORD';
@@ -59,18 +62,9 @@ final class PengawasImportCommand extends Command
             return self::FAILURE;
         }
 
-        // Sandi awal hanya dari environment atau prompt: tidak tersimpan di kode maupun riwayat perintah.
-        $password = '';
-        if (! $dryRun) {
-            $password = (string) (getenv(self::PASSWORD_ENV) ?: '');
-            if ($password === '' && $this->input->isInteractive()) {
-                $password = (string) $this->secret('Sandi awal pengawas');
-            }
-            if (mb_strlen($password) < 8) {
-                $this->error('Sandi awal minimal 8 karakter. Isi environment '.self::PASSWORD_ENV.' atau jalankan interaktif.');
-
-                return self::FAILURE;
-            }
+        $password = $dryRun ? '' : $this->accountPassword(self::PASSWORD_ENV, 'Sandi awal pengawas');
+        if ($password === null) {
+            return self::FAILURE;
         }
 
         $counts = ['dibuat' => 0, 'diperbarui' => 0, 'tetap' => 0, 'dilewati' => 0];

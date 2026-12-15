@@ -161,7 +161,8 @@ final class PengawasKsaTest extends TestCase
         $file = $this->files[] = sys_get_temp_dir().DIRECTORY_SEPARATOR.'TEST_petugas_'.uniqid().'.xlsx';
         (new Xlsx($book))->save($file);
 
-        $this->artisan('petugas:import', ['file' => $file, '--password' => 'SandiBersama1'])->assertSuccessful();
+        $this->artisan('petugas:import', ['file' => $file])
+            ->expectsQuestion('Sandi bersama petugas', 'SandiBersama1')->assertSuccessful();
 
         $this->assertTrue(Hash::check('SandiLama123', User::findOrFail($pengawas->id)->password));
     }
