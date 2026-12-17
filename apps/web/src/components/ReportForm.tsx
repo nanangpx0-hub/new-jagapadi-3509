@@ -63,6 +63,9 @@ const inputClass =
 const labelClass = 'mb-1 block text-xs font-semibold text-tinta2';
 
 // Menyimpan data OPT terpilih agar tetap tampil saat daftar hasil pencarian berubah.
+/** Batas foto per laporan, sama dengan ReportController::MAX_PHOTOS_PER_REPORT. */
+const MAX_REPORT_PHOTOS = 5;
+
 const OptItemCache = new Map<number, OptItem>();
 
 export function ReportForm({
@@ -214,6 +217,8 @@ export function ReportForm({
   const savedPhotos = serverPhotos.filter((p) => !removedPhotoIds.includes(p.id));
   const photosToDelete = serverPhotos.filter((p) => removedPhotoIds.includes(p.id));
   const photoCount = savedPhotos.length + photos.length;
+  // API hanya mengizinkan pemilik laporan mengubah foto (admin/superadmin ditolak 403).
+  const canEditPhotos = mode !== 'edit' || (report?.user_id ?? report?.user?.id) === user?.id;
   const [localDraftId, setLocalDraftId] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
@@ -429,19 +434,34 @@ export function ReportForm({
     return result;
   };
 
-  /** Simpan perubahan laporan lama: isian, hapus foto yang dibuang, lalu unggah foto baru. */
+  /**
+   * Simpan perubahan laporan lama: isian, unggah foto baru, lalu hapus foto yang dibuang.
+   * Foto lama baru dihapus setelah penggantinya terunggah, agar laporan tidak pernah
+   * tertinggal tanpa bukti bila unggahan gagal di tengah jalan.
+   */
   const saveEdit = async (reportId: number) => {
     // Simpanan luring selalu membuat laporan BARU, jadi tidak boleh dipakai untuk perbaikan.
     if (!navigator.onLine) throw new Error('Perbaikan laporan membutuhkan koneksi internet. Coba lagi saat sudah online.');
+    // Kompres dulu: foto yang rusak gagal di sini, sebelum ada perubahan di server.
+    const compressed: { id: string; blob: Blob }[] = [];
+    for (const photo of photos) compressed.push({ id: photo.id, blob: (await compressPhoto(photo.file)).blob });
     try {
       const updated = await updateReport(reportId, buildPayload());
-      for (const photo of photosToDelete) await deleteReportPhoto(reportId, photo.id);
-      for (const photo of photos) {
-        const compressed = await compressPhoto(photo.file);
-        await uploadReportPhoto(reportId, compressed.blob, 'foto.webp');
+      const pendingDeletes = [...photosToDelete];
+      let onServer = serverPhotos.length;
+      for (const photo of compressed) {
+        // Slot penuh: hapus satu foto lama dulu. Foto di server tidak pernah turun ke nol.
+        const old = onServer >= MAX_REPORT_PHOTOS ? pendingDeletes.shift() : undefined;
+        if (old) {
+          await deleteReportPhoto(reportId, old.id);
+          onServer--;
+        }
+        await uploadReportPhoto(reportId, photo.blob, 'foto.webp');
+        onServer++;
         // Keluarkan begitu terunggah, agar percobaan ulang tidak menggandakan foto.
         removePhoto(photo.id);
       }
+      for (const photo of pendingDeletes) await deleteReportPhoto(reportId, photo.id);
       return updated;
     } finally {
       // Juga saat gagal di tengah jalan: form harus menampilkan foto yang benar-benar ada di server.
@@ -1292,6 +1312,12 @@ export function ReportForm({
               {photoCount}/5
             </span>
           </div>
+          {!canEditPhotos && (
+            <p className="mt-3 rounded-md bg-panel2 p-3 text-xs text-tinta2">
+              Foto bukti hanya dapat ditambah atau dihapus oleh petugas pemilik laporan.
+            </p>
+          )}
+          {canEditPhotos && (
           <Label
             htmlFor="photos"
             className="mt-3 flex min-h-28 cursor-pointer flex-col items-center justify-center gap-2 rounded-md border-2 border-dashed border-garis bg-panel2 px-4 py-6 text-center transition-colors hover:border-cta"
@@ -1309,6 +1335,7 @@ export function ReportForm({
               onChange={handlePickPhotos}
             />
           </Label>
+          )}
           {savedPhotos.length > 0 && (
             <ul aria-label="Foto tersimpan" className="mt-3 grid grid-cols-3 gap-2 sm:grid-cols-5">
               {savedPhotos.map((photo) => (
@@ -1318,14 +1345,14 @@ export function ReportForm({
                     alt={photo.caption ?? 'Foto tersimpan'}
                     className="aspect-square w-full rounded-md object-cover"
                   />
-                  <Button
+                  {canEditPhotos && <Button
                     type="button"
                     onClick={() => setRemovedPhotoIds((prev) => [...prev, photo.id])}
                     aria-label="Hapus foto tersimpan"
                     className="absolute right-1 top-1 flex h-8 w-8 items-center justify-center rounded-full bg-black/55 text-white opacity-90 transition-opacity hover:bg-black/75"
                   >
                     <Trash2 size={15} aria-hidden="true" />
-                  </Button>
+                  </Button>}
                 </li>
               ))}
             </ul>

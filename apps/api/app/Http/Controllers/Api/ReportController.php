@@ -495,6 +495,12 @@ final class ReportController extends Controller
             }
         }
 
+        // Draf boleh parsial seperti saat dibuat (store); laporan Ditolak yang diperbaiki
+        // tetap wajib lengkap bila detail domainnya dikirim.
+        $detailReq = fn (string $key) => Rule::requiredIf(
+            fn (): bool => $report->status !== Report::STATUS_DRAFT && $request->has($key)
+        );
+
         $rules = [
             'report_type' => ['sometimes', 'string', Kamus::in('report_type')],
             'report_date' => ['sometimes', 'date'],
@@ -515,12 +521,12 @@ final class ReportController extends Controller
             'statistical_impacts.*' => ['string', 'max:50', Kamus::in('statistical_impacts')],
 
             'pest_detail' => ['sometimes', 'array'],
-            'pest_detail.opt_id' => ['required_with:pest_detail', 'exists:opts,id'],
+            'pest_detail.opt_id' => [$detailReq('pest_detail'), 'nullable', 'exists:opts,id'],
             'pest_detail.crop_type' => ['sometimes', 'nullable', 'string', 'max:100'],
             'pest_detail.crop_age_days' => ['sometimes', 'nullable', 'integer', 'min:1', 'max:36500'],
             'pest_detail.crop_phase' => $this->cropPhaseRules($request, $report),
-            'pest_detail.intensity_level' => ['required_with:pest_detail', 'string', Kamus::in('pest_detail.intensity_level')],
-            'pest_detail.affected_area_ha' => ['required_with:pest_detail', 'numeric', 'min:0', 'max:999999.99'],
+            'pest_detail.intensity_level' => [$detailReq('pest_detail'), 'nullable', 'string', Kamus::in('pest_detail.intensity_level')],
+            'pest_detail.affected_area_ha' => [$detailReq('pest_detail'), 'nullable', 'numeric', 'min:0', 'max:999999.99'],
             'pest_detail.threatened_area_ha' => ['sometimes', 'nullable', 'numeric', 'min:0', 'max:999999.99'],
             'pest_detail.population_intensity' => ['sometimes', 'nullable', 'numeric', 'min:0', 'max:999999.99'],
             'pest_detail.etl_unit' => ['sometimes', 'nullable', 'string', 'max:50'],
@@ -528,9 +534,9 @@ final class ReportController extends Controller
 
             'irrigation_detail' => ['sometimes', 'array'],
             'irrigation_detail.irrigation_area_name' => ['sometimes', 'nullable', 'string', 'max:200'],
-            'irrigation_detail.channel_type' => ['required_with:irrigation_detail', 'string', Kamus::in('irrigation_detail.channel_type')],
-            'irrigation_detail.physical_condition' => ['required_with:irrigation_detail', 'string', Kamus::in('irrigation_detail.physical_condition')],
-            'irrigation_detail.water_discharge_status' => ['required_with:irrigation_detail', 'string', Kamus::in('irrigation_detail.water_discharge_status')],
+            'irrigation_detail.channel_type' => [$detailReq('irrigation_detail'), 'nullable', 'string', Kamus::in('irrigation_detail.channel_type')],
+            'irrigation_detail.physical_condition' => [$detailReq('irrigation_detail'), 'nullable', 'string', Kamus::in('irrigation_detail.physical_condition')],
+            'irrigation_detail.water_discharge_status' => [$detailReq('irrigation_detail'), 'nullable', 'string', Kamus::in('irrigation_detail.water_discharge_status')],
             'irrigation_detail.service_area_ha' => ['sometimes', 'nullable', 'numeric', 'min:0', 'max:999999.99'],
             'irrigation_detail.repair_status' => ['sometimes', 'nullable', 'string', Kamus::in('irrigation_detail.repair_status')],
             'irrigation_detail.action_taken' => ['sometimes', 'nullable', 'string'],

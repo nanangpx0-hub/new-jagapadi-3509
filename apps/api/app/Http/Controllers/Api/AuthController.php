@@ -25,6 +25,7 @@ final class AuthController extends Controller
         $validated = $request->validate([
             'email' => ['required', 'string', 'email'],
             'password' => ['required', 'string'],
+            'client' => ['sometimes', 'nullable', 'string', 'in:web,android'],
         ]);
 
         $throttleKey = 'login-attempt:'.strtolower($validated['email']).'|'.$request->ip();
@@ -67,10 +68,12 @@ final class AuthController extends Controller
         }
 
         // 2) Token tetap diterbitkan untuk klien eksternal (opsional, BLUEPRINT §2 & §7).
-        //    Hapus HANYA token lama bernama 'jagapadi-auth-token' agar login ulang tidak
-        //    menumpuk; token bernama lain (mis. sidecar AI) tetap hidup.
-        $user->tokens()->where('name', 'jagapadi-auth-token')->delete();
-        $token = $user->createToken('jagapadi-auth-token')->plainTextToken;
+        //    Satu token per jenis klien: login ulang di klien yang sama mengganti token lamanya,
+        //    tetapi login di web tidak memutus sesi aplikasi Android (dan sebaliknya).
+        //    Token bernama lain (mis. sidecar AI) tetap hidup.
+        $tokenName = ($validated['client'] ?? null) === 'android' ? 'jagapadi-android' : 'jagapadi-auth-token';
+        $user->tokens()->where('name', $tokenName)->delete();
+        $token = $user->createToken($tokenName)->plainTextToken;
 
         activity('auth')->causedBy($user)->event('login')->log('Pengguna masuk ke sistem.');
 

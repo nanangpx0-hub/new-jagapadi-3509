@@ -42,7 +42,7 @@ private suspend fun loadLocatedReports(api: ApiClient): List<Report> {
     val reports = mutableListOf<Report>()
     var page = 1
     do {
-        val result = api.reports(hasCoordinates = true, perPage = 100, page = page)
+        val result = api.reports(hasCoordinates = true, verifiedOnly = true, perPage = 100, page = page)
         reports += result.data
         page++
     } while (page <= minOf(result.meta.lastPage, MAX_PAGES))

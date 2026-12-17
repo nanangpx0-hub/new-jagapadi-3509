@@ -499,13 +499,14 @@ class ReportFormViewModel(
         }
     }
 
+    /**
+     * Foto baru diunggah lebih dulu, foto lama dihapus belakangan: bila unggahan gagal,
+     * laporan di server tidak tertinggal tanpa bukti. Foto lama dihapus lebih awal hanya
+     * saat slot server penuh, satu per satu, sehingga jumlahnya tidak pernah nol.
+     */
     private suspend fun sendEdit(id: Long, kirim: Boolean) {
         app.api.updateReport(id, draft.toPayload(null))
-        for (photo in removedPhotos.toList()) {
-            app.api.deleteReportPhoto(id, photo.id)
-            removedPhotos = removedPhotos - photo
-            persist()
-        }
+        var onServer = serverPhotos.size + removedPhotos.size
         // Hapus dari state begitu sukses agar percobaan ulang tidak menggandakan foto.
         for (path in photos.toList()) {
             val file = File(path)
@@ -513,14 +514,28 @@ class ReportFormViewModel(
                 photos = photos - path
                 continue
             }
+            if (onServer >= ReportDraft.MAX_PHOTOS) {
+                removedPhotos.firstOrNull()?.let { old ->
+                    deleteServerPhoto(id, old)
+                    onServer--
+                }
+            }
             val saved = app.api.uploadReportPhoto(id, file)
+            onServer++
             photos = photos - path
             serverPhotos = serverPhotos + saved
             persist()
         }
+        for (photo in removedPhotos.toList()) deleteServerPhoto(id, photo)
         if (kirim) app.api.submitReport(id)
         state[KEY_INIT] = true
         outcome = FormOutcome.Saved
+    }
+
+    private suspend fun deleteServerPhoto(id: Long, photo: ReportPhoto) {
+        app.api.deleteReportPhoto(id, photo.id)
+        removedPhotos = removedPhotos - photo
+        persist()
     }
 
     // ---------- Simpan state ----------

@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { enqueueDraft, getFieldDB, retryFailed } from './database';
+import { deleteDraft, deleteFailed, enqueueDraft, getFieldDB, retryFailed } from './database';
 import { nextSyncAt, processOutbox, type SyncOptions } from './sync-engine';
 import { isValidOfflineReport } from './validate-report';
 
@@ -116,6 +116,14 @@ export function useOfflineReports(options: SyncOptions) {
     kickRef.current();
   }, []);
   const syncNow = useCallback(() => kickRef.current(), []);
+  const discardDraft = useCallback(async (id: string) => {
+    await deleteDraft(id, currentOptions.current.ownerId);
+    setRevision(value => value + 1);
+  }, []);
+  const discardFailed = useCallback(async (id: string) => {
+    await deleteFailed(id, currentOptions.current.ownerId);
+    setRevision(value => value + 1);
+  }, []);
 
-  return { online, syncing, lastError, revision, submitDraft, retry, syncNow };
+  return { online, syncing, lastError, revision, submitDraft, retry, syncNow, discardDraft, discardFailed };
 }

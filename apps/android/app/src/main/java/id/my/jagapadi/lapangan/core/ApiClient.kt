@@ -40,7 +40,7 @@ class ApiClient(
 ) {
     // ---------- Autentikasi ----------
     suspend fun login(email: String, password: String): LoginResponse =
-        send("POST", url("/api/auth/login"), jsonBody(buildJsonObject { put("email", email); put("password", password) }), bearer = null)
+        send("POST", url("/api/auth/login"), jsonBody(buildJsonObject { put("email", email); put("password", password); put("client", "android") }), bearer = null)
 
     suspend fun me(): User = get<MeResponse>("/api/auth/me").user
 
@@ -77,6 +77,7 @@ class ApiClient(
         perPage: Int = 10,
         hasCoordinates: Boolean = false,
         mine: Boolean = false,
+        verifiedOnly: Boolean = false,
     ): Page<Report> = get("/api/reports", buildMap {
         status?.let { put("status", it) }
         type?.let { put("report_type", it) }
@@ -84,6 +85,7 @@ class ApiClient(
         put("per_page", perPage.toString())
         if (hasCoordinates) put("has_coordinates", "1")
         if (mine) put("mine", "1")
+        if (verifiedOnly) put("verified_only", "1")
     })
 
     suspend fun report(id: Long): Report = get<Envelope<Report>>("/api/reports/$id").data

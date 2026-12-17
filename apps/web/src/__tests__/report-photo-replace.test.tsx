@@ -56,7 +56,7 @@ describe('Mengganti foto laporan yang ditolak', () => {
     vi.restoreAllMocks();
   });
 
-  it('foto lama dihapus dan foto baru diunggah sebelum laporan dikirim', async () => {
+  it('foto baru diunggah dulu, foto lama dihapus sesudahnya, lalu laporan dikirim', async () => {
     renderEdit();
     expect(screen.getByAltText('Foto tersimpan').getAttribute('src')).toBe('/storage/reports/5/lama.webp');
 
@@ -69,7 +69,8 @@ describe('Mengganti foto laporan yang ditolak', () => {
     });
     await screen.findByAltText('Pratinjau baru.jpg');
     fireEvent.click(screen.getByRole('button', { name: /^Kirim/ }));
-    await waitFor(() => expect(calls).toEqual(['update', 'hapus 11', 'unggah', 'kirim']));
+    // Unggah sebelum hapus: bila unggahan gagal, laporan tidak tertinggal tanpa foto bukti.
+    await waitFor(() => expect(calls).toEqual(['update', 'unggah', 'hapus 11', 'kirim']));
   });
 
   it('menghapus satu-satunya foto tanpa pengganti menahan pengiriman, dan bisa diurungkan', async () => {

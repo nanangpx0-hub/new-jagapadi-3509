@@ -1,4 +1,4 @@
-import { ArrowLeft, FileText, Image, Loader2, RefreshCw, RotateCcw, UploadCloud, Wifi, WifiOff } from 'lucide-react';
+import { ArrowLeft, FileText, Image, Loader2, RefreshCw, RotateCcw, Trash2, UploadCloud, Wifi, WifiOff } from 'lucide-react';
 import { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { Alert, AlertDescription } from '@/components/ui/alert';
@@ -53,7 +53,24 @@ function jumlahFoto(fotos: unknown): number {
 
 export function MobileOutboxPage() {
   const { user } = useAuth();
-  const { online, syncing, lastError, revision, retry, syncNow } = useFieldSync();
+  const { online, syncing, lastError, revision, retry, syncNow, submitDraft, discardDraft, discardFailed } = useFieldSync();
+  const [reload, setReload] = useState(0);
+  const [busyId, setBusyId] = useState<string | null>(null);
+  const [actionError, setActionError] = useState<string | null>(null);
+
+  /** Jalankan aksi pada satu item, lalu muat ulang daftar (juga saat offline). */
+  const act = async (id: string, action: () => Promise<unknown>) => {
+    setBusyId(id);
+    setActionError(null);
+    try {
+      await action();
+    } catch (error) {
+      setActionError(error instanceof Error ? error.message : 'Aksi gagal. Coba lagi.');
+    } finally {
+      setBusyId(null);
+      setReload((value) => value + 1);
+    }
+  };
   const ownerId = user ? String(user.id) : null;
 
   const [outbox, setOutbox] = useState<OutboxItem[]>([]);
@@ -85,9 +102,10 @@ export function MobileOutboxPage() {
     return () => {
       active = false;
     };
-  }, [ownerId, revision]);
+  }, [ownerId, revision, reload]);
 
-  const kosong = !loading && outbox.length === 0 && drafts.length === 0;
+  // Riwayat yang sudah terkirim tidak dihitung sebagai antrian.
+  const kosong = !loading && outbox.every((item) => item.sync_status === 'synced') && drafts.length === 0;
 
   return (
     <div className="mx-auto w-full max-w-md space-y-4 pb-4">
@@ -152,6 +170,12 @@ export function MobileOutboxPage() {
         </div>
       )}
 
+      {actionError && (
+        <p role="alert" className="rounded-md bg-chip-ditolak-bg/40 p-3 text-xs font-semibold text-chip-ditolak-fg">
+          {actionError}
+        </p>
+      )}
+
       {kosong && (
         <Card className="flex flex-col items-center gap-2 p-8 text-center">
           <span className="flex h-14 w-14 items-center justify-center rounded-full bg-panel2 text-tinta3">
@@ -192,15 +216,32 @@ export function MobileOutboxPage() {
                       <p className="text-xs font-semibold text-chip-ditolak-fg">
                         {item.last_error || 'Pengiriman gagal. Periksa koneksi lalu coba lagi.'}
                       </p>
-                      <Button
-                        type="button"
-                        variant="outline"
-                        onClick={() => void retry(item.id)}
-                        className="min-h-11 gap-2 border-chip-ditolak-fg/40 text-xs font-bold text-chip-ditolak-fg hover:bg-chip-ditolak-bg/40"
-                      >
-                        <RotateCcw size={15} aria-hidden="true" />
-                        Coba lagi
-                      </Button>
+                      <div className="flex flex-wrap gap-2">
+                        <Button
+                          type="button"
+                          variant="outline"
+                          disabled={busyId === item.id}
+                          onClick={() => void act(item.id, () => retry(item.id))}
+                          className="min-h-11 gap-2 border-chip-ditolak-fg/40 text-xs font-bold text-chip-ditolak-fg hover:bg-chip-ditolak-bg/40"
+                        >
+                          <RotateCcw size={15} aria-hidden="true" />
+                          Coba lagi
+                        </Button>
+                        <Button
+                          type="button"
+                          variant="ghost"
+                          disabled={busyId === item.id}
+                          onClick={() => {
+                            if (window.confirm('Buang laporan ini dari antrian? Isian dan fotonya di perangkat akan dihapus.')) {
+                              void act(item.id, () => discardFailed(item.id));
+                            }
+                          }}
+                          className="min-h-11 gap-2 text-xs font-bold text-tinta2"
+                        >
+                          <Trash2 size={15} aria-hidden="true" />
+                          Buang
+                        </Button>
+                      </div>
                     </div>
                   )}
 
@@ -238,6 +279,34 @@ export function MobileOutboxPage() {
                     <p className="text-[11px] text-tinta3">
                       Tersimpan {formatWaktu(draft.updated_at)} · {jumlahFoto(draft.payload.photos)} foto
                     </p>
+                    <p className="text-[11px] text-tinta2">
+                      Unggah agar masuk sebagai draf di server, lalu lengkapi dan kirim dari daftar laporan.
+                    </p>
+                    <div className="flex flex-wrap gap-2 pt-1">
+                      <Button
+                        type="button"
+                        disabled={busyId === draft.id}
+                        onClick={() => void act(draft.id, () => submitDraft(draft.id))}
+                        className="min-h-11 gap-2 text-xs font-bold"
+                      >
+                        <UploadCloud size={15} aria-hidden="true" />
+                        Unggah ke server
+                      </Button>
+                      <Button
+                        type="button"
+                        variant="ghost"
+                        disabled={busyId === draft.id}
+                        onClick={() => {
+                          if (window.confirm('Hapus draf ini dari perangkat? Isian dan fotonya tidak bisa dikembalikan.')) {
+                            void act(draft.id, () => discardDraft(draft.id));
+                          }
+                        }}
+                        className="min-h-11 gap-2 text-xs font-bold text-tinta2"
+                      >
+                        <Trash2 size={15} aria-hidden="true" />
+                        Hapus
+                      </Button>
+                    </div>
                   </Card>
                 </li>
               );

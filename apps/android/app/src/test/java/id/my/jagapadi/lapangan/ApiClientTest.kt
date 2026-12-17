@@ -66,6 +66,25 @@ class ApiClientTest {
     }
 
     @Test
+    fun petaMemintaHanyaLaporanTervalidasi() = runTest {
+        server.enqueue(MockResponse().setResponseCode(200).setBody("""{"data":[],"meta":{"current_page":1,"last_page":1,"total":0}}"""))
+
+        client().reports(hasCoordinates = true, verifiedOnly = true)
+
+        assertEquals("1", server.takeRequest().requestUrl!!.queryParameter("verified_only"))
+    }
+
+    @Test
+    fun loginMenandaiKlienAndroid() = runTest {
+        server.enqueue(MockResponse().setResponseCode(200).setBody("""{"token":"t","user":{"id":1,"name":"A","email":"a@b.c"}}"""))
+
+        client(token = null).login("a@b.c", "rahasia")
+
+        val body = server.takeRequest().body.readUtf8()
+        assertTrue(body, body.contains("\"client\":\"android\""))
+    }
+
+    @Test
     fun createReport_multipartMengirimPayloadDanPhotos() = runTest {
         server.enqueue(
             MockResponse().setResponseCode(201).setBody(

@@ -202,7 +202,8 @@ export function ReportDetailPage() {
     (isOwner && report.status === 'Draf');
   const canEdit = isEditable && (isOwner || isAdmin);
   const canSubmit = isEditable && (isOwner || isAdmin);
-  const canAddPhoto = isEditable && (isOwner || isAdmin);
+  // API hanya mengizinkan pemilik laporan mengubah foto (admin/superadmin ditolak 403).
+  const canAddPhoto = isEditable && isOwner;
 
   return (
     <div className="space-y-4">
