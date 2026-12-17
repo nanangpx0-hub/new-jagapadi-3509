@@ -83,6 +83,7 @@ Untuk melihat laporan buatan sendiri saja, ubah pilihan **Semua laporan** menjad
 | Foto lama dan baru tampil bersamaan | Laporan diperbaiki dengan versi lama. Selama masih Ditolak, hapus foto lamanya lewat form perbaikan. |
 | "Server belum mendukung penghapusan foto" | Hubungi admin; server belum memakai versi terbaru. |
 | "Perbaikan laporan membutuhkan koneksi internet" | Cari sinyal, lalu kirim lagi. Jangan tutup halamannya agar isian tidak hilang. |
+| "Laporan dari akun uji/dummy tidak dapat diverifikasi" | Laporan dibuat akun dummy. Tolak laporan itu; data dummy tidak boleh masuk statistik resmi. |
 | Tombol Verifikasi dan Tolak tidak ada | Laporan itu milik Anda sendiri, statusnya bukan Dikirim, atau akun Anda bukan pengawas. |
 
 ## 6. Tugas admin
@@ -106,6 +107,7 @@ Di **Manajemen Pengguna**, pilih **Nonaktifkan**. Akun bisa diaktifkan lagi kapa
 |---|---|
 | Mengimpor akun pengawas | [PENGAWAS-KSA.md](PENGAWAS-KSA.md#mengimpor-akun) |
 | Menyamakan sandi semua pengawas | [PENGAWAS-KSA.md](PENGAWAS-KSA.md#menyamakan-sandi-semua-pengawas) |
+| Membuat atau menghapus akun dummy Dinas TPHP | [ANALISIS-AKUN-DUMMY-DINAS-TPHP.md](ANALISIS-AKUN-DUMMY-DINAS-TPHP.md#langkah-di-pc-server) |
 | Mengganti sandi bersama petugas | [PASANG-PRODUKSI-PENGAWAS-KSA.md](PASANG-PRODUKSI-PENGAWAS-KSA.md#mengganti-sandi-bersama-petugas) |
 | Memasang atau membatalkan pembaruan | [PASANG-PRODUKSI-PENGAWAS-KSA.md](PASANG-PRODUKSI-PENGAWAS-KSA.md) |
 | Membuat APK baru dan menjaga kunci rilis | [README Android](../apps/android/README.md) |

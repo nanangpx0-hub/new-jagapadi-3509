@@ -43,6 +43,9 @@ return [
     'quality' => [
         // KONFIRMASI BPS 3509: default sementara larangan verifikasi laporan sendiri (four-eyes, J-4).
         'allow_self_verification' => (bool) env('BPS_ALLOW_SELF_VERIFICATION', false),
+        // Laporan akun uji (email *.test, mis. akun DUMMY_) tidak boleh masuk statistik resmi
+        // di luar local/testing. Setel true hanya untuk server pelatihan/staging.
+        'allow_test_account_verification' => (bool) env('BPS_ALLOW_TEST_ACCOUNT_VERIFICATION', false),
     ],
 
     'calendar' => [

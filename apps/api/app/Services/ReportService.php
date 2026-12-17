@@ -681,6 +681,20 @@ class ReportService
         }
     }
 
+    /** Akun uji (email *.test) dikenali dari domainnya; laporannya tidak boleh menjadi data resmi. */
+    private function assertNotTestAccountReport(Report $report): void
+    {
+        if (app()->environment(['local', 'testing']) || (bool) config('bps.quality.allow_test_account_verification')) {
+            return;
+        }
+        $email = (string) User::withTrashed()->whereKey($report->user_id)->value('email');
+        if (str_ends_with(strtolower($email), '.test')) {
+            throw ValidationException::withMessages([
+                'report' => ['Laporan dari akun uji/dummy tidak dapat diverifikasi agar tidak masuk statistik resmi. Tolak atau abaikan laporan ini.'],
+            ]);
+        }
+    }
+
     /**
      * Validasi laporan oleh validator (Superadmin / Admin / Operator).
      */
@@ -691,6 +705,7 @@ class ReportService
             $locked = Report::whereKey($report->id)->lockForUpdate()->firstOrFail();
 
             $this->assertNotSelfVerification($locked, $actor);
+            $this->assertNotTestAccountReport($locked);
             if ($locked->status !== Report::STATUS_SUBMITTED) {
                 throw ValidationException::withMessages([
                     'status' => ["Hanya laporan berstatus 'Submitted' yang dapat diverifikasi."],
