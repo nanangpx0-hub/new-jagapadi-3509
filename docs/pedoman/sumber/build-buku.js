@@ -497,7 +497,7 @@ body.push(
     ['Buat Laporan Baru', 'Formulir laporan enam domain.', 'Petugas, operator, admin'],
     ['Verifikasi Laporan', 'Antrean laporan berstatus Dikirim.', 'Operator, statistisi, admin'],
     ['Rekap Fenomena BPS', 'Matriks per kecamatan, peta sebaran, KSA, akurasi, PDRB, cetak, ekspor.', 'Admin, operator, statistisi, viewer'],
-    ['Analisis Harga & Iklim', 'Harga konsumen bahan pokok, curah hujan historis per kecamatan, ringkasan tahunan, ekspor CSV.', 'Semua peran'],
+    ['Statistik Harga & Iklim', 'Harga konsumen bahan pokok, curah hujan historis per kecamatan, ringkasan tahunan, ekspor CSV.', 'Semua peran'],
     ['Data Referensi BPS', 'Impor dan riwayat data KSA dan rilis BPS.', 'Pemegang izin kelola referensi'],
     ['Master Wilayah & SLS', 'Data kecamatan, desa, dan SLS.', 'Semua peran (kelola: admin)'],
     ['Katalog OPT Pangan', 'Katalog OPT berfoto dan usulan OPT baru.', 'Semua peran (kelola: admin, operator)'],
@@ -574,12 +574,12 @@ body.push(
   ].map((t) => B(t)),
   H2('7.7 Viewer'),
   P('Viewer dapat membuka dashboard, peta, rekap fenomena, dan daftar laporan resmi. Identitas dan detail lokasi disembunyikan, koordinat dibulatkan, dan sel dengan kurang dari 3 laporan ditampilkan sebagai "<3".'),
-  H2('7.8 Prakiraan, Peringatan Dini, dan Analisis Harga & Iklim'),
+  H2('7.8 Prakiraan, Peringatan Dini, dan Statistik Harga & Iklim'),
   ...numbered([
     'Panel **Prakiraan Cuaca 3 Hari** di Beranda dan Peta menampilkan ringkasan BMKG per hari (hujan rata-rata dan tertinggi, suhu, kondisi dominan). Petugas langsung melihat kecamatan tugasnya; pilih kecamatan lain dari daftar di kanan atas.',
     'Bila ada **Peringatan Dini BMKG** untuk kecamatan di Jember, banner merah tampil di panel tersebut dan petugas di kecamatan terdampak menerima notifikasi di ikon lonceng. Pantau lapangan dan laporkan dampaknya melalui laporan domain Cuaca.',
     'Pada detail laporan cuaca, panel **Pembanding Cuaca Eksternal** memperlihatkan hujan menurut BMKG/CHIRPS/ERA5 pada tanggal kejadian. Verifikator menggunakannya sebagai bahan pertimbangan, bukan dasar penolakan otomatis.',
-    'Buka menu **Analisis Harga & Iklim** untuk melihat harga konsumen bulanan (opsi indeks = 100), curah hujan bulanan beserta normal bulanan, dan ringkasan tahunan. Pilih tahun, wilayah cuaca, dan hingga 6 komoditas; tekan **Ekspor CSV** untuk mengunduh tabel gabungan.',
+    'Buka menu **Statistik Harga & Iklim** untuk melihat harga konsumen bulanan (opsi indeks = 100), curah hujan bulanan beserta normal bulanan, dan ringkasan tahunan. Pilih tahun, wilayah cuaca, dan hingga 6 komoditas; tekan **Ekspor CSV** untuk mengunduh tabel gabungan.',
   ]),
 );
 

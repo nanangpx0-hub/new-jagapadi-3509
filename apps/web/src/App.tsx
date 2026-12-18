@@ -28,6 +28,7 @@ import { MobileOutboxPage } from './mobile/MobileOutboxPage';
 import { MobileAccountPage } from './mobile/MobileAccountPage';
 import { Sprout, Loader2 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
+import { BPS_DATA_ROLES } from './lib/roles';
 
 const PhenomenaPage = lazy(() => import('./pages/PhenomenaPage'));
 const PhenomenaPrintPage = lazy(() => import('./pages/PhenomenaPrintPage'));
@@ -47,8 +48,6 @@ function RequireAuth({ children }: { children: React.ReactNode }) {
  * tidak punya permission/role yang sama dengan syarat menu di AppShell.
  * (Backend tetap menjadi penegak utama; ini mencegah UI kosong/eror bagi pengguna.)
  */
-const NON_PETUGAS_ROLES = ['superadmin', 'admin', 'operator', 'statistisi', 'viewer'];
-
 function RequireAccess({
   permission,
   roles,
@@ -142,7 +141,7 @@ export default function App() {
                 <Route
                   path="/wilayah"
                   element={
-                    <RequireAccess roles={NON_PETUGAS_ROLES}>
+                    <RequireAccess roles={BPS_DATA_ROLES}>
                       <WilayahPage />
                     </RequireAccess>
                   }
@@ -168,7 +167,7 @@ export default function App() {
                 <Route
                   path="/harga-iklim"
                   element={
-                    <RequireAccess permission="reference-data.view" roles={NON_PETUGAS_ROLES}>
+                    <RequireAccess permission="reference-data.view" roles={BPS_DATA_ROLES}>
                       <Suspense fallback={<PageLoader />}>
                         <ExternalDataPage />
                       </Suspense>
@@ -178,7 +177,7 @@ export default function App() {
                 <Route
                   path="/data-strategis"
                   element={
-                    <RequireAccess permission="reference-data.view" roles={NON_PETUGAS_ROLES}>
+                    <RequireAccess permission="reference-data.view" roles={BPS_DATA_ROLES}>
                       <Suspense fallback={<PageLoader />}>
                         <StrategicDataPage />
                       </Suspense>

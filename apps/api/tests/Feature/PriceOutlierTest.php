@@ -80,7 +80,7 @@ final class PriceOutlierTest extends TestCase
     {
         $this->series([10000, 10000, 40000, 10000], 4, '2021-06-01');
         app(PriceOutlierDetector::class)->recompute('siskaperbapo', self::KAB);
-        $viewer = User::where('email', 'viewer@jagapadi.test')->firstOrFail();
+        $viewer = User::where('email', 'statistisi@jagapadi.test')->firstOrFail();
 
         $res = $this->actingAs($viewer)->getJson('/api/v1/reference/prices/series?kode=beras_medium&kabkota='.self::KAB)
             ->assertOk()

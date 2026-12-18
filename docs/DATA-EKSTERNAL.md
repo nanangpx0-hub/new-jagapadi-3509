@@ -217,7 +217,7 @@ Semua endpoint `/api/v1/reference/*` butuh login dan izin `reference-data.view` 
 | Tampilan | Komponen | Isi |
 |---|---|---|
 | Beranda & Peta | `components/BmkgForecastPanel.tsx` | Prakiraan 3 hari (kabupaten atau kecamatan), 5 kecamatan dengan prakiraan hujan tertinggi hari ini, banner merah peringatan dini aktif. Default kecamatan = kecamatan tugas petugas (Beranda) atau filter peta |
-| Menu **Analisis Harga & Iklim** (`/harga-iklim`) | `pages/ExternalDataPage.tsx`, `lib/extData.ts` | Filter tahun, wilayah cuaca, dan komoditas (≤ 6); kartu harga terakhir + perubahan tahunan; grafik harga bulanan (opsi indeks = 100); grafik hujan (batang CHIRPS, garis ERA5 & normal); tabel ringkasan tahunan; ekspor CSV (titik koma, koma desimal) |
+| Menu **Statistik Harga & Iklim** (`/harga-iklim`) | `pages/ExternalDataPage.tsx`, `lib/extData.ts` | Filter tahun, wilayah cuaca, dan komoditas (≤ 6); kartu harga terakhir + perubahan tahunan; grafik harga bulanan (opsi indeks = 100); grafik hujan (batang CHIRPS, garis ERA5 & normal); tabel ringkasan tahunan; ekspor CSV (titik koma, koma desimal) |
 | Detail laporan cuaca | `components/WeatherComparisonPanel.tsx` | Kesimpulan pembanding dan tabel hujan per sumber (hari itu, kemarin, 30 hari) |
 | Lonceng notifikasi | — | Notifikasi `bmkg_peringatan` untuk petugas di kecamatan terdampak |
 

@@ -23,6 +23,7 @@ use App\Http\Controllers\Api\ReportController;
 use App\Http\Controllers\Api\SlsController;
 use App\Http\Controllers\Api\StrategicDataController;
 use App\Http\Controllers\Api\UserController;
+use App\Models\User;
 use Illuminate\Support\Facades\Route;
 
 // Health Check
@@ -117,24 +118,24 @@ Route::middleware(['auth:sanctum', 'password.changed', 'ai.readonly'])->group(fu
             ->middleware('permission:reference-data.view')->name('reference.bmkg.alerts');
         // Harga bahan pokok SISKAPERBAPO (Disperindag Jatim) — rata-rata kab/kota tingkat konsumen.
         Route::get('/prices/items', [ExtPriceController::class, 'items'])
-            ->middleware('permission:reference-data.view')->name('reference.prices.items');
+            ->middleware(['permission:reference-data.view', 'role:'.User::BPS_DATA_ROLES])->name('reference.prices.items');
         Route::get('/prices/series', [ExtPriceController::class, 'series'])
-            ->middleware('permission:reference-data.view')->name('reference.prices.series');
+            ->middleware(['permission:reference-data.view', 'role:'.User::BPS_DATA_ROLES])->name('reference.prices.series');
         // Cuaca harian/bulanan historis (estimasi ERA5 via Open-Meteo) per kecamatan/kabupaten.
         Route::get('/climate/series', [ClimateController::class, 'series'])
-            ->middleware('permission:reference-data.view')->name('reference.climate.series');
+            ->middleware(['permission:reference-data.view', 'role:'.User::BPS_DATA_ROLES])->name('reference.climate.series');
         // Inflasi & IHK Kabupaten Jember (tabel dinamis WebAPI BPS).
         Route::get('/inflation/series', [BpsIndicatorController::class, 'inflation'])
-            ->middleware('permission:reference-data.view')->name('reference.inflation.series');
+            ->middleware(['permission:reference-data.view', 'role:'.User::BPS_DATA_ROLES])->name('reference.inflation.series');
         // Data strategis BPS (KSA, ATAP, fase padi, provitas, ubinan, fenomena).
         Route::get('/bps-stats', [StrategicDataController::class, 'stats'])
-            ->middleware('permission:reference-data.view')->name('reference.bps-stats');
+            ->middleware(['permission:reference-data.view', 'role:'.User::BPS_DATA_ROLES])->name('reference.bps-stats');
         Route::get('/bps-stats/ranking', [StrategicDataController::class, 'ranking'])
-            ->middleware('permission:reference-data.view')->name('reference.bps-stats.ranking');
+            ->middleware(['permission:reference-data.view', 'role:'.User::BPS_DATA_ROLES])->name('reference.bps-stats.ranking');
         Route::get('/ubinan', [StrategicDataController::class, 'ubinanSummary'])
-            ->middleware('permission:reference-data.view')->name('reference.ubinan');
+            ->middleware(['permission:reference-data.view', 'role:'.User::BPS_DATA_ROLES])->name('reference.ubinan');
         Route::get('/ubinan/points', [StrategicDataController::class, 'ubinanPoints'])
-            ->middleware('permission:reference-data.view')->name('reference.ubinan.points');
+            ->middleware(['permission:reference-data.view', 'role:'.User::BPS_DATA_ROLES])->name('reference.ubinan.points');
         Route::get('/bps-phenomena', [StrategicDataController::class, 'bpsPhenomena'])
             ->middleware('permission:reference-data.view')->name('reference.bps-phenomena');
         Route::get('/metadata', [ReferenceController::class, 'metadata'])
@@ -166,9 +167,9 @@ Route::middleware(['auth:sanctum', 'password.changed', 'ai.readonly'])->group(fu
         Route::get('/monitoring', [AnalyticsController::class, 'monitoring'])
             ->middleware('permission:reports.verify|periods.close')->name('analytics.monitoring');
         Route::get('/harvest-outlook', [StrategicDataController::class, 'harvestOutlook'])
-            ->middleware('permission:reference-data.view')->name('analytics.harvest-outlook');
+            ->middleware(['permission:reference-data.view', 'role:'.User::BPS_DATA_ROLES])->name('analytics.harvest-outlook');
         Route::get('/rice-balance', [StrategicDataController::class, 'riceBalance'])
-            ->middleware('permission:reference-data.view')->name('analytics.rice-balance');
+            ->middleware(['permission:reference-data.view', 'role:'.User::BPS_DATA_ROLES])->name('analytics.rice-balance');
     });
 
     // Template fenomena pendukung PDRB (v1) — P2-1

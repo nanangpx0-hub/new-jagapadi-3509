@@ -126,7 +126,7 @@ final class SiskaperbapoTest extends TestCase
         // Ubah satu harga agar rata-rata bulanan teruji.
         ExtPriceObservation::where('kabkota', self::KAB)->where('date', '2020-03-31')->where('source_item_id', 4)->update(['price' => 11000]);
 
-        $viewer = User::where('email', 'viewer@jagapadi.test')->firstOrFail();
+        $viewer = User::where('email', 'statistisi@jagapadi.test')->firstOrFail();
 
         $monthly = $this->actingAs($viewer)
             ->getJson('/api/v1/reference/prices/series?kode=beras_medium&kabkota='.self::KAB)

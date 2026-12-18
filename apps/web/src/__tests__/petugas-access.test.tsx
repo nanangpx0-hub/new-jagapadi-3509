@@ -62,10 +62,10 @@ describe('Pembatasan menu khusus role petugas', () => {
     cleanup();
   });
 
-  it('menyembunyikan Analisis Harga & Iklim, Data Strategis BPS, dan Master Wilayah & SLS untuk petugas', () => {
+  it('menyembunyikan Statistik Harga & Iklim, Data Strategis BPS, dan Master Wilayah & SLS untuk petugas', () => {
     renderShell(['petugas']);
 
-    expect(screen.queryByText('Analisis Harga & Iklim')).toBeNull();
+    expect(screen.queryByText('Statistik Harga & Iklim')).toBeNull();
     expect(screen.queryByText('Data Strategis BPS')).toBeNull();
     expect(screen.queryByText('Master Wilayah & SLS')).toBeNull();
 
@@ -74,10 +74,19 @@ describe('Pembatasan menu khusus role petugas', () => {
     expect(screen.getByText('Katalog OPT Pangan')).toBeDefined();
   });
 
-  it('tetap menampilkan ketiga menu untuk role non-petugas (viewer)', () => {
-    renderShell(['viewer'], ['reference-data.view']);
+  it.each([['viewer'], ['admin']])('menyembunyikan ketiga menu data BPS untuk %s', (role) => {
+    renderShell([role], ['reference-data.view']);
 
-    expect(screen.getByText('Analisis Harga & Iklim')).toBeDefined();
+    expect(screen.queryByText('Statistik Harga & Iklim')).toBeNull();
+    expect(screen.queryByText('Data Strategis BPS')).toBeNull();
+    expect(screen.queryByText('Master Wilayah & SLS')).toBeNull();
+    expect(screen.getByText('Katalog OPT Pangan')).toBeDefined();
+  });
+
+  it.each([['superadmin'], ['operator'], ['statistisi']])('tetap menampilkan ketiga menu untuk %s', (role) => {
+    renderShell([role], ['reference-data.view']);
+
+    expect(screen.getByText('Statistik Harga & Iklim')).toBeDefined();
     expect(screen.getByText('Data Strategis BPS')).toBeDefined();
     expect(screen.getByText('Master Wilayah & SLS')).toBeDefined();
   });

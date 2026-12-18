@@ -153,7 +153,7 @@ export function ExternalDataPage() {
     <div className="space-y-5">
       <div className="flex flex-wrap items-end justify-between gap-3">
         <div>
-          <h1 className="font-display text-2xl font-semibold tracking-tight text-foreground sm:text-3xl">Analisis Harga &amp; Iklim</h1>
+          <h1 className="font-display text-2xl font-semibold tracking-tight text-foreground sm:text-3xl">Statistik Harga &amp; Iklim</h1>
           <p className="mt-0.5 text-xs text-muted-foreground">
             Data eksternal 2018–sekarang: harga konsumen bahan pokok dan curah hujan/cuaca historis per kecamatan.
           </p>

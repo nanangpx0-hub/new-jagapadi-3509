@@ -67,6 +67,9 @@ class User extends Authenticatable
     /** Role yang membaca laporan semua orang. */
     public const ROLES_VIEW_ALL_REPORTS = ['superadmin', 'admin', 'operator', 'statistisi'];
 
+    /** Role yang boleh membaca data harga, iklim, dan data strategis BPS (bukan admin/viewer). */
+    public const BPS_DATA_ROLES = 'superadmin|operator|statistisi';
+
     /**
      * Petugas lapangan murni: datanya dibatasi ke laporan miliknya sendiri.
      * Pengawas KSA memegang petugas + operator, sehingga TIDAK dibatasi.

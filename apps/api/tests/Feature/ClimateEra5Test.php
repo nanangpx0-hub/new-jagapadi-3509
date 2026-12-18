@@ -115,7 +115,7 @@ final class ClimateEra5Test extends TestCase
                 ]);
             }
         }
-        $viewer = User::where('email', 'viewer@jagapadi.test')->firstOrFail();
+        $viewer = User::where('email', 'statistisi@jagapadi.test')->firstOrFail();
 
         $data = $this->actingAs($viewer)
             ->getJson('/api/v1/reference/climate/series?district_id='.$this->district->id)

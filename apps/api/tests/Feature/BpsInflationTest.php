@@ -105,7 +105,7 @@ final class BpsInflationTest extends TestCase
         $this->assertSame(2, $run->ok);
         $this->assertSame(4, $run->empty);
 
-        $viewer = User::where('email', 'viewer@jagapadi.test')->firstOrFail();
+        $viewer = User::where('email', 'statistisi@jagapadi.test')->firstOrFail();
         $series = $this->actingAs($viewer)->getJson('/api/v1/reference/inflation/series')
             ->assertOk()
             ->assertJsonPath('meta.sumber', 'BPS')

@@ -99,7 +99,7 @@ final class ClimateChirpsTest extends TestCase
         $this->assertSame('selesai', ExtFetchRun::where('source', 'chirps')->latest('id')->value('status'));
 
         // Endpoint menerima sumber chirps dengan atribusinya.
-        $viewer = User::where('email', 'viewer@jagapadi.test')->firstOrFail();
+        $viewer = User::where('email', 'statistisi@jagapadi.test')->firstOrFail();
         $this->actingAs($viewer)
             ->getJson('/api/v1/reference/climate/series?source=chirps&interval=harian&from=2020-01-01&to=2020-01-03&district_id='.$this->district->id)
             ->assertOk()

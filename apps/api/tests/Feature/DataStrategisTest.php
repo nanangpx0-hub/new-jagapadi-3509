@@ -143,10 +143,10 @@ final class DataStrategisTest extends TestCase
             ->assertOk()->json('data');
         $this->assertCount(4, $statRes); // Jan, Feb (ATAP), Mar (sementara), Apr (potensi)
 
-        $viewerRes = $this->actingAs($viewer)
+        // Viewer tidak boleh membuka data strategis BPS sama sekali.
+        $this->actingAs($viewer)
             ->getJson('/api/v1/reference/bps-stats?wilayah_kode=3509&tahun=2091&periode_jenis=bulan&indikator=luas_panen_ha')
-            ->assertOk()->json('data');
-        $this->assertCount(2, $viewerRes); // Hanya Jan & Feb (ATAP)
+            ->assertForbidden();
 
         // 5. Ranking Jatim
         $rank = $this->actingAs($statistisi)
@@ -229,20 +229,13 @@ final class DataStrategisTest extends TestCase
         $this->assertStringNotContainsString('fasih-sm', (string) $payloadJson);
         $this->assertEquals(64.0, $sample->provitas_ku_ha); // 4.0 / 6.25 * 100
 
-        // Viewer: n=1 < min_cell_count -> disupresi!
-        $vSummary = $this->actingAs($viewer)
+        // Viewer tidak boleh membuka data ubinan.
+        $this->actingAs($viewer)
             ->getJson('/api/v1/reference/ubinan?tahun=2094&district_id='.$district->id)
-            ->assertOk()->json('data.0');
-        $this->assertTrue($vSummary['suppressed']);
-        $this->assertNull($vSummary['rata_rata_ku_ha']);
-
-        // Viewer points: koordinat dibulatkan & provitas disupresi untuk grup n < min_cell_count
-        $vPoint = $this->actingAs($viewer)
+            ->assertForbidden();
+        $this->actingAs($viewer)
             ->getJson('/api/v1/reference/ubinan/points?tahun=2094&district_id='.$district->id)
-            ->assertOk()->json('data.0');
-        $this->assertEquals(-8.123, $vPoint['lat']);
-        $this->assertNull($vPoint['provitas_ku_ha']);
-        $this->assertTrue($vPoint['suppressed']);
+            ->assertForbidden();
 
         // 2. Fixture Fenomena (S7) dengan nama/HP palsu + baris uji Aaaa
         $ssF = new Spreadsheet;

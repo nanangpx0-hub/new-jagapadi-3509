@@ -1,3 +1,9 @@
+/**
+ * Role yang boleh membuka menu data BPS: Statistik Harga & Iklim, Data Strategis BPS,
+ * dan Master Wilayah & SLS. Viewer dan admin sengaja tidak termasuk.
+ */
+export const BPS_DATA_ROLES = ['superadmin', 'operator', 'statistisi'];
+
 /** Role yang membaca laporan semua orang (selaras dengan User::ROLES_VIEW_ALL_REPORTS di API). */
 const VIEW_ALL_ROLES = ['superadmin', 'admin', 'operator', 'statistisi'];
 

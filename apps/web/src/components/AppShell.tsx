@@ -43,6 +43,7 @@ import { Button } from '@/components/ui/button';
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from '@/components/ui/dropdown-menu';
 import { Input } from '@/components/ui/input';
 import { Sheet, SheetContent, SheetHeader, SheetTitle } from '@/components/ui/sheet';
+import { BPS_DATA_ROLES } from '../lib/roles';
 
 // Konteks sinkron offline kini dipakai bersama tampilan mobile; ekspor ulang demi kompatibilitas.
 export { useFieldSync } from '../offline/field-sync';
@@ -130,17 +131,17 @@ const SECTIONS: Array<{
       },
       {
         to: '/harga-iklim',
-        label: 'Analisis Harga & Iklim',
+        label: 'Statistik Harga & Iklim',
         Icon: ChartLine,
         permission: 'reference-data.view',
-        roles: ['superadmin', 'admin', 'operator', 'statistisi', 'viewer'],
+        roles: BPS_DATA_ROLES,
       },
       {
         to: '/data-strategis',
         label: 'Data Strategis BPS',
         Icon: BarChart3,
         permission: 'reference-data.view',
-        roles: ['superadmin', 'admin', 'operator', 'statistisi', 'viewer'],
+        roles: BPS_DATA_ROLES,
       },
       {
         to: '/referensi/import',
@@ -157,7 +158,7 @@ const SECTIONS: Array<{
         to: '/wilayah',
         label: 'Master Wilayah & SLS',
         Icon: MapPinned,
-        roles: ['superadmin', 'admin', 'operator', 'statistisi', 'viewer'],
+        roles: BPS_DATA_ROLES,
       },
       { to: '/opts', label: 'Katalog OPT Pangan', Icon: Bug },
     ],
