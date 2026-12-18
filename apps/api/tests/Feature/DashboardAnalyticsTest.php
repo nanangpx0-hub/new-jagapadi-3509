@@ -15,7 +15,6 @@ use App\Models\ReportPestDetail;
 use App\Models\User;
 use App\Models\Village;
 use Illuminate\Foundation\Testing\DatabaseTransactions;
-use Illuminate\Support\Carbon;
 use Tests\TestCase;
 
 final class DashboardAnalyticsTest extends TestCase
