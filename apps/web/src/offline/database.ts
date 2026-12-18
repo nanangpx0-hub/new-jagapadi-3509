@@ -159,3 +159,41 @@ export async function requestPersistentStorage(): Promise<boolean> {
   return typeof navigator !== 'undefined' && !!navigator.storage?.persist
     ? navigator.storage.persist() : false;
 }
+
+/** Daftar antrian kirim milik pengguna (terbaru dulu) untuk layar Antrian di tampilan mobile. */
+export async function listOutbox(ownerId: string): Promise<OutboxItem[]> {
+  const db = await getFieldDB();
+  const items = await db.getAllFromIndex('outbox', 'by-owner', ownerId);
+  return items.sort((a, b) => b.created_at - a.created_at);
+}
+
+/** Daftar draf offline milik pengguna yang belum diantrekan (terbaru dulu). */
+export async function listDrafts(ownerId: string): Promise<ReportDraft[]> {
+  const db = await getFieldDB();
+  const items = await db.getAllFromIndex('drafts', 'by-owner', ownerId);
+  return items.filter((item) => item.sync_status === 'draft').sort((a, b) => b.updated_at - a.updated_at);
+}
+
+/** Hapus draf offline yang belum diantrekan beserta fotonya. */
+export async function deleteDraft(id: string, ownerId: string): Promise<void> {
+  const db = await getFieldDB();
+  const tx = db.transaction('drafts', 'readwrite');
+  const draft = await tx.store.get(id);
+  if (draft?.owner_id === ownerId && draft.sync_status === 'draft') await tx.store.delete(id);
+  await tx.done;
+}
+
+/** Buang item antrian yang gagal permanen (beserta drafnya) agar tidak tertahan selamanya. */
+export async function deleteFailed(id: string, ownerId: string): Promise<void> {
+  const db = await getFieldDB();
+  const tx = db.transaction(['outbox', 'drafts'], 'readwrite');
+  const item = await tx.objectStore('outbox').get(id);
+  if (item?.owner_id === ownerId && item.sync_status === 'failed') {
+    await tx.objectStore('outbox').delete(id);
+    const drafts = await tx.objectStore('drafts').index('by-owner').getAll(ownerId);
+    for (const draft of drafts) {
+      if (draft.client_uuid === item.client_uuid) await tx.objectStore('drafts').delete(draft.id);
+    }
+  }
+  await tx.done;
+}

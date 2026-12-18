@@ -1,0 +1,51 @@
+{
+  "sharedContext": "JAGAPADI v3 monorepo: apps/api (Laravel 11, PHP 8.3, Sanctum, Spatie Permission, PostgreSQL 16 + PostGIS 3.4), apps/web (React 19 + TS + Vite PWA, IndexedDB offline), apps/ai (Python sidecar, uv), packages/shared (tipe dari openapi.json). RBAC 6 peran: superadmin, admin, operator, statistisi, petugas, viewer. 6 domain laporan: OPT/hama, irigasi, pupuk, panen-ubinan, cuaca, alsintan. Integrasi BPS (KSA, Ubinan, PDRB) dan BMKG.",
+  "workers": [
+    {
+      "id": "backend-api",
+      "role": "Backend & Security Auditor",
+      "engine": "opencode",
+      "agent": "backend-auditor",
+      "scope": "apps/api/app, apps/api/routes, apps/api/config, apps/api/database/migrations",
+      "model": "opencode/deepseek-v4.1-flash-free",
+      "fallbacks": ["opencode/tidepool-alpha-free", "opencode/beam-free"],
+      "prompt": "Audit RBAC per route (routes/api.php vs middleware/policy), validasi input FormRequest, query mentah/SQL injection, N+1 pada controller laporan, dan konsistensi status siklus laporan. Klasifikasikan P0/P1/P2."
+    },
+    {
+      "id": "frontend-web",
+      "role": "Frontend & PWA Auditor",
+      "engine": "opencode",
+      "agent": "frontend-auditor",
+      "scope": "apps/web/src, packages/shared",
+      "model": "opencode/mimo-v2.6-flash-free",
+      "fallbacks": ["opencode/hy4-flash-free", "opencode/beam-free"],
+      "prompt": "Audit kesesuaian pemanggilan API vs packages/shared/openapi.json, penanganan error/loading, penyimpanan token, sinkronisasi offline IndexedDB, dan guard halaman per peran. Klasifikasikan P0/P1/P2."
+    },
+    {
+      "id": "ai-gis",
+      "role": "AI Sidecar & GIS Auditor",
+      "engine": "opencode",
+      "agent": "gis-spatial-auditor",
+      "scope": "apps/ai/jagapadi_ai, apps/api/app/Services (bagian spasial), migrasi PostGIS",
+      "model": "opencode/tidepool-alpha-free",
+      "fallbacks": ["opencode/deepseek-v4.1-flash-free", "opencode/beam-free"],
+      "prompt": "Audit query spasial (SRID, indeks GIST, reverse-geocoding SLS/desa/kecamatan, clustering outbreak) dan alur sidecar AI (pemanggilan API, validasi angka numcheck, error handling). Jangan membuka data/ atau *.sql. Klasifikasikan P0/P1/P2."
+    },
+    {
+      "id": "qa-docs",
+      "role": "QA & Dokumentasi Verifier",
+      "engine": "opencode",
+      "agent": "qa-verifier",
+      "scope": "apps/api/tests, apps/web/src/__tests__, apps/ai/tests, .github/workflows, README.md, docs/ROADMAP.md",
+      "model": "opencode/mimo-v2.6-flash-free",
+      "fallbacks": ["opencode/nemotron-3.5-lightning-free", "opencode/beam-free"],
+      "prompt": "Petakan fitur utama di README.md ke test yang ada; daftar fitur tanpa test, klaim README/ROADMAP yang tidak cocok dengan kode, dan celah CI. Klasifikasikan P0/P1/P2."
+    }
+  ],
+  "synthesizer": {
+    "agent": "architect-analyst",
+    "model": "opencode/beam-free",
+    "fallbacks": ["opencode/big-pickle", "opencode/tidepool-alpha-free"],
+    "prompt": "Gabungkan laporan worker terlampir menjadi satu laporan P0/P1/P2 tanpa duplikasi, dengan tabel kondisi per layer dan urutan perbaikan."
+  }
+}

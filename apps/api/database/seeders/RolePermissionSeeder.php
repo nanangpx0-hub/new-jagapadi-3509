@@ -38,21 +38,28 @@ class RolePermissionSeeder extends Seeder
             'reference-data.view',
             'reference-data.manage',
             'exports.generate',
+            'exports.microdata',
+            'periods.close',
         ];
 
         foreach ($permissions as $permissionName) {
             Permission::firstOrCreate(['name' => $permissionName, 'guard_name' => 'web']);
         }
 
+        $superadminPermissions = array_values(array_filter(
+            $permissions,
+            fn (string $permission): bool => $permission !== 'reports.create'
+        ));
+
         $adminPermissions = array_values(array_filter(
             $permissions,
-            fn (string $permission): bool => $permission !== 'system.manage'
+            fn (string $permission): bool => ! in_array($permission, ['system.manage', 'reports.create'], true)
         ));
 
         // Definisi 6 Role & Matriks Permission
         $rolePermissions = [
-            'superadmin' => $permissions, // Superadmin memiliki semua permission termasuk system.manage
-            'admin' => $adminPermissions, // Admin memiliki semua permission kecuali system.manage
+            'superadmin' => $superadminPermissions, // Superadmin memiliki semua permission kecuali reports.create
+            'admin' => $adminPermissions, // Admin memiliki semua permission kecuali system.manage dan reports.create
             'operator' => [
                 'regions.view',
                 'opts.view',
@@ -68,16 +75,19 @@ class RolePermissionSeeder extends Seeder
                 'reference-data.view',
                 'reference-data.manage',
                 'exports.generate',
+                'exports.microdata',
             ],
+            // Validasi laporan hanya oleh operator/admin/superadmin (kebijakan validasi laporan).
             'statistisi' => [
                 'regions.view',
                 'opts.view',
                 'reports.view',
-                'reports.verify',
                 'dashboard.view',
                 'reference-data.view',
                 'reference-data.manage',
                 'exports.generate',
+                'exports.microdata',
+                'periods.close',
             ],
             'petugas' => [
                 'regions.view',

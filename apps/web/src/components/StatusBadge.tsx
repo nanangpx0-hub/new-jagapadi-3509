@@ -1,4 +1,6 @@
 import { Archive, BadgeCheck, CircleX, FileClock, Send, type LucideIcon } from 'lucide-react';
+import { Badge } from '@/components/ui/badge';
+import { cn } from '@/lib/utils';
 import { REPORT_STATUS_LABEL, type ReportStatus } from '../lib/types';
 
 const STYLES: Record<ReportStatus, { chip: string; Icon: LucideIcon }> = {
@@ -21,11 +23,9 @@ export function StatusBadge({
   const { chip, Icon } = STYLES[status];
   const sizing = size === 'sm' ? 'text-[11px] px-2 py-0.5 gap-1' : 'text-xs px-2.5 py-1 gap-1.5';
   return (
-    <span
-      className={`inline-flex items-center rounded-full font-semibold ${chip} ${sizing} ${className}`}
-    >
+    <Badge variant="outline" className={cn(chip, sizing, className)}>
       <Icon size={size === 'sm' ? 12 : 14} strokeWidth={2.25} aria-hidden="true" />
       {REPORT_STATUS_LABEL[status]}
-    </span>
+    </Badge>
   );
 }

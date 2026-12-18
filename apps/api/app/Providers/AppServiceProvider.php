@@ -23,6 +23,10 @@ class AppServiceProvider extends ServiceProvider
     public function boot(): void
     {
         Gate::before(function ($user, string $ability): ?bool {
+            if ($ability === 'reports.create') {
+                return null;
+            }
+
             return method_exists($user, 'hasRole') && $user->hasRole('superadmin') ? true : null;
         });
     }

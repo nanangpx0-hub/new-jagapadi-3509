@@ -53,18 +53,23 @@ final class PestClusterTest extends TestCase
         $user = User::where('email', 'admin@jagapadi.test')->firstOrFail();
         $district = District::firstOrFail();
         $village = Village::where('district_id', $district->id)->firstOrFail();
-        $opt = Opt::firstOrFail();
+        $opt = Opt::create([
+            'code' => 'UJI-CLUSTER-'.substr(uniqid(), -6), 'name' => 'OPT Uji Kluster',
+            'category' => 'Hama', 'is_active' => true,
+        ]);
         $today = now()->toDateString();
 
         // Tiga titik berdekatan (dalam eps 0.02°) + satu titik jauh + Ringan + Draf (harus terfilter).
-        $this->makePestReport($user, $district, $village, $opt, 'Submitted', 'Berat', 113.642, -8.218, 1.5, $today);
+        $this->makePestReport($user, $district, $village, $opt, 'Diverifikasi', 'Berat', 113.642, -8.218, 1.5, $today);
         $this->makePestReport($user, $district, $village, $opt, 'Diverifikasi', 'Sedang', 113.647, -8.220, 2.0, $today);
-        $this->makePestReport($user, $district, $village, $opt, 'Submitted', 'Puso', 113.650, -8.217, 0.5, $today);
-        $this->makePestReport($user, $district, $village, $opt, 'Submitted', 'Berat', 113.900, -8.400, 5.0, $today);
-        $this->makePestReport($user, $district, $village, $opt, 'Submitted', 'Ringan', 113.643, -8.219, 9.0, $today);
+        $this->makePestReport($user, $district, $village, $opt, 'Diarsipkan', 'Puso', 113.650, -8.217, 0.5, $today);
+        $this->makePestReport($user, $district, $village, $opt, 'Diverifikasi', 'Berat', 113.900, -8.400, 5.0, $today);
+        $this->makePestReport($user, $district, $village, $opt, 'Diverifikasi', 'Ringan', 113.643, -8.219, 9.0, $today);
         $this->makePestReport($user, $district, $village, $opt, 'Draf', 'Berat', 113.644, -8.218, 9.0, $today);
+        // Laporan masuk yang belum divalidasi tidak ikut klaster dashboard/peta.
+        $this->makePestReport($user, $district, $village, $opt, 'Submitted', 'Berat', 113.645, -8.219, 9.0, $today);
 
-        $response = $this->actingAs($user)->getJson('/api/reports/pest-clusters?days=7');
+        $response = $this->actingAs($user)->getJson('/api/reports/pest-clusters?days=7&opt_id='.$opt->id);
 
         $response
             ->assertOk()
@@ -84,20 +89,23 @@ final class PestClusterTest extends TestCase
         $user = User::where('email', 'admin@jagapadi.test')->firstOrFail();
         $district = District::firstOrFail();
         $village = Village::where('district_id', $district->id)->firstOrFail();
-        $opt = Opt::firstOrFail();
+        $opt = Opt::create([
+            'code' => 'UJI-CLUSTER-'.substr(uniqid(), -6), 'name' => 'OPT Uji Kluster',
+            'category' => 'Hama', 'is_active' => true,
+        ]);
         $oldDate = now()->subDays(30)->toDateString();
 
-        $this->makePestReport($user, $district, $village, $opt, 'Submitted', 'Berat', 113.642, -8.218, 2.0, $oldDate);
-        $this->makePestReport($user, $district, $village, $opt, 'Submitted', 'Berat', 113.645, -8.219, 2.0, $oldDate);
+        $this->makePestReport($user, $district, $village, $opt, 'Diverifikasi', 'Berat', 113.642, -8.218, 2.0, $oldDate);
+        $this->makePestReport($user, $district, $village, $opt, 'Diverifikasi', 'Berat', 113.645, -8.219, 2.0, $oldDate);
 
         $this->actingAs($user)
-            ->getJson('/api/reports/pest-clusters?days=7')
+            ->getJson('/api/reports/pest-clusters?days=7&opt_id='.$opt->id)
             ->assertOk()
             ->assertJsonPath('meta.total_points', 0)
             ->assertJsonPath('features', []);
 
         $this->actingAs($user)
-            ->getJson('/api/reports/pest-clusters?days=30')
+            ->getJson('/api/reports/pest-clusters?days=30&opt_id='.$opt->id)
             ->assertOk()
             ->assertJsonPath('meta.total_points', 2);
     }
@@ -111,10 +119,10 @@ final class PestClusterTest extends TestCase
         $optB = Opt::where('id', '!=', $optA->id)->firstOrFail();
         $today = now()->toDateString();
 
-        $this->makePestReport($user, $district, $village, $optA, 'Submitted', 'Berat', 113.642, -8.218, 1.0, $today);
-        $this->makePestReport($user, $district, $village, $optA, 'Submitted', 'Berat', 113.644, -8.219, 1.0, $today);
-        $this->makePestReport($user, $district, $village, $optB, 'Submitted', 'Berat', 113.643, -8.220, 1.0, $today);
-        $this->makePestReport($user, $district, $village, $optB, 'Submitted', 'Berat', 113.646, -8.221, 1.0, $today);
+        $this->makePestReport($user, $district, $village, $optA, 'Diverifikasi', 'Berat', 113.642, -8.218, 1.0, $today);
+        $this->makePestReport($user, $district, $village, $optA, 'Diverifikasi', 'Berat', 113.644, -8.219, 1.0, $today);
+        $this->makePestReport($user, $district, $village, $optB, 'Diverifikasi', 'Berat', 113.643, -8.220, 1.0, $today);
+        $this->makePestReport($user, $district, $village, $optB, 'Diverifikasi', 'Berat', 113.646, -8.221, 1.0, $today);
 
         $this->actingAs($user)
             ->getJson('/api/reports/pest-clusters?days=7&opt_id='.$optA->id)

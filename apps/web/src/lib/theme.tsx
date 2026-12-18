@@ -34,6 +34,7 @@ export function ThemeProvider({ children }: { children: ReactNode }) {
     const root = document.documentElement;
     for (const cls of THEME_CLASSES) root.classList.remove(`theme-${cls}`);
     root.classList.add(`theme-${preference}`);
+    root.classList.toggle('dark', preference === 'dark');
   }, [preference]);
 
   const setPreference = useCallback((value: ThemePreference) => {

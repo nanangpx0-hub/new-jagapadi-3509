@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Models;
 
+use Illuminate\Database\Eloquent\Casts\Attribute;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 
@@ -18,12 +19,26 @@ class OptProposal extends Model
         'target_crop',
         'attack_signs',
         'description',
+        'photo_path',
         'status',
         'reviewed_by',
         'reviewed_at',
         'review_notes',
         'created_opt_id',
     ];
+
+    /** @var list<string> */
+    protected $appends = ['photo_url'];
+
+    /** URL publik foto usulan; null untuk usulan lama tanpa foto. */
+    protected function photoUrl(): Attribute
+    {
+        return Attribute::get(
+            fn (): ?string => $this->photo_path !== null && $this->photo_path !== ''
+                ? '/storage/'.$this->photo_path
+                : null,
+        );
+    }
 
     protected function casts(): array
     {

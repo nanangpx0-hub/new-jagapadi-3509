@@ -280,12 +280,12 @@ final class ReportLifecycleTest extends TestCase
     public function test_petugas_cannot_edit_others_report(): void
     {
         $petugas = User::where('email', 'petugas@jagapadi.test')->firstOrFail();
-        $admin = User::where('email', 'admin@jagapadi.test')->firstOrFail();
+        $operator = User::where('email', 'operator@jagapadi.test')->firstOrFail();
         $district = District::firstOrFail();
         $opt = Opt::firstOrFail();
 
-        // Admin membuat draft sendiri
-        $draftResponse = $this->actingAs($admin)
+        // Operator membuat draft sendiri
+        $draftResponse = $this->actingAs($operator)
             ->postJson('/api/reports', [
                 'report_type' => 'pest',
                 'action' => 'draft',
@@ -298,7 +298,7 @@ final class ReportLifecycleTest extends TestCase
             ]);
         $reportId = $draftResponse->json('data.id');
 
-        // Petugas mencoba mengedit laporan admin -> 403
+        // Petugas mencoba mengedit laporan operator -> 403
         $forbidden = $this->actingAs($petugas)
             ->putJson("/api/reports/{$reportId}", [
                 'notes' => 'Petugas mencoba mengedit.',
@@ -360,6 +360,7 @@ final class ReportLifecycleTest extends TestCase
     public function test_verifikator_can_verify_and_reject_report(): void
     {
         $petugas = User::where('email', 'petugas@jagapadi.test')->firstOrFail();
+        $operator = User::where('email', 'operator@jagapadi.test')->firstOrFail();
         $statistisi = User::where('email', 'statistisi@jagapadi.test')->firstOrFail();
         $district = District::firstOrFail();
         $village = Village::where('district_id', $district->id)->firstOrFail();
@@ -372,8 +373,13 @@ final class ReportLifecycleTest extends TestCase
             ->postJson("/api/reports/{$reportId}/verify");
         $forbiddenResponse->assertStatus(403);
 
-        // Statistisi memverifikasi laporan -> 200 OK
-        $verifyResponse = $this->actingAs($statistisi)
+        // Statistisi bukan validator -> 403 Forbidden
+        $this->actingAs($statistisi)
+            ->postJson("/api/reports/{$reportId}/verify")
+            ->assertStatus(403);
+
+        // Operator memvalidasi laporan -> 200 OK
+        $verifyResponse = $this->actingAs($operator)
             ->postJson("/api/reports/{$reportId}/verify", [
                 'notes' => 'Data serangan terkonfirmasi sesuai sampel lapangan.',
             ]);
@@ -387,7 +393,7 @@ final class ReportLifecycleTest extends TestCase
     public function test_operator_can_archive_verified_report(): void
     {
         $petugas = User::where('email', 'petugas@jagapadi.test')->firstOrFail();
-        $statistisi = User::where('email', 'statistisi@jagapadi.test')->firstOrFail();
+        $admin = User::where('email', 'admin@jagapadi.test')->firstOrFail();
         $operator = User::where('email', 'operator@jagapadi.test')->firstOrFail();
         $district = District::firstOrFail();
         $village = Village::where('district_id', $district->id)->firstOrFail();
@@ -395,7 +401,7 @@ final class ReportLifecycleTest extends TestCase
 
         $reportId = $this->createSubmittedPestReport($petugas, $district, $village, $opt);
 
-        $this->actingAs($statistisi)
+        $this->actingAs($admin)
             ->postJson("/api/reports/{$reportId}/verify", ['notes' => 'OK.'])
             ->assertStatus(200);
 
@@ -545,14 +551,28 @@ final class ReportLifecycleTest extends TestCase
         $this->assertStringStartsWith('LI-', (string) $reportNumber);
     }
 
-    public function test_admin_can_create_and_edit_any_report(): void
+    public function test_admin_cannot_create_but_can_edit_any_report(): void
     {
         $admin = User::where('email', 'admin@jagapadi.test')->firstOrFail();
+        $operator = User::where('email', 'operator@jagapadi.test')->firstOrFail();
         $petugas = User::where('email', 'petugas@jagapadi.test')->firstOrFail();
         $district = District::firstOrFail();
         $opt = Opt::firstOrFail();
 
-        $create = $this->actingAs($admin)
+        $this->actingAs($admin)
+            ->postJson('/api/reports', [
+                'report_type' => 'pest',
+                'action' => 'draft',
+                'district_id' => $district->id,
+                'pest_detail' => [
+                    'opt_id' => $opt->id,
+                    'intensity_level' => 'Ringan',
+                    'affected_area_ha' => 0.5,
+                ],
+            ])
+            ->assertForbidden();
+
+        $create = $this->actingAs($operator)
             ->postJson('/api/reports', [
                 'report_type' => 'pest',
                 'action' => 'draft',
@@ -563,7 +583,7 @@ final class ReportLifecycleTest extends TestCase
                     'affected_area_ha' => 0.5,
                 ],
             ]);
-        $create->assertStatus(201)->assertJsonPath('data.user_id', $admin->id);
+        $create->assertStatus(201)->assertJsonPath('data.user_id', $operator->id);
         $reportId = $create->json('data.id');
 
         $this->actingAs($admin)

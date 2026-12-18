@@ -1,6 +1,6 @@
 # JAGAPADI v3 — Design Brief & Token Sistem (v3 — Arah Visual DISETUJUI PEMILIK)
 
-> Status: **v3.2 — arah visual disetujui + Fase 3.5 disahkan pemilik**. Belum baseline final: wajib lulus **gerbang validasi lapangan** (§8; permukaan C: mitra statistik BPS / PPL / petugas TPHP kec.; permukaan B: 3–5 warga/petani); sisa keputusan §9 terbuka.
+> Status: **v3.2 — arah visual disetujui + Fase 3.5 disahkan pemilik**. Belum baseline final: wajib lulus **gerbang validasi lapangan** (§8; permukaan C: mitra statistik BPS / PPL / petugas lapangan kec.; permukaan B: 3–5 warga/petani); sisa keputusan §9 terbuka.
 > Tanggal: 2026-11-05 (WIB)
 > Berlaku untuk: **tiga permukaan** — (A) Admin/Backend, (B) Website Publik, (C) Android PWA, semua di `apps/web` kecuali diputuskan lain (§9).
 > Acuan: `docs/BLUEPRINT.md`, `docs/PRD.md`, `docs/ROADMAP.md`, contoh tampilan pemilik (mockup 3-panel "SIAGALAHAN", nama produk tetap **JAGAPADI**), `docs/DESIGN.md` v2 (superseded).
@@ -14,7 +14,7 @@
 | Aspek | Isi |
 |---|---|
 | Produk | JAGAPADI v3 — Sistem Pelaporan & Analitik Pertanian Geospasial Kabupaten Jember (BPS 3509) |
-| Audiens | **(A) Admin/Backend:** admin, operator, statistisi, pimpinan (viewer) — desktop-first. **(B) Website Publik:** warga Jember — terutama petani/poktan & umum — read-most. **(C) Android PWA:** **mitra statistik BPS Kabupaten Jember & PPL / petugas pengolah data tingkat kecamatan Dinas TPHP Kabupaten Jember** — mobile-first, outdoor |
+| Audiens | **(A) Admin/Backend:** admin, operator, statistisi, pimpinan (viewer) — desktop-first. **(B) Website Publik:** warga Jember — terutama petani/poktan & umum — read-most. **(C) Android PWA:** **mitra statistik BPS Kabupaten Jember & PPL / petugas pengolah data tingkat kecamatan** — mobile-first, outdoor |
 | Pekerjaan utama | A: verifikasi & pantau laporan di peta. B: mengenali kondisi pertanian sekitar & melapor/melihat kejadian. C: lapor cepat dari lapangan, sinyal lemah |
 | Konteks | A: kantor, monitor. C: Android kelas menengah-bawah, terik matahari, satu tangan. B: browser umum, publik |
 | Batasan keras | WCAG 2.1 AA (AAA target teks tubuh) · kontras tinggi outdoor (permukaan C) · Bahasa Indonesia · WIB · offline-first (C) · target sentuh ≥ 44 px · **enum status PRD** (`Draf/Submitted/Diverifikasi/Ditolak/Diarsipkan`) · **6 domain laporan PRD** |
@@ -225,7 +225,7 @@ Aturan copy v2 tetap berlaku (bahasa pengguna, aktif, error = sebab+tindakan, `i
 
 ## 8. Gerbang Validasi (tetap berlaku)
 
-Uji ke **2–3 mitra statistik BPS / PPL / petugas pengolah data TPHP se-kecamatan** (permukaan C, outdoor, terang+gelap — mereka adalah target pengguna sebenarnya; pemilik produk yang menunjuk respondennya) + **1 statistisi** (permukaan A, antrian) sebelum dikunci baseline. Untuk **B**: uji keterbacaan ke **3–5 warga/petani umum** (audiens publik); mitra/PPL dapat dipakai sebagai proxy dengan catatan kemungkinan bias. Kriteria kelulusan: ditetapkan pemilik produk (§9).
+Uji ke **2–3 mitra statistik BPS / PPL / petugas pengolah data se-kecamatan** (permukaan C, outdoor, terang+gelap — mereka adalah target pengguna sebenarnya; pemilik produk yang menunjuk respondennya) + **1 statistisi** (permukaan A, antrian) sebelum dikunci baseline. Untuk **B**: uji keterbacaan ke **3–5 warga/petani umum** (audiens publik); mitra/PPL dapat dipakai sebagai proxy dengan catatan kemungkinan bias. Kriteria kelulusan: ditetapkan pemilik produk (§9).
 
 ## 9. Keputusan Pemilik Produk & Status
 
@@ -259,4 +259,4 @@ Uji ke **2–3 mitra statistik BPS / PPL / petugas pengolah data TPHP se-kecamat
 | 2026-11-05 | v2: cap dihapus; mode gelap dirancang; kontras dihitung ulang. |
 | 2026-11-05 | **v3: full adopsi mockup pemilik** (`data/Desain/tampilan/generated-image.png`): tiga permukaan (A Admin/Backend, B **Website Publik — BARU**, C Android PWA); kartu radius 18px + soft shadow + pastel tint; CTA hijau solid; peta-sentris; bottom nav mobile; status tetap enum PRD; tagline kandidat; kontras kartu/chip diverifikasi (≥4.5:1); dark mode = tint transparan + teks terang; nama produk tetap JAGAPADI. Menunggu putusan §9 (amandamen ROADMAP + alur publik) & gerbang validasi §8. |
 | 2026-11-05 | **v3.1: keputusan pemilik dikunci** — Website Publik resmi masuk ROADMAP sebagai **Fase 3.5** (BLUEPRINT ikut diamandemen); CTA publik → PWA petugas; pemetaan 4 kategori → domain PRD disetujui; ROADMAP.md & BLUEPRINT.md diperbarui. Masih terbuka: arsitektur B, foto hero, tile peta, merek BPS, badge synonym, tagline, kriteria & responden gerbang validasi (termasuk 3–5 warga/petani). |
-| 2026-11-05 | **v3.2: komposisi pengguna diperjelas pemilik produk** — pengumpul laporan lapangan = **mitra statistik BPS Kabupaten Jember** (sekarang) + **PPL / petugas pengolah data TPHP se-kecamatan** (rencana). PRD §3.1 diamandemen; audiens C & responden §8 diperbarui. Sisa §9 terbuka. |
+| 2026-11-05 | **v3.2: komposisi pengguna diperjelas pemilik produk** — pengumpul laporan lapangan = **mitra statistik BPS Kabupaten Jember** (sekarang) + **PPL / petugas pengolah data se-kecamatan** (rencana). PRD §3.1 diamandemen; audiens C & responden §8 diperbarui. Sisa §9 terbuka. |

@@ -1,4 +1,5 @@
 import { getFieldDB, uuid, type OutboxItem } from './database';
+import { isValidOfflineReport } from './validate-report';
 
 export interface SyncSession {
   ownerId: string;
@@ -49,7 +50,12 @@ function retryAfterMs(value: string | null): number {
 
 async function settle(
   item: OutboxItem,
-  outcome: { success: boolean; retryable?: boolean; message?: string; retryAfter?: number },
+  outcome: {
+    success: boolean; retryable?: boolean; message?: string; retryAfter?: number;
+    /** Gangguan sementara (jaringan, sesi): terus dicoba tanpa batas percobaan. */
+    transient?: boolean;
+    responseId?: string;
+  },
 ): Promise<void> {
   const db = await getFieldDB();
   const tx = db.transaction(['outbox', 'drafts'], 'readwrite');
@@ -65,6 +71,7 @@ async function settle(
   if (outcome.success) {
     current.sync_status = 'synced';
     delete current.last_error;
+    if (outcome.responseId) current.response_id = outcome.responseId;
     // Retain form metadata, release photo storage only after a confirmed HTTP success.
     current.payload = { ...current.payload, photos: [] };
     const drafts = await tx.objectStore('drafts').index('by-owner').getAll(item.owner_id);
@@ -78,7 +85,7 @@ async function settle(
   } else {
     current.retry_count += 1;
     current.last_error = outcome.message ?? 'Unknown sync error';
-    if (outcome.retryable && current.retry_count < MAX_ATTEMPTS) {
+    if (outcome.retryable && (outcome.transient || current.retry_count < MAX_ATTEMPTS)) {
       current.sync_status = 'queued';
       const ceiling = Math.min(300_000, 2000 * 2 ** (current.retry_count - 1));
       const jitter = Math.round(ceiling * (0.5 + Math.random() * 0.5));
@@ -101,10 +108,36 @@ function multipart(item: OutboxItem): FormData {
   return body;
 }
 
+async function readJson(response: Response): Promise<Record<string, unknown> | null> {
+  try {
+    const body: unknown = await response.json();
+    return body && typeof body === 'object' ? (body as Record<string, unknown>) : null;
+  } catch {
+    return null;
+  }
+}
+
+/** Alasan penolakan dari server (pesan validasi pertama), agar petugas tahu apa yang harus diperbaiki. */
+async function rejectionMessage(response: Response): Promise<string> {
+  const body = await readJson(response);
+  const errors = body?.errors && typeof body.errors === 'object' ? Object.values(body.errors as Record<string, unknown>) : [];
+  const first = errors.flat().find((value): value is string => typeof value === 'string');
+  const message = first ?? (typeof body?.message === 'string' ? body.message : null);
+  return `Ditolak server (HTTP ${response.status})${message ? `: ${message}` : '.'}`;
+}
+
 async function send(item: OutboxItem, options: SyncOptions): Promise<boolean> {
   const controller = new AbortController();
   const timer = setTimeout(() => controller.abort(), TIMEOUT_MS);
   try {
+    if (!isValidOfflineReport(item)) {
+      await settle(item, {
+        success: false,
+        retryable: false,
+        message: 'Data draf offline tidak valid: field wajib (report_type, district_id, client_uuid) atau tipe/rentang nilai tidak sesuai.',
+      });
+      return false;
+    }
     const session = await options.getSession();
     if (!session || session.ownerId !== item.owner_id) {
       await settle(item, { success: false, message: 'Authentication/account changed; sign in as the report owner and retry.' });
@@ -122,19 +155,36 @@ async function send(item: OutboxItem, options: SyncOptions): Promise<boolean> {
     });
     const completed = response.status >= 200 && response.status < 300 && response.status !== 202;
     if (completed) {
-      await settle(item, { success: true });
+      const body = await readJson(response);
+      const id = (body?.data as { id?: unknown } | undefined)?.id;
+      await settle(item, { success: true, responseId: id == null ? undefined : String(id) });
       return true;
+    }
+    // Sesi berakhir: tahan antrian (bukan gagal) sampai pengguna masuk lagi.
+    if (response.status === 401 || response.status === 419) {
+      window.dispatchEvent(new Event('jagapadi:session-expired'));
+      await settle(item, {
+        success: false, retryable: true, transient: true,
+        message: 'Sesi berakhir. Masuk lagi agar laporan ini terkirim otomatis.',
+      });
+      return false;
     }
     const retryable = response.status >= 500 || [202, 408, 425, 429].includes(response.status);
     await settle(item, {
       success: false, retryable,
-      message: `HTTP ${response.status}${response.status === 202 ? ': processing pending; retry the SAME idempotency key' : ''}`,
+      message: retryable
+        ? `Server sedang sibuk (HTTP ${response.status}). Akan dicoba lagi otomatis.`
+        : await rejectionMessage(response),
       retryAfter: retryAfterMs(response.headers.get('Retry-After')),
     });
     return retryable;
   } catch (error) {
     // Network failures and ambiguous timeouts reuse the original key: the server may have committed.
-    await settle(item, { success: false, retryable: true, message: error instanceof Error ? error.message : 'Network error' });
+    // Sinyal lemah bukan kegagalan permanen: terus dicoba dengan jeda yang makin panjang.
+    await settle(item, {
+      success: false, retryable: true, transient: true,
+      message: `Koneksi terputus (${error instanceof Error ? error.message : 'jaringan'}). Akan dicoba lagi otomatis.`,
+    });
     return false;
   } finally {
     clearTimeout(timer);
@@ -158,6 +208,15 @@ export async function processOutbox(options: SyncOptions): Promise<void> {
     if (!session || session.ownerId !== options.ownerId) return;
     const item = await claim(options.ownerId);
     if (!item) return;
+    if (!isValidOfflineReport(item)) {
+      await settle(item, {
+        success: false,
+        retryable: false,
+        message: 'Data draf offline tidak valid: field wajib (report_type, district_id, client_uuid) atau tipe/rentang nilai tidak sesuai.',
+      });
+      options.onChange?.();
+      continue;
+    }
     if (!(await send(item, normalized))) return;
   }
 }

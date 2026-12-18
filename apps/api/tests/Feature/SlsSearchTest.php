@@ -8,6 +8,7 @@ use App\Models\District;
 use App\Models\Sls;
 use App\Models\Village;
 use Illuminate\Foundation\Testing\DatabaseTransactions;
+use Illuminate\Support\Facades\DB;
 use Tests\TestCase;
 
 final class SlsSearchTest extends TestCase
@@ -60,5 +61,69 @@ final class SlsSearchTest extends TestCase
                 ->assertJsonFragment(['id' => $cocok->id])
                 ->assertJsonMissing(['id' => $tidakCocok->id]);
         }
+    }
+
+    public function test_endpoint_sls_geo_mengembalikan_featurecollection(): void
+    {
+        $district = District::firstOrFail();
+        $village = Village::where('district_id', $district->id)->firstOrFail();
+
+        foreach ([
+            '/api/districts/'.$district->id.'/sls-geo',
+            '/api/villages/'.$village->id.'/sls-geo',
+        ] as $url) {
+            $response = $this->getJson($url)->assertOk();
+            $this->assertSame('FeatureCollection', $response->json('type'));
+            $this->assertIsArray($response->json('features'));
+            $this->assertArrayHasKey('count', $response->json('meta'));
+            $this->assertArrayHasKey('simplify', $response->json('meta'));
+        }
+    }
+
+    public function test_sls_geo_hanya_mengembalikan_periode_aktif(): void
+    {
+        if (DB::connection()->getDriverName() !== 'pgsql') {
+            $this->markTestSkipped('Geometri batas SLS hanya tersedia pada PostgreSQL/PostGIS.');
+        }
+
+        $district = District::firstOrFail();
+        $village = Village::where('district_id', $district->id)->firstOrFail();
+        $activePeriod = Sls::activePeriod();
+        $this->assertNotNull($activePeriod);
+
+        $geometry = json_encode([
+            'type' => 'Polygon',
+            'coordinates' => [[
+                [113.700, -8.100], [113.701, -8.100],
+                [113.701, -8.101], [113.700, -8.101], [113.700, -8.100],
+            ]],
+        ]);
+        $this->assertNotFalse($geometry);
+
+        $aktif = Sls::create([
+            'district_id' => $district->id, 'village_id' => $village->id,
+            'idsls' => 'GEO-AKTIF-'.$activePeriod, 'code' => '9201', 'name' => 'SLS Aktif',
+            'period' => $activePeriod,
+        ]);
+        $lama = Sls::create([
+            'district_id' => $district->id, 'village_id' => $village->id,
+            'idsls' => 'GEO-LAMA-TEST', 'code' => '9202', 'name' => 'SLS Lama',
+            'period' => '2000-S1',
+        ]);
+
+        foreach ([$aktif->id, $lama->id] as $id) {
+            DB::statement(
+                'UPDATE sls SET geom = ST_Multi(ST_Force2D(ST_SetSRID(ST_GeomFromGeoJSON(?), 4326))) WHERE id = ?',
+                [$geometry, $id]
+            );
+        }
+
+        $response = $this->getJson('/api/villages/'.$village->id.'/sls-geo')
+            ->assertOk()
+            ->assertJsonPath('type', 'FeatureCollection');
+        $ids = array_column(array_column($response->json('features'), 'properties'), 'idsls');
+
+        $this->assertContains($aktif->idsls, $ids);
+        $this->assertNotContains($lama->idsls, $ids);
     }
 }
