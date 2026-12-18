@@ -116,23 +116,18 @@ object Labels {
 }
 
 object CropPhases {
+    /** Fase KSA BPS untuk padi dan jagung (tanpa fase non-tanam). */
+    private val ksa = listOf(
+        CropPhase("persiapan_lahan", "Persiapan Lahan"),
+        CropPhase("vegetatif_1", "Vegetatif 1"),
+        CropPhase("vegetatif_2", "Vegetatif 2"),
+        CropPhase("generatif", "Generatif"),
+        CropPhase("panen", "Panen"),
+        CropPhase("puso", "Puso"),
+    )
     private val data = mapOf(
-        "padi" to listOf(
-            CropPhase("persemaian", "Persemaian"),
-            CropPhase("vegetatif_awal", "Vegetatif Awal (Anakan Aktif)"),
-            CropPhase("anakan_maksimum", "Anakan Maksimum"),
-            CropPhase("primordia_bunting", "Primordia / Bunting"),
-            CropPhase("berbunga", "Berbunga"),
-            CropPhase("pemasakan", "Pemasakan (Masak Susu – Kuning)"),
-            CropPhase("panen", "Masak Penuh / Panen"),
-        ),
-        "jagung" to listOf(
-            CropPhase("vegetatif_awal", "Vegetatif Awal (VE–V6)"),
-            CropPhase("vegetatif_akhir", "Vegetatif Akhir (V7–VT)"),
-            CropPhase("berbunga", "Berbunga / Keluar Rambut (R1)"),
-            CropPhase("pengisian_biji", "Pengisian Biji (R2–R4)"),
-            CropPhase("panen", "Masak Fisiologis / Panen (R5–R6)"),
-        ),
+        "padi" to ksa,
+        "jagung" to ksa,
         "kedelai" to listOf(
             CropPhase("vegetatif", "Vegetatif (VE–Vn)"),
             CropPhase("berbunga", "Berbunga (R1–R2)"),

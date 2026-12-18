@@ -43,10 +43,12 @@ final class CropPhaseTest extends TestCase
 
         $this->assertSame('ok', $padiResponse['status']);
         $padi = $padiResponse['data'];
-        $this->assertCount(7, $padi);
-        $this->assertSame('persemaian', $padi[0]['code']);
-        $this->assertSame('panen', $padi[6]['code']);
-        $this->assertContains('anakan_maksimum', array_column($padi, 'code'));
+        $this->assertSame(
+            ['persiapan_lahan', 'vegetatif_1', 'vegetatif_2', 'generatif', 'panen', 'puso'],
+            array_column($padi, 'code'),
+            'Fase padi harus mengikuti fase KSA'
+        );
+        $this->assertSame('Vegetatif 1', $padi[1]['label']);
 
         $jagungResponse = $this->actingAs($petugas)
             ->getJson('/api/v1/reference/crop-phases?commodity=jagung')
@@ -54,9 +56,13 @@ final class CropPhaseTest extends TestCase
             ->json();
 
         $jagung = $jagungResponse['data'];
-        $this->assertCount(5, $jagung);
-        $this->assertNotEquals($padi, $jagung);
-        $this->assertNotContains('anakan_maksimum', array_column($jagung, 'code'));
+        $this->assertSame(array_column($padi, 'code'), array_column($jagung, 'code'), 'Jagung memakai fase KSA yang sama');
+
+        $kedelai = $this->actingAs($petugas)
+            ->getJson('/api/v1/reference/crop-phases?commodity=kedelai')
+            ->assertOk()
+            ->json('data');
+        $this->assertContains('pembentukan_polong', array_column($kedelai, 'code'));
 
         // Cek urutan sort_order menaik
         $padiSortOrders = array_column($padi, 'sort_order');
@@ -81,18 +87,18 @@ final class CropPhaseTest extends TestCase
         $this->assertSame(['vegetatif', 'generatif', 'panen'], array_column($response['data'], 'code'));
     }
 
-    public function test_submit_laporan_pest_crop_type_padi_crop_phase_anakan_maksimum_diterima(): void
+    public function test_submit_laporan_pest_crop_type_padi_fase_ksa_diterima(): void
     {
         $petugas = User::where('email', 'petugas@jagapadi.test')->firstOrFail();
         $district = District::firstOrFail();
         $opt = Opt::firstOrFail();
 
-        $payload = $this->pestDraftPayload($district, $opt, 'padi', 'anakan_maksimum');
+        $payload = $this->pestDraftPayload($district, $opt, 'padi', 'vegetatif_2');
 
         $this->actingAs($petugas)
             ->postJson('/api/reports', $payload)
             ->assertCreated()
-            ->assertJsonPath('data.pest_detail.crop_phase', 'anakan_maksimum');
+            ->assertJsonPath('data.pest_detail.crop_phase', 'vegetatif_2');
     }
 
     public function test_submit_crop_type_jagung_crop_phase_anakan_maksimum_ditolak_422(): void
@@ -135,20 +141,20 @@ final class CropPhaseTest extends TestCase
         $opt = Opt::firstOrFail();
 
         // 1. Buat laporan dengan crop_type=jagung
-        $createPayload = $this->pestDraftPayload($district, $opt, 'jagung', 'vegetatif_awal');
+        $createPayload = $this->pestDraftPayload($district, $opt, 'jagung', 'vegetatif_1');
         $createResponse = $this->actingAs($petugas)
             ->postJson('/api/reports', $createPayload)
             ->assertCreated();
 
         $reportId = $createResponse->json('data.id');
 
-        // 2. Update tanpa crop_type, tapi beri phase padi (anakan_maksimum) -> harus ditolak karena komoditas tersimpan jagung
+        // 2. Update tanpa crop_type, tapi beri fase kedelai -> harus ditolak karena komoditas tersimpan jagung
         $invalidUpdate = [
             'pest_detail' => [
                 'opt_id' => $opt->id,
                 'intensity_level' => 'Sedang',
                 'affected_area_ha' => 1.0,
-                'crop_phase' => 'anakan_maksimum',
+                'crop_phase' => 'pembentukan_polong',
             ],
         ];
 
@@ -157,23 +163,23 @@ final class CropPhaseTest extends TestCase
             ->assertUnprocessable()
             ->assertJsonValidationErrors('pest_detail.crop_phase')
             ->assertJsonFragment([
-                'pest_detail.crop_phase' => ['Fase tanaman anakan_maksimum tidak dikenal untuk komoditas jagung.'],
+                'pest_detail.crop_phase' => ['Fase tanaman pembentukan_polong tidak dikenal untuk komoditas jagung.'],
             ]);
 
-        // 3. Update tanpa crop_type, dengan phase jagung (vegetatif_akhir) -> harus sukses 200
+        // 3. Update tanpa crop_type, dengan fase KSA jagung (vegetatif_2) -> harus sukses 200
         $validUpdate = [
             'pest_detail' => [
                 'opt_id' => $opt->id,
                 'intensity_level' => 'Sedang',
                 'affected_area_ha' => 1.0,
-                'crop_phase' => 'vegetatif_akhir',
+                'crop_phase' => 'vegetatif_2',
             ],
         ];
 
         $this->actingAs($petugas)
             ->putJson("/api/reports/{$reportId}", $validUpdate)
             ->assertOk()
-            ->assertJsonPath('data.pest_detail.crop_phase', 'vegetatif_akhir');
+            ->assertJsonPath('data.pest_detail.crop_phase', 'vegetatif_2');
     }
 
     public function test_update_laporan_pest_dengan_konteks_bps_null_diterima(): void
@@ -183,7 +189,7 @@ final class CropPhaseTest extends TestCase
         $opt = Opt::firstOrFail();
 
         $reportId = $this->actingAs($petugas)
-            ->postJson('/api/reports', $this->pestDraftPayload($district, $opt, 'padi', 'anakan_maksimum'))
+            ->postJson('/api/reports', $this->pestDraftPayload($district, $opt, 'padi', 'vegetatif_2'))
             ->assertCreated()
             ->json('data.id');
 
@@ -197,12 +203,12 @@ final class CropPhaseTest extends TestCase
                 'pest_detail' => [
                     'opt_id' => $opt->id,
                     'crop_type' => 'padi',
-                    'crop_phase' => 'berbunga',
+                    'crop_phase' => 'generatif',
                     'intensity_level' => 'Sedang',
                     'affected_area_ha' => 1.0,
                 ],
             ])
             ->assertOk()
-            ->assertJsonPath('data.pest_detail.crop_phase', 'berbunga');
+            ->assertJsonPath('data.pest_detail.crop_phase', 'generatif');
     }
 }

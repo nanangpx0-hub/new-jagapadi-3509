@@ -18,6 +18,7 @@ import { Textarea } from '@/components/ui/textarea';
 import { deleteReport, getReport, publicPhotoUrl, rejectReport, submitReport, verifyReport } from '../lib/api';
 import { useAuth } from '../lib/auth';
 import { REPORT_TYPE_LABEL, type Report } from '../lib/types';
+import { formatCropPhaseLabel } from '../lib/cropPhases';
 
 function formatDateId(value: string | null | undefined): string {
   if (!value) return '-';
@@ -67,7 +68,7 @@ function domainDetails(report: Report): Array<{ label: string; value: string | n
       { label: 'OPT', value: d.opt?.name ?? (d.opt_id ? `#${d.opt_id}` : null) },
       { label: 'Komoditas', value: d.crop_type },
       { label: 'Umur tanaman (hari)', value: d.crop_age_days },
-      { label: 'Fase tanaman', value: d.crop_phase },
+      { label: 'Fase tanaman', value: d.crop_phase ? formatCropPhaseLabel(d.crop_type, d.crop_phase) : null },
       { label: 'Tingkat intensitas', value: d.intensity_level },
       { label: 'Luas terserang', value: formatHa(d.affected_area_ha) },
       { label: 'Luas terancam', value: formatHa(d.threatened_area_ha) },

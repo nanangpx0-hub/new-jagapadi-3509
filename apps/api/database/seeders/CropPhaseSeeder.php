@@ -9,29 +9,26 @@ use Illuminate\Database\Seeder;
 
 class CropPhaseSeeder extends Seeder
 {
+    /** @var list<array{code: string, label: string}> */
+    private const KSA = [
+        ['code' => 'persiapan_lahan', 'label' => 'Persiapan Lahan'],
+        ['code' => 'vegetatif_1', 'label' => 'Vegetatif 1'],
+        ['code' => 'vegetatif_2', 'label' => 'Vegetatif 2'],
+        ['code' => 'generatif', 'label' => 'Generatif'],
+        ['code' => 'panen', 'label' => 'Panen'],
+        ['code' => 'puso', 'label' => 'Puso'],
+    ];
+
     /**
      * Daftar fase pertumbuhan tanaman untuk pengamatan OPT.
-     * DEFAULT SEMENTARA — perlu dikonfirmasi ke POPT / BPS Kabupaten Jember.
+     * Padi dan jagung memakai fase KSA; komoditas lain memakai fase agronomis.
      *
      * @var array<string, list<array{code: string, label: string}>>
      */
     private const PHASES = [
-        'padi' => [
-            ['code' => 'persemaian', 'label' => 'Persemaian'],
-            ['code' => 'vegetatif_awal', 'label' => 'Vegetatif Awal (Anakan Aktif)'],
-            ['code' => 'anakan_maksimum', 'label' => 'Anakan Maksimum'],
-            ['code' => 'primordia_bunting', 'label' => 'Primordia / Bunting'],
-            ['code' => 'berbunga', 'label' => 'Berbunga'],
-            ['code' => 'pemasakan', 'label' => 'Pemasakan (Masak Susu – Kuning)'],
-            ['code' => 'panen', 'label' => 'Masak Penuh / Panen'],
-        ],
-        'jagung' => [
-            ['code' => 'vegetatif_awal', 'label' => 'Vegetatif Awal (VE–V6)'],
-            ['code' => 'vegetatif_akhir', 'label' => 'Vegetatif Akhir (V7–VT)'],
-            ['code' => 'berbunga', 'label' => 'Berbunga / Keluar Rambut (R1)'],
-            ['code' => 'pengisian_biji', 'label' => 'Pengisian Biji (R2–R4)'],
-            ['code' => 'panen', 'label' => 'Masak Fisiologis / Panen (R5–R6)'],
-        ],
+        // Padi dan jagung mengikuti fase KSA BPS (tanpa fase non-tanam).
+        'padi' => self::KSA,
+        'jagung' => self::KSA,
         'kedelai' => [
             ['code' => 'vegetatif', 'label' => 'Vegetatif (VE–Vn)'],
             ['code' => 'berbunga', 'label' => 'Berbunga (R1–R2)'],
@@ -66,6 +63,10 @@ class CropPhaseSeeder extends Seeder
                     ]
                 );
             }
+
+            CropPhase::where('commodity', $commodity)
+                ->whereNotIn('code', array_column($phases, 'code'))
+                ->update(['is_active' => false]);
         }
 
         $this->command?->info('Fase tanaman termuat: '.CropPhase::count().' baris.');
