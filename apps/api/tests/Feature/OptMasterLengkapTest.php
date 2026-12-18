@@ -46,6 +46,19 @@ final class OptMasterLengkapTest extends TestCase
         );
     }
 
+    public function test_foto_opt_ada_berkasnya_dan_beratribusi(): void
+    {
+        $berfoto = Opt::whereNotNull('photo_url')->get();
+        $this->assertGreaterThanOrEqual(23, $berfoto->count());
+
+        foreach ($berfoto as $opt) {
+            $this->assertFileExists(base_path('../web/public'.$opt->photo_url), $opt->code);
+            $this->assertNotEmpty($opt->photo_credit, $opt->code);
+            $this->assertNotEmpty($opt->photo_license, $opt->code);
+            $this->assertStringStartsWith('https://commons.wikimedia.org/', (string) $opt->photo_source_url, $opt->code);
+        }
+    }
+
     public function test_tungro_dan_gulma_bisa_dicari(): void
     {
         $this->getJson('/api/opts?search=tungro')
