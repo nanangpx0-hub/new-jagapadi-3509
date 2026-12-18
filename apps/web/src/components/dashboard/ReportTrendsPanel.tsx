@@ -109,7 +109,7 @@ export function ReportTrendsPanel({
     <div className="grid gap-5 xl:grid-cols-2">
       <Panel
         title="Tren Waktu Laporan"
-        subtitle="Perkembangan jumlah laporan berdasarkan periode waktu"
+        subtitle={granularity === 'daily' ? 'Perkembangan jumlah laporan harian (30 hari terakhir)' : 'Perkembangan jumlah laporan berdasarkan periode waktu'}
         actions={
           <div className="flex flex-wrap gap-1">
             {GRANULARITY_OPTIONS.map((opt) => {

@@ -16,6 +16,9 @@ use Illuminate\Support\Facades\Validator;
 
 final class DashboardAnalyticsController extends Controller
 {
+    /** Jenis laporan yang punya kartu sendiri; jenis lain masuk Bibit atau Lainnya. */
+    private const NATIVE_TYPES = ['pest', 'equipment', 'fertilizer', 'irrigation'];
+
     /**
      * @return array{0: string, 1: array<string, mixed>}
      */
@@ -221,21 +224,33 @@ final class DashboardAnalyticsController extends Controller
         }
 
         if ($reportType === 'bibit') {
-            $query->where(function (Builder $q): void {
-                $q->whereIn('report_type', ['bibit', 'seed'])
-                    ->orWhereRaw("LOWER(COALESCE(notes, '')) LIKE ?", ['%bibit%'])
-                    ->orWhereRaw("LOWER(COALESCE(notes, '')) LIKE ?", ['%benih%'])
-                    ->orWhereHas('harvestDetail', function (Builder $hq): void {
-                        $hq->whereNotNull('variety')->where('variety', '!=', '');
-                    });
-            });
+            $query->where(fn (Builder $q) => $this->whereBibit($q));
 
             return;
         }
 
         if ($reportType === 'lainnya') {
-            $query->whereNotIn('report_type', ['pest', 'equipment', 'fertilizer', 'irrigation']);
+            $query->whereNotIn('report_type', self::NATIVE_TYPES)
+                ->whereNot(fn (Builder $q) => $this->whereBibit($q));
         }
+    }
+
+    /**
+     * Kriteria SQL yang sama dengan isBibitReport(): jenis bibit/seed, atau laporan di luar
+     * empat kategori utama yang catatannya menyebut bibit/benih.
+     *
+     * @param  Builder<Report>  $q
+     */
+    private function whereBibit(Builder $q): void
+    {
+        $q->whereIn('report_type', ['bibit', 'seed'])
+            ->orWhere(function (Builder $w): void {
+                $w->whereNotIn('report_type', self::NATIVE_TYPES)
+                    ->where(function (Builder $n): void {
+                        $n->whereRaw("LOWER(COALESCE(notes, '')) LIKE ?", ['%bibit%'])
+                            ->orWhereRaw("LOWER(COALESCE(notes, '')) LIKE ?", ['%benih%']);
+                    });
+            });
     }
 
     private function isBibitReport(Report $report): bool
@@ -244,17 +259,15 @@ final class DashboardAnalyticsController extends Controller
             return true;
         }
 
+        // Laporan hama/alsintan/pupuk/irigasi tetap di kategorinya sendiri walau menyebut benih.
+        if (in_array((string) $report->report_type, self::NATIVE_TYPES, true)) {
+            return false;
+        }
+
+        // Varietas pada laporan panen bukan penanda laporan bibit, jadi hanya catatan yang dipakai.
         $notes = mb_strtolower((string) ($report->notes ?? ''));
-        if (str_contains($notes, 'bibit') || str_contains($notes, 'benih')) {
-            return true;
-        }
 
-        $harvestDetail = $report->harvestDetail;
-        if ($harvestDetail !== null && trim((string) ($harvestDetail->variety ?? '')) !== '') {
-            return true;
-        }
-
-        return false;
+        return str_contains($notes, 'bibit') || str_contains($notes, 'benih');
     }
 
     private function isVerifiedStatus(string $status): bool
@@ -422,6 +435,13 @@ final class DashboardAnalyticsController extends Controller
                         $irigasi['by_condition'] = $byCondition;
                     }
                 }
+            } elseif ($this->isBibitReport($report)) {
+                $this->incrementStatus($bibit, $status);
+                $harvestDetail = $report->harvestDetail;
+                $variety = $harvestDetail !== null ? trim((string) ($harvestDetail->variety ?? '')) : '';
+                if ($variety !== '') {
+                    $bibitVarietyCounts[$variety] = ($bibitVarietyCounts[$variety] ?? 0) + 1;
+                }
             } else {
                 $this->incrementStatus($lainnya, $status);
                 /** @var array{harvest: int, weather: int, other: int} $breakdown */
@@ -434,15 +454,6 @@ final class DashboardAnalyticsController extends Controller
                     $breakdown['other']++;
                 }
                 $lainnya['breakdown'] = $breakdown;
-            }
-
-            if ($this->isBibitReport($report)) {
-                $this->incrementStatus($bibit, $status);
-                $harvestDetail = $report->harvestDetail;
-                $variety = $harvestDetail !== null ? trim((string) ($harvestDetail->variety ?? '')) : '';
-                if ($variety !== '') {
-                    $bibitVarietyCounts[$variety] = ($bibitVarietyCounts[$variety] ?? 0) + 1;
-                }
             }
         }
 
@@ -680,9 +691,6 @@ final class DashboardAnalyticsController extends Controller
             $buckets[$key]['total']++;
             $category = $this->categoryKeyForReport($report);
             $buckets[$key][$category] = ((int) $buckets[$key][$category]) + 1;
-            if ($category !== 'bibit' && $this->isBibitReport($report)) {
-                $buckets[$key]['bibit'] = ((int) $buckets[$key]['bibit']) + 1;
-            }
         }
 
         ksort($buckets);
@@ -723,6 +731,12 @@ final class DashboardAnalyticsController extends Controller
         if ($year !== null) {
             $start = Carbon::create($year, 1, 1)->startOfDay();
             $end = Carbon::create($year, 12, 31)->endOfDay();
+
+            // Per hari setahun penuh = 365 batang yang tak terbaca; tampilkan 30 hari terakhir tahun itu.
+            if ($granularity === 'daily') {
+                $end = $end->greaterThan(Carbon::now()) ? Carbon::now()->endOfDay() : $end;
+                $start = $end->copy()->subDays(29)->startOfDay()->max($start);
+            }
 
             return [$this->normalizeStart($start, $granularity), $this->normalizeEnd($end, $granularity)];
         }
@@ -873,7 +887,8 @@ final class DashboardAnalyticsController extends Controller
             return 'irigasi';
         }
 
-        return 'lainnya';
+        // Setiap laporan masuk tepat satu kategori, sehingga jumlah keenam kategori = total.
+        return $this->isBibitReport($report) ? 'bibit' : 'lainnya';
     }
 
     /**
@@ -906,10 +921,6 @@ final class DashboardAnalyticsController extends Controller
             $rows[$districtId]['total']++;
             $cat = $this->categoryKeyForReport($report);
             $rows[$districtId][$cat] = ((int) $rows[$districtId][$cat]) + 1;
-            // Bibit is cross-cutting; if primary category wasn't bibit but report qualifies, also count bibit.
-            if ($cat !== 'bibit' && $this->isBibitReport($report)) {
-                $rows[$districtId]['bibit'] = ((int) $rows[$districtId]['bibit']) + 1;
-            }
 
             $bucket = $this->statusBucket((string) $report->status);
             if ($bucket === 'verified') {
@@ -966,9 +977,6 @@ final class DashboardAnalyticsController extends Controller
             $rows[$villageId]['total']++;
             $cat = $this->categoryKeyForReport($report);
             $rows[$villageId][$cat] = ((int) $rows[$villageId][$cat]) + 1;
-            if ($cat !== 'bibit' && $this->isBibitReport($report)) {
-                $rows[$villageId]['bibit'] = ((int) $rows[$villageId]['bibit']) + 1;
-            }
             if ($this->isVerifiedStatus((string) $report->status)) {
                 $rows[$villageId]['verified']++;
             }

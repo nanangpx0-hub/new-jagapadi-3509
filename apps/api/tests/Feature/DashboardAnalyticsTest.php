@@ -167,9 +167,18 @@ final class DashboardAnalyticsTest extends TestCase
         $response->assertJsonPath('data.categories.pupuk.total', 1);
         $response->assertJsonPath('data.categories.bibit.total', 1);
         $response->assertJsonPath('data.categories.irigasi.total', 1);
-        $response->assertJsonPath('data.categories.lainnya.total', 2);
-        $response->assertJsonPath('data.categories.lainnya.breakdown.harvest', 1);
+        // Laporan panen bercatatan "bibit" masuk Bibit saja, tidak dihitung lagi di Lainnya.
+        $response->assertJsonPath('data.categories.bibit.top_varieties.0.name', 'Inpari 32');
+        $response->assertJsonPath('data.categories.lainnya.total', 1);
+        $response->assertJsonPath('data.categories.lainnya.breakdown.harvest', 0);
         $response->assertJsonPath('data.categories.lainnya.breakdown.weather', 1);
+
+        $categoryTotal = collect($response->json('data.categories'))->sum('total');
+        $this->assertSame($response->json('data.summary.total'), $categoryTotal, 'Jumlah enam kategori harus sama dengan total laporan');
+        foreach ($response->json('data.trends.by_district') as $row) {
+            $sum = $row['hama'] + $row['alsintan'] + $row['pupuk'] + $row['bibit'] + $row['irigasi'] + $row['lainnya'];
+            $this->assertSame($row['total'], $sum, 'Rincian kategori per kecamatan harus sama dengan totalnya');
+        }
 
         $mapPoints = $response->json('data.map_points');
         $this->assertIsArray($mapPoints);
