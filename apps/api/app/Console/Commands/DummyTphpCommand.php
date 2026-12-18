@@ -35,7 +35,7 @@ final class DummyTphpCommand extends Command
     protected $signature = 'akun:dummy-tphp
         {--district= : Kecamatan tugas petugas dummy (kode atau nama)}
         {--reset-password : Atur ulang sandi akun dummy yang sudah ada}
-        {--no-force-change : Jangan wajibkan ganti sandi saat login pertama}
+        {--no-force-change : Opsi kompatibilitas (wajib ganti sandi sudah dinonaktifkan)}
         {--purge : Hapus akun dummy beserta laporan, foto, dan tokennya}
         {--dry-run : Tampilkan rencana tanpa menulis ke database}
         {--force : Jalankan di produksi tanpa konfirmasi}';
@@ -98,13 +98,13 @@ final class DummyTphpCommand extends Command
                 if ($user->trashed()) {
                     $user->restore();
                 }
-                $fill = ['name' => $account['name'], 'email' => $email, 'is_active' => true];
+                $fill = ['name' => $account['name'], 'email' => $email, 'is_active' => true, 'institution' => User::INSTITUTION_DINAS_TPHP];
                 if ($account['role'] === 'petugas' && $districtId !== null) {
                     $fill['assigned_district_id'] = $districtId;
                 }
                 if (! $user->exists || $this->option('reset-password')) {
                     $fill['password'] = $password; // di-hash oleh cast 'hashed' pada model
-                    $fill['must_change_password'] = ! $this->option('no-force-change');
+                    $fill['must_change_password'] = false;
                 }
                 $isNew = ! $user->exists;
                 $user->forceFill($fill)->save();

@@ -113,6 +113,12 @@ object Labels {
     fun type(code: String?): String = types[code] ?: code ?: "—"
     fun status(code: String): String = if (code == "Submitted") "Dikirim" else code
     fun crop(code: String?): String = crops.find { it.first == code }?.second ?: code ?: "—"
+    fun institution(code: String?): String = when {
+        code.isNullOrBlank() -> "—"
+        code == "bps" -> "BPS"
+        code == "dinas_tphp" -> "Dinas TPHP"
+        else -> code
+    }
 }
 
 object CropPhases {

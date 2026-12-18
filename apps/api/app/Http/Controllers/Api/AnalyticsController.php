@@ -28,6 +28,7 @@ final class AnalyticsController extends Controller
         // Pengawas (petugas + operator) bukan mitra, jadi tidak ikut direkap.
         $mitras = User::role('petugas')
             ->whereDoesntHave('roles', fn ($q) => $q->whereIn('name', Report::VALIDATOR_ROLES))
+            ->where('institution', User::INSTITUTION_BPS)
             ->get(['id', 'mitra_code']);
         $allReports = Report::whereIn('user_id', $mitras->pluck('id'))
             ->get(['id', 'user_id', 'status', 'report_date'])

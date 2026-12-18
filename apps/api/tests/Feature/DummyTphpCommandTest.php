@@ -41,6 +41,15 @@ final class DummyTphpCommandTest extends TestCase
         parent::tearDown();
     }
 
+    public function test_institution_dinas_tphp_pastikan_role_dummy(): void
+    {
+        $this->artisan('akun:dummy-tphp')->assertSuccessful();
+        $petugas = $this->account(self::PETUGAS);
+        $viewer = $this->account(self::VIEWER);
+        $this->assertSame('dinas_tphp', $petugas->institution);
+        $this->assertSame('dinas_tphp', $viewer->institution);
+    }
+
     private function account(string $email): User
     {
         return User::where('email', $email)->firstOrFail();
@@ -73,8 +82,10 @@ final class DummyTphpCommandTest extends TestCase
         $this->assertSame($district->id, $petugas->assigned_district_id);
         $this->assertNull($viewer->assigned_district_id);
         $this->assertTrue(Hash::check(self::PASSWORD, $petugas->password));
-        $this->assertTrue($petugas->must_change_password);
+        $this->assertFalse($petugas->must_change_password);
         $this->assertStringStartsWith('DUMMY_', $petugas->name);
+        $this->assertSame(User::INSTITUTION_DINAS_TPHP, $petugas->institution);
+        $this->assertSame(User::INSTITUTION_DINAS_TPHP, $viewer->institution);
 
         $petugas->forceFill(['password' => 'SandiSendiri123', 'must_change_password' => false])->save();
         $petugas->assignRole('operator');

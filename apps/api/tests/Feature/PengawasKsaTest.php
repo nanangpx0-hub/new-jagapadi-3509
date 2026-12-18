@@ -111,7 +111,7 @@ final class PengawasKsaTest extends TestCase
         $user = User::where('email', 'test_a@example.com')->sole();
         $this->assertEqualsCanonicalizing(['petugas', 'operator'], $user->getRoleNames()->all());
         $this->assertTrue($user->is_active);
-        $this->assertTrue($user->must_change_password);
+        $this->assertFalse($user->must_change_password);
         $this->assertTrue(Hash::check(self::PASSWORD, $user->password));
 
         // Pengguna mengganti sandi, lalu impor dijalankan lagi: sandi baru tidak tertimpa.

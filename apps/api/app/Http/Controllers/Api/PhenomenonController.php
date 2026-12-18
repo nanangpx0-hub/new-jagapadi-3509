@@ -142,7 +142,7 @@ final class PhenomenonController extends Controller
             }
         }
 
-        if ($user !== null && $user->hasRole('viewer') && isset($data['subkategori']) && is_array($data['subkategori'])) {
+        if ($user !== null && $user->requiresViewerPrivacy() && isset($data['subkategori']) && is_array($data['subkategori'])) {
             $data['subkategori'] = array_map(
                 static function (array $item): array {
                     $item['sumber'] = [];
@@ -362,7 +362,7 @@ final class PhenomenonController extends Controller
         }
 
         // P3-2/FIX-4: ambang agregasi minimum untuk viewer/kanal publik (live maupun snapshot).
-        if ($request->user()?->hasRole('viewer')) {
+        if ($request->user()?->requiresViewerPrivacy()) {
             $data = $this->applyViewerPrivacyToSummary($data);
         }
 
@@ -456,7 +456,7 @@ final class PhenomenonController extends Controller
         $filter = PhenomenonFilter::fromRequest($request);
         $trend = $this->trendMonths($filter);
 
-        if ($request->user()?->hasRole('viewer')) {
+        if ($request->user()?->requiresViewerPrivacy()) {
             $trend['months'] = $this->privacyService->applyTrendPrivacy($trend['months']);
             $trend['previous_year'] = $this->privacyService->applyTrendPrivacy($trend['previous_year']);
         }
@@ -481,11 +481,15 @@ final class PhenomenonController extends Controller
          * P0-5: viewer hanya boleh menerima data agregat. Petugas tetap mendapat
          * data mikro miliknya sendiri (kompatibilitas PRD §3.2).
          */
+        /** @var User|null $user */
         $user = $request->user();
         $canMicrodata = $user !== null
             && ($user->can('exports.microdata') || $user->hasRole('petugas'));
 
         if ($canMicrodata) {
+            $microReports = $user->isOfficerAndViewer()
+                ? $reports->where('user_id', $user->id)
+                : $reports;
             $headers = [
                 'Kode Kecamatan', 'Nama Kecamatan', 'Kode Desa', 'Nama Desa', 'ID SLS',
                 'Nomor Laporan', 'Tanggal', 'Subround', 'Triwulan', 'Domain', 'Komoditas',
@@ -499,13 +503,16 @@ final class PhenomenonController extends Controller
                 $this->crossCheckService->check($districts, $reports, $this->ksaByDistrict($filter))['anomalies']
             )->groupBy('district_id');
             $matrix = $this->buildMatrix($filter, $reports, $periodLabel, true, $districts, $anomaliesByDistrict);
+            if ($user->requiresViewerPrivacy()) {
+                $matrix = $this->privacyService->applyAggregationThreshold($matrix);
+            }
             $narratives = [];
             foreach ($matrix as $row) {
                 $narratives[$row['district_id']] = $row['narrative'];
             }
             $filename = 'rekap-fenomena-bps-'.now()->format('Ymd-His').'.csv';
 
-            return response()->stream(function () use ($reports, $narratives, $headers, $periodLabel, $withMetadata, $closureMeta): void {
+            return response()->stream(function () use ($microReports, $narratives, $headers, $periodLabel, $withMetadata, $closureMeta): void {
                 $handle = fopen('php://output', 'w');
                 if ($handle === false) {
                     return;
@@ -515,7 +522,7 @@ final class PhenomenonController extends Controller
                     $this->writeCsvMetadata($handle, $periodLabel, $closureMeta);
                 }
                 fputcsv($handle, $headers);
-                foreach ($reports as $report) {
+                foreach ($microReports as $report) {
                     fputcsv($handle, array_map([$this, 'sanitizeCsvCell'], [
                         $this->districtCode($report),
                         $this->districtName($report),
@@ -549,7 +556,7 @@ final class PhenomenonController extends Controller
         ];
         $districts = District::orderBy('code')->get();
         $matrix = $this->buildMatrix($filter, $reports, $periodLabel, true, $districts);
-        if ($user !== null && $user->hasRole('viewer')) {
+        if ($user !== null && $user->requiresViewerPrivacy()) {
             $matrix = $this->privacyService->applyAggregationThreshold($matrix);
         }
         $filename = 'rekap-fenomena-agregat-'.now()->format('Ymd-His').'.csv';
@@ -600,8 +607,12 @@ final class PhenomenonController extends Controller
         $user = $request->user();
         $canMicrodata = $user !== null
             && ($user->can('exports.microdata') || $user->hasRole('petugas'));
+        $microReports = ($canMicrodata && $user->isOfficerAndViewer())
+            ? $reports->where('user_id', $user->id)
+            : $reports;
+
         $suppressedIds = [];
-        if ($user !== null && $user->hasRole('viewer')) {
+        if ($user !== null && $user->requiresViewerPrivacy()) {
             $matrix = $this->privacyService->applyAggregationThreshold($matrix);
             $suppressedIds = collect($matrix)
                 ->where('suppressed', true)
@@ -652,7 +663,7 @@ final class PhenomenonController extends Controller
         /** @var list<list<mixed>> $microRows */
         $microRows = [];
         if ($canMicrodata) {
-            foreach ($reports as $report) {
+            foreach ($microReports as $report) {
                 $areas = $this->areaColumns($report);
                 $microRows[] = [
                     'MITRA-'.substr(hash('sha256', (string) $report->user_id), 0, 10),
@@ -757,7 +768,7 @@ final class PhenomenonController extends Controller
 
         $producerPrices = $this->producerPrices($reports);
         $trendData = $this->trendMonths($filter);
-        if ($user !== null && $user->hasRole('viewer')) {
+        if ($user !== null && $user->requiresViewerPrivacy()) {
             $trendData['months'] = $this->privacyService->applyTrendPrivacy($trendData['months']);
         }
 

@@ -29,8 +29,20 @@ import {
   type UserItem,
 } from '../lib/api';
 import { useAuth } from '../lib/auth';
+import type { Institution } from '../lib/types';
 
 const ROLES = ['superadmin', 'admin', 'operator', 'statistisi', 'petugas', 'viewer'];
+
+const INSTITUTION_OPTIONS: Array<{ value: 'all' | Institution; label: string }> = [
+  { value: 'all', label: 'Semua instansi' },
+  { value: 'bps', label: 'BPS' },
+  { value: 'dinas_tphp', label: 'Dinas TPHP' },
+];
+
+const INSTITUTION_LABEL: Record<Institution, string> = {
+  bps: 'BPS',
+  dinas_tphp: 'Dinas TPHP',
+};
 
 function formatDateId(value: string | null): string {
   if (!value) return '—';
@@ -43,6 +55,7 @@ export function UsersPage() {
   const queryClient = useQueryClient();
 
   const [roleFilter, setRoleFilter] = useState<string>('all');
+  const [institutionFilter, setInstitutionFilter] = useState<'all' | Institution>('all');
   const [search, setSearch] = useState('');
   const [page, setPage] = useState(1);
   const [perPage, setPerPage] = useState(10);
@@ -53,10 +66,11 @@ export function UsersPage() {
   const [busy, setBusy] = useState(false);
 
   const query = useQuery({
-    queryKey: ['users', { role: roleFilter, search, page, per_page: perPage }],
+    queryKey: ['users', { role: roleFilter, institution: institutionFilter, search, page, per_page: perPage }],
     queryFn: () =>
       listUsers({
         role: roleFilter === 'all' ? undefined : roleFilter,
+        institution: institutionFilter === 'all' ? undefined : institutionFilter,
         search: search.trim() || undefined,
         page,
         per_page: perPage,
@@ -111,6 +125,7 @@ export function UsersPage() {
     password: string;
     role: string;
     assigned_district_id: number | null;
+    institution: Institution;
     editId?: number;
   }) => {
     setFormError(null);
@@ -124,6 +139,7 @@ export function UsersPage() {
           nip: payload.nip,
           role: payload.role,
           assigned_district_id: payload.assigned_district_id,
+          institution: payload.institution,
         });
       } else {
         await createUser({
@@ -134,6 +150,7 @@ export function UsersPage() {
           password: payload.password,
           role: payload.role,
           assigned_district_id: payload.assigned_district_id,
+          institution: payload.institution,
         });
       }
       setModal(null);
@@ -198,6 +215,24 @@ export function UsersPage() {
             </Button>
           );
         })}
+        <Label className="block">
+          <span className="sr-only">Filter instansi</span>
+          <SelectField
+            aria-label="Filter instansi"
+            value={institutionFilter}
+            onChange={(e) => {
+              setInstitutionFilter(e.target.value as 'all' | Institution);
+              setPage(1);
+            }}
+            className="min-h-11 rounded-md border border-border bg-card px-3 text-xs font-semibold text-muted-foreground focus:outline-none focus:ring-2 focus:ring-ring"
+          >
+            {INSTITUTION_OPTIONS.map((item) => (
+              <option key={item.value} value={item.value}>
+                {item.label}
+              </option>
+            ))}
+          </SelectField>
+        </Label>
         <Label className="relative ml-auto block">
           <span className="sr-only">Cari pengguna</span>
           <Search size={16} className="absolute left-3 top-1/2 -translate-y-1/2 text-muted-foreground" aria-hidden="true" />
@@ -270,6 +305,7 @@ export function UsersPage() {
                   <TableHead className="px-4 py-3 font-semibold">Nama &amp; NIP</TableHead>
                   <TableHead className="px-4 py-3 font-semibold">Kontak</TableHead>
                   <TableHead className="px-4 py-3 font-semibold">Peran</TableHead>
+                  <TableHead className="px-4 py-3 font-semibold">Instansi</TableHead>
                   <TableHead className="px-4 py-3 font-semibold">Kecamatan Tugas</TableHead>
                   <TableHead className="px-4 py-3 font-semibold">Status</TableHead>
                   <TableHead className="px-4 py-3 font-semibold">Dibuat</TableHead>
@@ -297,6 +333,18 @@ export function UsersPage() {
                           {role}
                         </Badge>
                       ))}
+                    </TableCell>
+                    <TableCell className="px-4 py-3">
+                      <Badge
+                        variant="outline"
+                        className={`inline-flex rounded-full px-2 py-0.5 text-[10px] font-bold ${
+                          user.institution === 'dinas_tphp'
+                            ? 'bg-chip-warn-bg/40 text-chip-warn-fg'
+                            : 'bg-panel2 text-muted-foreground'
+                        }`}
+                      >
+                        {INSTITUTION_LABEL[user.institution ?? 'bps']}
+                      </Badge>
                     </TableCell>
                     <TableCell className="px-4 py-3 text-xs text-muted-foreground">
                       {user.assigned_district?.name ?? 'Semua / Kabupaten'}
@@ -407,6 +455,16 @@ export function UsersPage() {
                         }`}
                       >
                         {user.is_active ? 'Aktif' : 'Nonaktif'}
+                      </Badge>
+                      <Badge
+                        variant="outline"
+                        className={`rounded-full px-2 py-0.5 text-[10px] font-bold ${
+                          user.institution === 'dinas_tphp'
+                            ? 'bg-chip-warn-bg/40 text-chip-warn-fg'
+                            : 'bg-panel2 text-muted-foreground'
+                        }`}
+                      >
+                        {INSTITUTION_LABEL[user.institution ?? 'bps']}
                       </Badge>
                     </div>
                   </div>
@@ -533,12 +591,14 @@ function UserFormModal({
     password: string;
     role: string;
     assigned_district_id: number | null;
+    institution: Institution;
     editId?: number;
   }) => void;
 }) {
   const [assignedDistrictId, setAssignedDistrictId] = useState(
     user?.assigned_district_id ? String(user.assigned_district_id) : '',
   );
+  const [institution, setInstitution] = useState<Institution>(user?.institution ?? 'bps');
   const [name, setName] = useState(user?.name ?? '');
   const [email, setEmail] = useState(user?.email ?? '');
   const [phone, setPhone] = useState(user?.phone ?? '');
@@ -556,6 +616,7 @@ function UserFormModal({
       password,
       role,
       assigned_district_id: assignedDistrictId ? Number(assignedDistrictId) : null,
+      institution,
       editId: mode === 'edit' ? user?.id : undefined,
     });
   };
@@ -640,6 +701,17 @@ function UserFormModal({
                   {r}
                 </option>
               ))}
+            </SelectField>
+          </Label>
+          <Label className="block">
+            <span className="mb-1 block text-xs font-semibold text-muted-foreground">Instansi</span>
+            <SelectField
+              value={institution}
+              onChange={(e) => setInstitution(e.target.value as Institution)}
+              className="w-full rounded-md border border-border bg-muted px-3 py-2.5 text-sm text-foreground focus:outline-none focus:ring-2 focus:ring-ring"
+            >
+              <option value="bps">BPS</option>
+              <option value="dinas_tphp">Dinas TPHP</option>
             </SelectField>
           </Label>
           <Label className="block sm:col-span-2">

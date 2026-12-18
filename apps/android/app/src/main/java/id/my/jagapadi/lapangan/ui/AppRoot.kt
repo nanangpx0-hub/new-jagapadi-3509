@@ -125,7 +125,6 @@ fun AppRoot() {
     Surface(Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.background) {
         when {
             user == null -> LoginScreen()
-            user.mustChangePassword -> ChangePasswordScreen(forced = true, onDone = {})
             else -> {
                 LaunchedEffect(user.id, online) {
                     if (!online) return@LaunchedEffect
@@ -224,7 +223,7 @@ private fun MainScaffold(userId: Long, online: Boolean) {
             composable("map") { MapScreen(nav) }
             composable("verification") { ReportListScreen(nav, initialStatus = "Submitted") }
             composable("notifications") { NotificationsScreen(nav) }
-            composable("change-password") { ChangePasswordScreen(forced = false, onDone = nav::back) }
+            composable("change-password") { ChangePasswordScreen(onDone = nav::back) }
         }
     }
 }

@@ -118,9 +118,9 @@ Endpoint `/api/pest-clusters` mengelompokkan laporan serangan hama berat dalam r
 * Mencatat pelaku (*causer*), target (*subject*), jenis modul, event, alamat IP, dan perubahan atribut.
 * Dilengkapi antarmuka frontend dengan filter modul, event, dan pencarian deskripsi.
 
-### 5.2 Manajemen Akun & Enforced First-Login Guard
-* Pengguna dapat mengubah profil dan kata sandi mandiri di `/akun`.
-* Akun baru yang dibuat oleh admin dengan bendera `must_change_password: true` secara otomatis dicegat (*intercepted*) dan dipaksa mengganti kata sandi terlebih dahulu sebelum dapat mengakses fitur lainnya.
+### 5.2 Manajemen Akun
+* Pengguna dapat mengubah profil dan kata sandi secara sukarela di `/akun` atau melalui menu Akun di aplikasi Android.
+* Akun baru yang dibuat oleh admin maupun reset sandi langsung aktif tanpa pencegatan wajib ganti kata sandi.
 
 ### 5.3 Sistem Notifikasi In-App
 * Ikon lonceng di navbar dengan penghitung notifikasi belum dibaca (*unread count badge*).

@@ -31,6 +31,8 @@ object FlexDouble : KSerializer<Double?> {
     override fun serialize(encoder: Encoder, value: Double?) = delegate.serialize(encoder, value)
 }
 
+private val VIEW_ALL_ROLES = setOf("superadmin", "admin", "operator", "statistisi")
+
 @Serializable
 data class User(
     val id: Long,
@@ -44,9 +46,16 @@ data class User(
     @SerialName("assigned_district") val assignedDistrict: District? = null,
     val roles: List<String> = emptyList(),
     val permissions: List<String> = emptyList(),
+    val institution: String = "bps",
 ) {
     /** Pengawas KSA (petugas + operator): boleh memvalidasi laporan orang lain. */
     val canVerify: Boolean get() = "reports.verify" in permissions
+
+    /** Akun dobel role (petugas + viewer): melihat laporan sendiri sekaligus laporan terverifikasi kabupaten. */
+    val isOfficerAndViewer: Boolean get() = "petugas" in roles && "viewer" in roles && roles.none { it in VIEW_ALL_ROLES }
+
+    /** Boleh memilih "Semua laporan" dan melihat peta laporan lintas pengguna. */
+    val canSeeCrossUserReports: Boolean get() = canVerify || isOfficerAndViewer
 }
 
 @Serializable

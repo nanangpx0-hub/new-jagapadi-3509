@@ -15,8 +15,7 @@ class UserSeeder extends Seeder
     {
         // Sandi 'password' HANYA untuk lingkungan local/testing (CI & dev).
         // Lingkungan lain (production/staging): pakai SEED_DEFAULT_PASSWORD bila diset,
-        // atau sandi acak yang dicetak sekali ke konsol. Akun baru di lingkungan non-dev
-        // selalu wajib mengganti sandi saat login pertama.
+        // atau sandi acak yang dicetak sekali ke konsol.
         $isDevEnv = app()->environment(['local', 'testing']);
         $plainPassword = (string) env('SEED_DEFAULT_PASSWORD', '');
         if ($plainPassword === '') {
@@ -26,7 +25,6 @@ class UserSeeder extends Seeder
             }
         }
         $defaultPassword = Hash::make($plainPassword);
-        $mustChange = ! $isDevEnv;
 
         $users = [
             [
@@ -88,7 +86,7 @@ class UserSeeder extends Seeder
                 $user->forceFill(array_merge($data, [
                     'password' => $defaultPassword,
                     'is_active' => true,
-                    'must_change_password' => $mustChange,
+                    'must_change_password' => false,
                 ]))->save();
             }
 

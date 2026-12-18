@@ -139,7 +139,7 @@ fun LoginScreen() {
 }
 
 @Composable
-fun ChangePasswordScreen(forced: Boolean, onDone: () -> Unit) {
+fun ChangePasswordScreen(onDone: () -> Unit) {
     val app = LocalApp.current
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
@@ -191,12 +191,11 @@ fun ChangePasswordScreen(forced: Boolean, onDone: () -> Unit) {
     }
 
     Column(Modifier.fillMaxSize()) {
-        AppTopBar("Ganti Kata Sandi", onBack = if (forced) null else onDone)
+        AppTopBar("Ganti Kata Sandi", onBack = onDone)
         Column(
             Modifier.weight(1f).verticalScroll(rememberScrollState()).padding(16.dp),
             verticalArrangement = Arrangement.spacedBy(12.dp),
         ) {
-            if (forced) MessageBox("Demi keamanan, ganti kata sandi sementara Anda dulu.", isError = false)
             SectionCard {
                 PasswordField("Kata sandi lama", old, { old = it; oldError = null }, oldError)
                 PasswordField(
@@ -215,15 +214,6 @@ fun ChangePasswordScreen(forced: Boolean, onDone: () -> Unit) {
             }
             error?.let { MessageBox(it) }
             PrimaryButton("Simpan", { submit() }, loading = busy)
-            if (forced) {
-                TextButton(
-                    onClick = { if (!busy) scope.launch { app.signOut() } },
-                    enabled = !busy,
-                    modifier = Modifier.heightIn(min = 48.dp),
-                ) {
-                    Text("Keluar")
-                }
-            }
         }
     }
 }

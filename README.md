@@ -124,6 +124,7 @@ Lihat panduan terinci pada folder `docs/`:
 - **[`docs/bps/DOKUMENTASI-IMPLEMENTASI.md`](docs/bps/DOKUMENTASI-IMPLEMENTASI.md)** — **Panduan terpadu implementasi rekomendasi BPS 3509** (arsitektur, config, skema, API, alur kerja, operator)
 - **[`docs/DOKUMENTASI_SISTEM_V3.md`](docs/DOKUMENTASI_SISTEM_V3.md)** — **Dokumentasi Utama Sistem & Integrasi BPS Jember**
 - [`docs/PANDUAN-PENGGUNA-PETUGAS-PENGAWAS.md`](docs/PANDUAN-PENGGUNA-PETUGAS-PENGAWAS.md) — Panduan pakai untuk petugas, pengawas, dan admin
+- [`docs/ANALISIS-AKUN-DINAS-TPHP.md`](docs/ANALISIS-AKUN-DINAS-TPHP.md) — Akun Pengolah Data Dinas TPHP (`institution`, dobel role `petugas` + `viewer`, dan perintah `tphp:import`)
 - [`docs/ANALISIS-AKUN-DUMMY-DINAS-TPHP.md`](docs/ANALISIS-AKUN-DUMMY-DINAS-TPHP.md) — Akun dummy Dinas TPHP (petugas pelapor dan viewer): analisis, perintah `akun:dummy-tphp`, langkah produksi
 - [`docs/PENGAWAS-KSA.md`](docs/PENGAWAS-KSA.md) — Akun pengawas KSA (petugas + operator): impor, hak akses, pemasangan
 - [`docs/BLUEPRINT.md`](docs/BLUEPRINT.md) — Arsitektur & model data terpadu

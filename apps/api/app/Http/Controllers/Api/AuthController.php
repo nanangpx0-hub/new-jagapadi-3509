@@ -87,7 +87,7 @@ final class AuthController extends Controller
                 'email' => $user->email,
                 'phone' => $user->phone,
                 'nip' => $user->nip,
-                'must_change_password' => $user->must_change_password,
+                'must_change_password' => false,
                 'theme_preference' => $user->theme_preference,
                 'assigned_district_id' => $user->assigned_district_id,
                 'assigned_district' => $user->assignedDistrict ? [
@@ -97,6 +97,7 @@ final class AuthController extends Controller
                 ] : null,
                 'roles' => $user->getRoleNames(),
                 'permissions' => $user->getAllPermissions()->pluck('name'),
+                'institution' => $user->institution ?? User::INSTITUTION_BPS,
             ],
         ]);
     }
@@ -138,7 +139,7 @@ final class AuthController extends Controller
                 'email' => $user->email,
                 'phone' => $user->phone,
                 'nip' => $user->nip,
-                'must_change_password' => $user->must_change_password,
+                'must_change_password' => false,
                 'theme_preference' => $user->theme_preference,
                 'assigned_district_id' => $user->assigned_district_id,
                 'assigned_district' => $user->assignedDistrict ? [
@@ -148,6 +149,7 @@ final class AuthController extends Controller
                 ] : null,
                 'roles' => $user->getRoleNames(),
                 'permissions' => $user->getAllPermissions()->pluck('name'),
+                'institution' => $user->institution ?? User::INSTITUTION_BPS,
             ],
         ]);
     }

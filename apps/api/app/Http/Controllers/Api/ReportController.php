@@ -58,7 +58,7 @@ final class ReportController extends Controller
             'district',
             'village',
             'sls',
-            'user:id,name,email',
+            'user:id,name,email,institution',
         ])
             ->latest('report_date');
 
@@ -91,6 +91,15 @@ final class ReportController extends Controller
         if ($request->filled('village_id')) {
             $query->where('village_id', $request->query('village_id'));
         }
+
+        if ($request->filled('institution')) {
+            $institution = (string) $request->query('institution');
+            if (in_array($institution, User::INSTITUTIONS, true)) {
+                $query->whereHas('user', fn ($q) => $q->where('institution', $institution));
+            } else {
+                $query->whereRaw('1 = 0');
+            }
+        }
         if ($request->boolean('has_quality_flags')) {
             $query->whereJsonLength('quality_flags', '>', 0);
         }
@@ -110,8 +119,14 @@ final class ReportController extends Controller
         // Ukuran halaman dapat dipilih klien (5–100), default 15 agar perilaku lama tetap sama.
         $perPage = min(100, max(5, (int) $request->query('per_page', 15)));
         $reports = $query->paginate($perPage);
-        $items = $user->hasRole('viewer')
-            ? array_map(fn (Report $report): array => $this->privacyService->sanitizeReport($report->toArray()), $reports->items())
+        $items = $user->requiresViewerPrivacy()
+            ? array_map(function (Report $report) use ($user): array {
+                if ($report->user_id !== $user->id) {
+                    return $this->privacyService->sanitizeReport($report->toArray());
+                }
+
+                return $report->toArray();
+            }, $reports->items())
             : $reports->items();
 
         return response()->json([
@@ -140,7 +155,15 @@ final class ReportController extends Controller
                 ->tap(fn ($q) => $this->applyReportScope($q, $user))
                 ->when($request->boolean('mine'), fn ($q) => $q->where('user_id', $user->id))
                 ->when($request->filled('report_type'), fn ($q) => $q->where('report_type', $request->query('report_type')))
-                ->when($request->filled('district_id'), fn ($q) => $q->where('district_id', $request->query('district_id')));
+                ->when($request->filled('district_id'), fn ($q) => $q->where('district_id', $request->query('district_id')))
+                ->when($request->filled('institution'), function ($q) use ($request): void {
+                    $institution = (string) $request->query('institution');
+                    if (in_array($institution, User::INSTITUTIONS, true)) {
+                        $q->whereHas('user', fn ($qq) => $qq->where('institution', $institution));
+                    } else {
+                        $q->whereRaw('1 = 0');
+                    }
+                });
             $this->applyPeriodFilters($query, $request);
 
             return $query;
@@ -274,15 +297,18 @@ final class ReportController extends Controller
             'village',
             'sls',
             'followups.user:id,name,email',
-            'user:id,name,email',
+            'user:id,name,email,institution',
             'verifiedByUser:id,name,email',
         ]);
 
+        $data = $report;
+        if ($user->requiresViewerPrivacy() && $report->user_id !== $user->id) {
+            $data = $this->privacyService->sanitizeReport($report->toArray());
+        }
+
         return response()->json([
             'status' => 'ok',
-            'data' => $user->hasRole('viewer')
-                ? $this->privacyService->sanitizeReport($report->toArray())
-                : $report,
+            'data' => $data,
         ]);
     }
 
@@ -706,7 +732,7 @@ final class ReportController extends Controller
         /** @var User $user */
         $user = $request->user();
 
-        if ($user->hasRole('viewer')) {
+        if ($user->requiresViewerPrivacy() && $report->user_id !== $user->id) {
             return response()->json(['message' => 'Anda tidak memiliki akses ke tindak lanjut laporan ini.'], 403);
         }
 
@@ -1074,10 +1100,13 @@ final class ReportController extends Controller
         if ($user->isFieldOfficerOnly()) {
             return 'own';
         }
+        if ($user->isOfficerAndViewer()) {
+            return 'own_and_official';
+        }
         if ($user->hasAnyRole(User::ROLES_VIEW_ALL_REPORTS)) {
             return 'all';
         }
-        if ($user->hasRole('viewer')) {
+        if ($user->requiresViewerPrivacy()) {
             return 'official';
         }
 
@@ -1091,6 +1120,10 @@ final class ReportController extends Controller
     {
         match ($this->reportScope($user)) {
             'own' => $query->where('user_id', $user->id),
+            'own_and_official' => $query->where(function ($q) use ($user): void {
+                $q->where('user_id', $user->id)
+                    ->orWhereIn('status', Report::AGGREGATABLE_STATUSES);
+            }),
             'official' => $query->whereIn('status', Report::AGGREGATABLE_STATUSES),
             default => null,
         };
@@ -1100,6 +1133,7 @@ final class ReportController extends Controller
     {
         return match ($this->reportScope($user)) {
             'all' => true,
+            'own_and_official' => $report->user_id === $user->id || in_array($report->status, Report::AGGREGATABLE_STATUSES, true),
             'official' => in_array($report->status, Report::AGGREGATABLE_STATUSES, true),
             default => $report->user_id === $user->id,
         };

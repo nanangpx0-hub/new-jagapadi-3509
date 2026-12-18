@@ -442,7 +442,7 @@ final class StrategicDataController extends Controller
 
         /** @var User $user */
         $user = $request->user();
-        $isViewer = $user->hasRole('viewer');
+        $isViewer = $user->requiresViewerPrivacy();
         $minCell = (int) config('bps.privacy.min_cell_count', 3);
 
         $query = UbinanSample::query()
@@ -523,7 +523,7 @@ final class StrategicDataController extends Controller
 
         /** @var User $user */
         $user = $request->user();
-        $isViewer = $user->hasRole('viewer');
+        $isViewer = $user->requiresViewerPrivacy();
         $decimals = (int) config('bps.privacy.coord_decimals', 3);
         $minCell = (int) config('bps.privacy.min_cell_count', 3);
 
@@ -613,7 +613,7 @@ final class StrategicDataController extends Controller
 
         /** @var User|null $user */
         $user = $request->user();
-        $isViewer = $user !== null && $user->hasRole('viewer');
+        $isViewer = $user !== null && $user->requiresViewerPrivacy();
 
         $query = BpsFieldPhenomenon::query()
             ->with('district:id,code,name')

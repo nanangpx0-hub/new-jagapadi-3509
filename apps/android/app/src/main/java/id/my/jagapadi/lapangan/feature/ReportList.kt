@@ -61,6 +61,7 @@ fun ReportListScreen(nav: Navigator, initialStatus: String? = null) {
 
     val session by app.session.session.collectAsStateWithLifecycle()
     val canVerify = session?.user?.canVerify == true
+    val canSeeCrossUserReports = session?.user?.canSeeCrossUserReports == true
 
     var statusFilter by rememberSaveable { mutableStateOf(initialStatus) }
     var mineOnly by rememberSaveable { mutableStateOf(false) }
@@ -140,7 +141,7 @@ fun ReportListScreen(nav: Navigator, initialStatus: String? = null) {
                 contentPadding = PaddingValues(16.dp),
                 verticalArrangement = Arrangement.spacedBy(12.dp),
             ) {
-                if (canVerify) {
+                if (canSeeCrossUserReports) {
                     item(key = "owner-filter") {
                         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                             FilterChip(selected = !mineOnly, onClick = { mineOnly = false }, label = { Text("Semua laporan") })

@@ -17,6 +17,7 @@ import {
   ScrollText,
   Search,
   ShieldCheck,
+  Smartphone,
   Sprout,
   UploadCloud,
   Users,
@@ -37,6 +38,7 @@ import {
   markNotificationRead,
 } from '../lib/api';
 import { useAuth } from '../lib/auth';
+import { isOfficerAndViewer } from '../lib/roles';
 import { FieldSyncProvider } from '../offline/field-sync';
 import { ThemeToggle } from './ThemeToggle';
 import { Button } from '@/components/ui/button';
@@ -108,6 +110,7 @@ const SECTIONS: Array<{
     permission?: string;
     roles?: string[];
     badge?: number;
+    dualRole?: boolean;
   }>;
 }> = [
   {
@@ -121,7 +124,8 @@ const SECTIONS: Array<{
     label: 'PELAPORAN & ANALISIS',
     items: [
       { to: '/reports', label: 'Daftar Laporan', Icon: FileText },
-      { to: '/reports/new', label: 'Buat Laporan Baru', Icon: PlusCircle, permission: 'reports.create' },
+      { to: '/reports/new', label: 'Buat Laporan Baru', Icon: PlusCircle, permission: 'reports.create', dualRole: true },
+      { to: '/m', label: 'Lapor Lapangan (Mobile)', Icon: Smartphone, permission: 'reports.create', dualRole: true },
       { to: '/reports?status=Submitted', label: 'Verifikasi Laporan', Icon: ShieldCheck, permission: 'reports.verify' },
       {
         to: '/fenomena',
@@ -245,7 +249,12 @@ function ShellInner() {
   };
 
   const visibleSections = useMemo(() => {
+    // Akun dobel role `petugas` + `viewer` (mis. pengolah data Dinas TPHP) tetap mendapat
+    // menu pelaporan lapangan di samping menu analitik viewer, walau himpunan permission
+    // dari server tidak memuat `reports.create`.
+    const dualRole = !!user && isOfficerAndViewer(user.roles);
     const canSeeItem = (item: (typeof SECTIONS)[number]['items'][number]): boolean => {
+      if (item.dualRole && dualRole) return true;
       if (item.permission && !hasPermission(item.permission)) return false;
       if (item.roles && (!user || !item.roles.some((r) => user.roles.includes(r)))) return false;
       return true;
@@ -665,6 +674,11 @@ function ShellInner() {
                             {role}
                           </span>
                         ))}
+                        {user?.institution && (
+                          <span className="rounded-full bg-panel2 px-2 py-0.5 text-[10px] font-bold text-tinta2">
+                            {user.institution === 'dinas_tphp' ? 'Dinas TPHP' : 'BPS'}
+                          </span>
+                        )}
                       </div>
                     </div>
                     <DropdownMenuItem asChild className="rounded-md px-3 py-2 text-xs font-semibold text-tinta2 focus:bg-panel2 focus:text-tinta">
@@ -707,7 +721,7 @@ function ShellInner() {
         >
           <BotNavItem to="/" label="Beranda" Icon={House} />
           <BotNavItem to="/reports" label="Laporan" Icon={FileText} />
-          {hasPermission('reports.create') ? (
+          {hasPermission('reports.create') || (user && isOfficerAndViewer(user.roles)) ? (
             <Link
               to="/reports/new"
               aria-label="Buat laporan baru"
@@ -755,12 +769,7 @@ function BotNavItem({
 }
 
 export function AppShell() {
-  const { isAuthenticated, user } = useAuth();
-  const location = useLocation();
+  const { isAuthenticated } = useAuth();
   if (!isAuthenticated) return <Navigate to="/login" replace />;
-  // Akun wajib ganti sandi: API menolak semua rute lain (403), jadi kunci ke halaman Akun.
-  if (user?.must_change_password && location.pathname !== '/akun') {
-    return <Navigate to="/akun" replace />;
-  }
   return <ShellInner />;
 }

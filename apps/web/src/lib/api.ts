@@ -1,6 +1,7 @@
 import type { DistrictItem, OptItem, Paginated, Report, SlsGeoCollection, SlsItem, VillageItem } from './types';
+import type { Institution } from './types';
 
-export type { SlsItem };
+export type { SlsItem, Institution };
 
 export interface HealthCheck {
   status: 'ok' | 'error';
@@ -75,10 +76,7 @@ export async function apiFetch<T>(path: string, options: RequestInit = {}): Prom
   }
 
   if (!response.ok) {
-    const shape = (data ?? {}) as ApiErrorShape & { code?: string };
-    if (response.status === 403 && shape.code === 'password_change_required') {
-      window.dispatchEvent(new Event('jagapadi:password-change-required'));
-    }
+    const shape = (data ?? {}) as ApiErrorShape;
     const fromErrors = shape.errors
       ? Object.values(shape.errors).flat().join(' ')
       : undefined;
@@ -327,6 +325,7 @@ export interface AuthUserPayload {
     assigned_district?: { id: number; code: string; name: string } | null;
     roles: string[];
     permissions: string[];
+    institution?: Institution;
   };
 }
 
@@ -344,6 +343,7 @@ export interface UserItem {
   assigned_district_id?: number | null;
   assigned_district?: { id: number; code: string; name: string } | null;
   roles: string[];
+  institution?: Institution;
   created_at: string | null;
 }
 
@@ -352,6 +352,7 @@ export interface ListUsersParams {
   search?: string;
   per_page?: number;
   page?: number;
+  institution?: Institution;
 }
 
 export async function listUsers(params: ListUsersParams = {}): Promise<Paginated<UserItem>> {
@@ -360,6 +361,7 @@ export async function listUsers(params: ListUsersParams = {}): Promise<Paginated
   if (params.search) query.set('search', params.search);
   if (params.per_page) query.set('per_page', String(params.per_page));
   if (params.page) query.set('page', String(params.page));
+  if (params.institution) query.set('institution', params.institution);
   const qs = query.toString();
   return apiFetch<Paginated<UserItem>>(`/api/users${qs ? `?${qs}` : ''}`);
 }
@@ -372,6 +374,7 @@ export async function createUser(payload: {
   password: string;
   role: string;
   assigned_district_id?: number | null;
+  institution?: Institution;
 }): Promise<UserItem> {
   const res = await apiFetch<{ status: string; data: UserItem }>('/api/users', {
     method: 'POST',
@@ -383,7 +386,7 @@ export async function createUser(payload: {
 
 export async function updateUser(
   id: number,
-  payload: { name?: string; email?: string; phone?: string | null; nip?: string | null; role?: string; assigned_district_id?: number | null },
+  payload: { name?: string; email?: string; phone?: string | null; nip?: string | null; role?: string; assigned_district_id?: number | null; institution?: Institution },
 ): Promise<UserItem> {
   const res = await apiFetch<{ status: string; data: UserItem }>(`/api/users/${id}`, {
     method: 'PUT',
@@ -483,6 +486,8 @@ export interface ListReportsParams {
   verified_only?: boolean;
   /** Hanya laporan buatan pengguna yang sedang masuk. */
   mine?: boolean;
+  /** Filter instansi pelapor. */
+  institution?: Institution;
 }
 
 export async function getReportMetrics(params: { report_type?: string; district_id?: number; subround?: number; quarter?: number } = {}): Promise<{
@@ -563,6 +568,7 @@ export async function listReports(params: ListReportsParams = {}): Promise<Pagin
   if (params.per_page) query.set('per_page', String(params.per_page));
   if (params.verified_only) query.set('verified_only', '1');
   if (params.mine) query.set('mine', '1');
+  if (params.institution) query.set('institution', params.institution);
   const qs = query.toString();
   const res = await apiFetch<Paginated<Record<string, unknown>>>(`/api/reports${qs ? `?${qs}` : ''}`);
   return { ...res, data: (res.data ?? []).map(normalizeReport) };

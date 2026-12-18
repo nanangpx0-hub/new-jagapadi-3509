@@ -5,16 +5,16 @@ Berlaku untuk web `https://jagapadi.my.id` dan aplikasi Android JAGAPADI Lapanga
 | Anda adalah | Baca bagian |
 |---|---|
 | Petugas | 1, 2, 3, 5 |
+| Petugas / Pengolah Data Dinas TPHP | 1, 2, 3, 5, 7 |
 | Pengawas KSA | 1 sampai 5 |
-| Admin | 5 dan 6 |
+| Admin | 5, 6, 7 |
 
 ## 1. Masuk dan sandi
 
 1. Buka `https://jagapadi.my.id` di peramban, atau buka aplikasi JAGAPADI Lapangan.
 2. Isi email dan kata sandi dari admin, lalu pilih **Masuk**. Huruf besar dan kecil pada sandi berpengaruh.
-3. Bila diminta mengganti sandi, isi sandi baru minimal 8 karakter dan berbeda dari sandi lama. Pengawas wajib melakukannya saat pertama kali masuk.
 
-Untuk mengganti sandi sendiri, buka **Akun**, lalu **Ganti kata sandi**. Setelah diganti, perangkat Android lain yang memakai akun itu harus masuk lagi.
+Untuk mengganti sandi sendiri secara sukarela, buka **Akun**, lalu **Ganti kata sandi**. Setelah diganti, perangkat Android lain yang memakai akun itu harus masuk lagi.
 
 ### Memasang aplikasi Android
 
@@ -68,7 +68,7 @@ Pengawas dapat membuat laporan seperti petugas, sekaligus memvalidasi laporan or
    - **Verifikasi** bila sudah benar. Catatan boleh dikosongkan.
    - **Tolak** bila perlu diperbaiki. Tulis alasan minimal 5 karakter yang jelas bagi pelapor, misalnya "Foto buram, ambil ulang dari jarak dekat".
 
-**Laporan sendiri tidak bisa divalidasi sendiri.** Laporan itu harus divalidasi pengawas lain, operator, atau admin.
+**Laporan sendiri tidak bisa divalidasi sendiri.** Laporan itu harus divalidasi pengawas lain, operator, atau admin. Laporan buatan petugas Dinas TPHP juga divalidasi oleh pengawas KSA atau operator BPS; petugas Dinas TPHP tidak memiliki tombol validasi.
 
 Untuk melihat laporan buatan sendiri saja, ubah pilihan **Semua laporan** menjadi **Laporan saya**.
 
@@ -85,6 +85,7 @@ Untuk melihat laporan buatan sendiri saja, ubah pilihan **Semua laporan** menjad
 | "Perbaikan laporan membutuhkan koneksi internet" | Cari sinyal, lalu kirim lagi. Jangan tutup halamannya agar isian tidak hilang. |
 | "Laporan dari akun uji/dummy tidak dapat diverifikasi" | Laporan dibuat akun dummy. Tolak laporan itu; data dummy tidak boleh masuk statistik resmi. |
 | Tombol Verifikasi dan Tolak tidak ada | Laporan itu milik Anda sendiri, statusnya bukan Dikirim, atau akun Anda bukan pengawas. |
+| Tidak menerima notifikasi peringatan dini BMKG | Notifikasi dikirim ke akun ber-role `petugas` yang aktif dan punya **Kecamatan Tugas**. Minta admin mengisi kecamatan tugas Anda, dan pastikan internet aktif agar notifikasi masuk. |
 
 ## 6. Tugas admin
 
@@ -117,3 +118,26 @@ Di **Manajemen Pengguna**, pilih **Nonaktifkan**. Akun bisa diaktifkan lagi kapa
 - Jangan menulis sandi di dokumen, kode, atau grup chat. Repositori GitHub proyek ini bersifat publik.
 - Berkas Excel daftar pengguna berisi data pribadi. Pindahkan langsung (misalnya USB) dan jangan masukkan ke git.
 - Sandi awal yang dipakai bersama hanya untuk masuk pertama kali.
+
+## 7. Akun Dinas TPHP, dobel role, dan notifikasi BMKG
+
+### Akun Pengolah Data Dinas TPHP
+
+Petugas dari Dinas TPHP dapat memakai JAGAPADI untuk mengirim laporan lapangan. Saat admin membuat atau mengubah akun di **Manajemen Pengguna**, isi **Instansi** dengan **Dinas TPHP** (bukan BPS, yang merupakan bawaan). Daftar pengguna dapat disaring dengan filter **Instansi**, dan setiap akun menampilkan badge instansi.
+
+Laporan yang dibuat akun Dinas TPHP membawa penanda instansi tersebut. Di halaman **Laporan**, gunakan filter **Instansi** untuk memisahkan **Semua**, **BPS**, atau **Dinas TPHP**; badge instansi juga tampil di samping nama pelapor.
+
+### Akun dobel role (petugas + viewer)
+
+Sebagian pegawai Dinas TPHP perlu melapor di lapangan sekaligus memantau dashboard kabupaten. Untuk itu akun dapat memiliki dua role sekaligus: **petugas** dan **viewer**.
+
+- Role **petugas** memberi hak membuat, mengirim, dan memperbaiki laporan lapangan sendiri.
+- Role **viewer** memberi hak membaca analitik, peta sebaran, data strategis, dan mengekspor laporan resmi.
+- Hak akses akun dobel role adalah gabungan keduanya: menu **Buat Laporan Baru** dan **Lapor Lapangan (Mobile)** tetap tampil di samping menu analitik viewer.
+- Di daftar laporan (web desktop maupun HP), pilih **Semua laporan** untuk melihat seluruh kabupaten atau **Laporan saya** untuk melihat laporan sendiri saja. Akun petugas murni selalu hanya melihat laporannya sendiri.
+
+Akun Dinas TPHP **tidak** memvalidasi laporan. Validasi (Verifikasi atau Tolak) tetap dilakukan oleh pengawas KSA atau operator BPS, dan laporan tidak dapat divalidasi oleh pembuatnya sendiri.
+
+### Notifikasi peringatan dini BMKG
+
+Peringatan dini cuaca BMKG dikirim sebagai notifikasi in-app (ikon lonceng) kepada akun aktif ber-role **petugas** yang **Kecamatan Tugas**-nya termasuk wilayah terdampak. Notifikasi hanya tampil bila akun memiliki kecamatan tugas; periksa atau minta admin melengkapinya. Prakiraan cuaca BMKG juga tampil di Beranda dan Peta beserta atribusi **Sumber: BMKG**.

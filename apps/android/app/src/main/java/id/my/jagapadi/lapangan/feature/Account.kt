@@ -30,6 +30,7 @@ import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import id.my.jagapadi.lapangan.BuildConfig
 import id.my.jagapadi.lapangan.core.ApiException
+import id.my.jagapadi.lapangan.core.Labels
 import id.my.jagapadi.lapangan.ui.AppTopBar
 import id.my.jagapadi.lapangan.ui.InfoRow
 import id.my.jagapadi.lapangan.ui.LocalApp
@@ -82,6 +83,7 @@ fun AccountScreen(nav: Navigator) {
             SectionCard(title = "Profil") {
                 InfoRow("Nama", user?.name)
                 InfoRow("Email", user?.email)
+                InfoRow("Instansi", Labels.institution(user?.institution))
                 InfoRow("NIP", user?.nip)
                 InfoRow("Telepon", user?.phone)
                 InfoRow("Kecamatan tugas", user?.assignedDistrict?.name)

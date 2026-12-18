@@ -84,9 +84,18 @@ final class PetugasImportCommand extends Command
                             'password' => $password,
                             'is_active' => true,
                             'must_change_password' => false,
+                            'institution' => User::INSTITUTION_BPS,
                         ])->save();
                         $user->assignRole($petugasRole);
                     }
+
+                    continue;
+                }
+
+                // Lewati akun yang sudah ber-institusi non-BPS
+                if (($user->institution ?? User::INSTITUTION_BPS) !== User::INSTITUTION_BPS) {
+                    $this->warn("  [LEWATI]  {$email} institusi ".($user->institution ?? User::INSTITUTION_BPS).' - tidak diubah.');
+                    $skipped++;
 
                     continue;
                 }
@@ -96,8 +105,8 @@ final class PetugasImportCommand extends Command
                 }
 
                 $otherRoles = $user->roles()->where('name', '!=', 'petugas')->pluck('name')->all();
-                // Pengawas (petugas + operator) punya sandi sendiri: jangan ditimpa sandi bersama petugas.
-                if ($otherRoles !== [] && (! $user->hasRole('petugas') || $user->hasAnyRole(Report::VALIDATOR_ROLES))) {
+                // Pengawas (petugas + operator) atau dobel role viewer punya sandi sendiri: jangan ditimpa sandi bersama petugas.
+                if ($otherRoles !== [] && (! $user->hasRole('petugas') || $user->hasAnyRole(Report::VALIDATOR_ROLES) || $user->hasRole('viewer'))) {
                     $this->warn("  [LEWATI]  {$email} sudah berperan ".implode(', ', $otherRoles).' - tidak diubah.');
                     $skipped++;
 
@@ -120,7 +129,7 @@ final class PetugasImportCommand extends Command
             }
 
             // Permintaan pengguna: sandi SEMUA akun petugas disamakan, kecuali yang juga validator (pengawas).
-            foreach (User::role('petugas')->withoutRole(Report::VALIDATOR_ROLES)->get() as $petugas) {
+            foreach (User::role('petugas')->where('institution', User::INSTITUTION_BPS)->withoutRole(Report::VALIDATOR_ROLES)->withoutRole('viewer')->get() as $petugas) {
                 $synced++;
                 if (! $dryRun) {
                     $petugas->forceFill([

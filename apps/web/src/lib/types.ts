@@ -1,5 +1,7 @@
 /** Tipe bersama untuk entity JAGAPADI v3 (cermin kontrak API Laravel). */
 
+export type Institution = 'bps' | 'dinas_tphp';
+
 export interface DistrictItem {
   id: number;
   code: string;
@@ -105,6 +107,7 @@ export interface ReportUser {
   id: number;
   name: string;
   email: string;
+  institution?: Institution;
 }
 
 export interface PestDetail {
@@ -244,6 +247,7 @@ export interface Report {
   created_at: string;
   user_id?: number;
   user?: ReportUser | null;
+  institution?: Institution;
   district?: DistrictItem | null;
   village?: VillageItem | null;
   sls?: SlsItem | null;

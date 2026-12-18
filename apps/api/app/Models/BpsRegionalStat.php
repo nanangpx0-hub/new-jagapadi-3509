@@ -66,7 +66,7 @@ class BpsRegionalStat extends Model
      */
     public function scopeVisibleFor(Builder $query, ?User $user): Builder
     {
-        if ($user !== null && $user->hasRole('viewer')) {
+        if ($user !== null && $user->requiresViewerPrivacy()) {
             $query->whereIn('status_rilis', self::OFFICIAL_STATUSES);
         }
 

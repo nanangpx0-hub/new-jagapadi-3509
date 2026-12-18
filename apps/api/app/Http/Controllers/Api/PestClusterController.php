@@ -88,7 +88,7 @@ final class PestClusterController extends Controller
             ORDER BY g.point_count DESC, g.total_affected_ha DESC
         SQL, [$days, $optId, $optId, $userId, $userId]);
 
-        $isViewer = $user->hasRole('viewer');
+        $isViewer = $user->requiresViewerPrivacy();
         $decimals = (int) config('bps.privacy.coord_decimals', 3);
         $features = [];
         $totalPoints = 0;

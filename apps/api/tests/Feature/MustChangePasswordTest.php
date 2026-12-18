@@ -21,20 +21,25 @@ final class MustChangePasswordTest extends TestCase
         return $user->fresh() ?? $user;
     }
 
-    public function test_api_ditolak_sampai_kata_sandi_diganti(): void
+    public function test_api_tidak_memblokir_akun_walau_kolom_must_change_password_true(): void
     {
         $user = $this->flaggedUser();
 
         $this->actingAs($user)->getJson('/api/reports')
-            ->assertStatus(403)
-            ->assertJsonPath('code', 'password_change_required');
+            ->assertOk();
 
         $this->actingAs($user)->getJson('/api/auth/me')
             ->assertOk()
-            ->assertJsonPath('user.must_change_password', true);
+            ->assertJsonPath('user.must_change_password', false);
+
+        $inactive = User::where('email', 'petugas@jagapadi.test')->firstOrFail();
+        $inactive->forceFill(['is_active' => false])->save();
+        $this->actingAs($inactive)->getJson('/api/reports')
+            ->assertStatus(403)
+            ->assertJsonPath('code', 'account_deactivated');
     }
 
-    public function test_reset_oleh_admin_memakai_sandi_sementara_acak_dan_wajib_ganti(): void
+    public function test_reset_oleh_admin_memakai_sandi_baru_acak_tanpa_wajib_ganti_sandi(): void
     {
         $admin = User::where('email', 'admin@jagapadi.test')->firstOrFail();
         $target = User::where('email', 'petugas@jagapadi.test')->firstOrFail();
@@ -47,7 +52,7 @@ final class MustChangePasswordTest extends TestCase
 
         $fresh = $target->fresh();
         $this->assertNotNull($fresh);
-        $this->assertTrue($fresh->must_change_password);
+        $this->assertFalse($fresh->must_change_password);
         $this->assertTrue(Hash::check($temporary, $fresh->password));
         $this->assertFalse(Hash::check('password', $fresh->password));
     }

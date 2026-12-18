@@ -194,10 +194,9 @@ function MobileShellInner() {
 }
 
 export function MobileShell() {
-  const { isAuthenticated, user, hasPermission } = useAuth();
+  const { isAuthenticated, hasPermission } = useAuth();
 
   if (!isAuthenticated) return <Navigate to="/login" replace />;
-  if (user?.must_change_password) return <Navigate to="/akun" replace />;
   if (!hasPermission('reports.create')) return <Navigate to="/" replace />;
 
   return (

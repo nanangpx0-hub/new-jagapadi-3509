@@ -27,7 +27,7 @@ final class PengawasImportCommand extends Command
     protected $signature = 'pengawas:import
         {file? : Berkas Excel (default: data/daftar user/Petugas KSA.xlsx)}
         {--sheet=* : Sheet yang dibaca (default: Jagung dan Padi)}
-        {--no-force-change : Jangan wajibkan ganti sandi saat login pertama}
+        {--no-force-change : Opsi kompatibilitas (wajib ganti sandi sudah dinonaktifkan)}
         {--dry-run : Tampilkan rencana tanpa menulis ke database}';
 
     protected $description = 'Impor akun pengawas KSA (role petugas + operator) dari kolom Pengawas di Excel';
@@ -103,7 +103,7 @@ final class PengawasImportCommand extends Command
                     'email' => $email,
                     'password' => $password, // di-hash oleh cast 'hashed' pada model
                     'is_active' => true,
-                    'must_change_password' => ! $this->option('no-force-change'),
+                    'must_change_password' => false,
                 ])->save();
                 $user->assignRole(self::ROLES);
                 $this->audit($user, 'created', 'ditambahkan');

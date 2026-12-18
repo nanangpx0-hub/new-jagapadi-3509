@@ -57,7 +57,7 @@ fun MapScreen(nav: Navigator) {
     var selectedId by rememberSaveable { mutableStateOf<Long?>(null) }
 
     Column(Modifier.fillMaxSize()) {
-        AppTopBar(if (session?.user?.canVerify == true) "Peta Laporan" else "Peta Laporan Saya", onBack = nav::back)
+        AppTopBar(if (session?.user?.canSeeCrossUserReports == true) "Peta Laporan" else "Peta Laporan Saya", onBack = nav::back)
         LoaderBox(loader, Modifier.weight(1f)) { reports ->
             val points = remember(reports) {
                 reports.mapNotNull { report ->

@@ -108,6 +108,50 @@ final class UserManagementTest extends TestCase
         $this->assertFalse($admin->can('system.manage'));
     }
 
+    public function test_admin_can_create_user_with_institution(): void
+    {
+        $admin = User::where('email', 'admin@jagapadi.test')->firstOrFail();
+        $email = 'test.user'.uniqid().'@jagapadi.test';
+
+        $create = $this->actingAs($admin)->postJson('/api/users', [
+            'name' => 'Petugas Test',
+            'email' => $email,
+            'password' => 'rahasia123',
+            'role' => 'petugas',
+            'institution' => 'dinas_tphp',
+        ]);
+
+        $create->assertStatus(201)->assertJsonPath('data.institution', 'dinas_tphp');
+
+        // Filter users by institution
+        $response = $this->actingAs($admin)->getJson('/api/users?institution=dinas_tphp&per_page=50');
+        $response->assertStatus(200);
+        $items = collect($response->json('data'));
+        $this->assertTrue($items->contains(fn (array $row): bool => ($row['email'] ?? null) === $email));
+        foreach ($items as $row) {
+            $this->assertSame('dinas_tphp', $row['institution'] ?? null);
+        }
+    }
+
+    public function test_admin_can_update_user_institution(): void
+    {
+        $admin = User::where('email', 'admin@jagapadi.test')->firstOrFail();
+        $user = User::create([
+            'name' => 'Petugas Lama',
+            'email' => 'lama.'.uniqid().'@jagapadi.test',
+            'password' => bcrypt('rahasia123'),
+            'is_active' => true,
+            'role' => 'petugas',
+        ]);
+
+        $this->actingAs($admin)->putJson("/api/users/{$user->id}", [
+            'institution' => 'dinas_tphp',
+        ])->assertStatus(200)->assertJsonPath('data.institution', 'dinas_tphp');
+
+        $user->refresh();
+        $this->assertSame('dinas_tphp', $user->institution);
+    }
+
     public function test_penonaktifan_akun_mencabut_token_dan_memblokir_sesi_aktif(): void
     {
         $admin = User::where('email', 'admin@jagapadi.test')->firstOrFail();

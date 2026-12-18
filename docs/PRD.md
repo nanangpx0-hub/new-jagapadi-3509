@@ -41,7 +41,7 @@ Sistem menggunakan `spatie/laravel-permission` dengan **5 role eksplisit**. Kepe
 1. **`admin` (Administrator Sistem):** Pemilik penuh sistem; mengelola pengguna, master wilayah, master OPT, memverifikasi/menolak/mengarsipkan laporan seluruh kabupaten, memantau *queue*/integrasi WebAPI BPS, dan melihat audit log.
 2. **`operator` (Operator Data Kabupaten):** Pengelola operasional harian; memverifikasi/menolak laporan petugas yang masuk (`Submitted`), mengelola master OPT & usulan OPT, serta mengimpor/memperbarui data pendukung (KSA, BPS, harga, iklim). Tidak mengelola akun pengguna atau konfigurasi sistem.
 3. **`statistisi` (Analis & Verifikator Statistik):** Konsumen analitik & penjaga kualitas data; memiliki akses baca global ke seluruh laporan resmi (`Submitted` & `Diverifikasi`), dashboard, peta PostGIS, evaluasi akurasi panen, **hak verifikasi kualitas laporan**, serta **ekspor data penuh (XLSX/CSV/PDF)**.
-4. **`petugas` (Petugas/Mitra Pengumpul Data Lapangan):** Ujung tombak pelaporan di lahan. Pada praktiknya role ini **diisi oleh mitra statistik BPS Kabupaten Jember** dan — sesuai rencana — oleh **PPL (Penyuluh Pertanian Lapangan) / petugas pengolah data tingkat kecamatan**. Membuat draf laporan (online maupun offline PWA), mengambil titik GPS & foto lapangan, mengirim (`submit`) dan memperbaiki laporan miliknya yang ditolak (`resubmit`), mengajukan usulan OPT baru, serta melihat dashboard/peta/riwayat **khusus laporan miliknya sendiri**.
+4. **`petugas` (Petugas/Mitra Pengumpul Data Lapangan):** Ujung tombak pelaporan di lahan. Pada praktiknya role ini **diisi oleh mitra statistik BPS Kabupaten Jember**, **PPL (Penyuluh Pertanian Lapangan) / petugas pengolah data tingkat kecamatan**, serta **Pengolah Data Dinas TPHP** (instansi `dinas_tphp`; dapat dipasangkan dengan role `viewer` sebagai akun dobel role, lihat §3.3). Membuat draf laporan (online maupun offline PWA), mengambil titik GPS & foto lapangan, mengirim (`submit`) dan memperbaiki laporan miliknya yang ditolak (`resubmit`), mengajukan usulan OPT baru, serta melihat dashboard/peta/riwayat **khusus laporan miliknya sendiri**.
 5. **`viewer` (Pimpinan / Eksekutif):** Konsumen informasi baca-saja (*read-only*); memantau KPI dashboard tingkat kabupaten/kecamatan/desa, peta sebaran interaktif, tren KSA/BPS/harga/iklim, dan mengunduh laporan ekspor resmi.
 
 ### 3.2 Matriks Permission per Modul
@@ -76,6 +76,14 @@ Keterangan:
 | **Impor KSA resmi** (`POST /api/v1/reference/ksa/import`, CSV) | `reference-data.manage` | **G** | **G** | **G** | — | — |
 | **Ekspor data mikro** (identitas petugas) | `exports.microdata` | **G** | **G** | **G** | — | — |
 | **Ekspor Data (XLSX, CSV, PDF)** | `exports.generate` | **G** | **G** | **G** | **O (Miliknya)** | **G** |
+
+### 3.3 Atribut Instansi, Akun Dobel Role, dan Pengolah Data Dinas TPHP
+
+- **Atribut `institution` pada pengguna.** Setiap akun memiliki atribut `institution` dengan nilai `bps` (bawaan) atau `dinas_tphp`. Atribut tersedia di API (`/api/auth/me`, `/api/users`), form Manajemen Pengguna (kolom dan filter Instansi), serta diteruskan ke laporan sebagai `reports.institution` (mewarisi instansi pelapor saat laporan dibuat). Daftar laporan (`GET /api/reports?institution=bps|dinas_tphp`) dan halaman Laporan menyediakan filter **Instansi** (Semua, BPS, Dinas TPHP) serta badge instansi pelapor.
+- **Akun dobel role `petugas` + `viewer`.** Akun Pengolah Data Dinas TPHP dapat memegang dua role sekaligus. Kewenangan adalah **gabungan (union) permission** dari kedua role tanpa permission baru: `reports.create`/`reports.submit` (pelaporan lapangan) sekaligus `dashboard.view`/`reference-data.view` (analitik, peta, ekspor). `isFieldOfficerOnly()` mengecualikan role `viewer`, sehingga akun ini tidak dibatasi ke laporan miliknya sendiri; `isOfficerAndViewer()` mendeteksi kombinasi tersebut.
+- **Perilaku antarmuka akun dobel role.** Menu **Buat Laporan Baru** dan **Lapor Lapangan (Mobile)** (`/m`) tetap tampil di samping menu analitik viewer (Rekap Fenomena BPS, Analisis Harga & Iklim, Data Strategis BPS, Master Wilayah & SLS). Halaman Laporan desktop dan mobile menyediakan pilihan **Semua laporan** vs **Laporan saya** (`mine=1`). Akun `petugas` murni tetap terkunci pada laporan miliknya.
+- **Validasi laporan lintas instansi.** Role `petugas` (termasuk milik Dinas TPHP) tidak memegang `reports.verify`; laporan yang berstatus `Submitted` tetap divalidasi oleh pengawas KSA (`petugas` + `operator`), `operator`, `admin`, atau `statistisi` BPS. Laporan milik sendiri tidak dapat divalidasi sendiri.
+- **Notifikasi BMKG.** Peringatan dini cuaca BMKG (`bmkg:fetch-alerts`) dikirim sebagai notifikasi in-app kepada pengguna aktif ber-role `petugas` yang kecamatan tugasnya (`assigned_district_id`) terdampak; dengan demikian petugas Dinas TPHP yang memegang role `petugas` dan memiliki kecamatan tugas ikut menerimanya.
 
 ---
 
@@ -301,8 +309,7 @@ Untuk menjamin keandalan di area persawahan Kabupaten Jember yang bersinyal lema
 1. **Durasi Sesi (`SESSION_LIFETIME`):**
    * Disetel ke **480 menit (8 jam)** dengan *sliding expiration* agar petugas lapangan cukup login satu kali di pagi hari sebelum berangkat ke sawah.
 2. **Reset Password:**
-   * Menggunakan mekanisme **Admin-Assisted Reset** (`POST /api/v1/users/{id}/reset-password` oleh `admin`), yang men-set password sementara dan mengaktifkan flag `must_change_password = true`.
-   * Saat pengguna dengan `must_change_password = true` login, seluruh endpoint selain `/api/v1/auth/me`, `/api/v1/auth/change-password`, dan `/api/v1/auth/logout` dikunci oleh middleware `EnsurePasswordChanged`.
+   * Menggunakan mekanisme **Admin-Assisted Reset** (`POST /api/v1/users/{id}/reset-password` oleh `admin`), yang menghasilkan sandi baru acak untuk disampaikan secara pribadi kepada pengguna tanpa mengunci akses aplikasi atau API (kewajiban ganti sandi paksa sudah dihapus; pengguna tetap dapat mengganti sandi secara sukarela melalui menu Akun).
 3. **Notifikasi (`notifications`):**
    * Fase 1–4 menggunakan **In-App Database Notifications** (tabel `notifications` dengan lonceng notifikasi & badge *unread* di header aplikasi).
    * Pemicu notifikasi otomatis:

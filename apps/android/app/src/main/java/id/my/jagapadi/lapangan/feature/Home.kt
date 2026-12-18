@@ -171,7 +171,7 @@ fun HomeScreen(nav: Navigator) {
             SectionCard(title = "Pintasan") {
                 ShortcutRow(Icons.Filled.MenuBook, "Katalog OPT") { nav.opts() }
                 ShortcutRow(Icons.Filled.AddCircleOutline, "Usulan OPT") { nav.proposals() }
-                ShortcutRow(Icons.Filled.Map, if (user?.canVerify == true) "Peta Laporan" else "Peta Laporan Saya") { nav.map() }
+                ShortcutRow(Icons.Filled.Map, if (user?.canSeeCrossUserReports == true) "Peta Laporan" else "Peta Laporan Saya") { nav.map() }
             }
             if (latest.isNotEmpty()) {
                 Text(

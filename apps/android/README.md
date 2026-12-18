@@ -1,6 +1,6 @@
 # JAGAPADI Lapangan (Android)
 
-Aplikasi Android native (Kotlin + Jetpack Compose) untuk role **petugas**, termasuk pengawas KSA (petugas + operator) yang juga bisa memvalidasi laporan. Memakai API Laravel yang sama dengan versi web.
+Aplikasi Android native (Kotlin + Jetpack Compose) untuk role **petugas**, baik petugas BPS maupun petugas Dinas TPHP, termasuk pengawas KSA (petugas + operator) yang juga bisa memvalidasi laporan. Akun dobel role (petugas + viewer) dapat melihat laporan sendiri sekaligus laporan terverifikasi kabupaten tanpa hak validasi. Memakai API Laravel yang sama dengan versi web.
 
 ## Membangun
 

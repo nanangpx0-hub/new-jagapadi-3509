@@ -32,12 +32,12 @@ Untuk menjalankan tanpa prompt, isi environment `PENGAWAS_INITIAL_PASSWORD` lalu
 
 | Kondisi akun | Yang dilakukan |
 |---|---|
-| Belum ada | Dibuat aktif, dua role, wajib ganti sandi saat login pertama |
+| Belum ada | Dibuat aktif dengan dua role langsung siap digunakan |
 | Sudah ada, role kurang | Role ditambah; sandi dan role lama tidak diubah |
 | Sudah ada dan lengkap | Tidak diubah |
 | Nonaktif atau terhapus | Dilewati dan dilaporkan |
 
-Impor aman diulang. Bila sumber bermasalah (nama tanpa email, email tidak valid, satu email dengan dua nama), seluruh impor dibatalkan. Opsi `--no-force-change` meniadakan kewajiban ganti sandi.
+Impor aman diulang. Bila sumber bermasalah (nama tanpa email, email tidak valid, satu email dengan dua nama), seluruh impor dibatalkan. Opsi `--no-force-change` dipertahankan sebagai opsi kompatibilitas (wajib ganti sandi sudah dinonaktifkan).
 
 `petugas:import` tidak lagi menyentuh akun pengawas, sehingga sandi bersama petugas tidak menimpa sandi mereka.
 
@@ -46,10 +46,10 @@ Impor aman diulang. Bila sumber bermasalah (nama tanpa email, email tidak valid,
 Impor tidak mengubah sandi akun yang sudah ada. Untuk mengatur ulang sandi semua pengawas sekaligus, jalankan satu baris ini di PC server, lalu ketik sandinya saat diminta:
 
 ```powershell
-cd C:\laragon\www\new-jagapadi-3509\apps\api; $env:SANDI_PENGAWAS = Read-Host 'Sandi pengawas'; & (Get-ChildItem 'C:\laragon\bin\php\php-8.3*\php.exe' | Select-Object -Last 1).FullName artisan tinker --execute="`$p = getenv('SANDI_PENGAWAS'); if (strlen(`$p) < 8) { echo 'Sandi minimal 8 karakter'; return; } `$u = App\Models\User::role('petugas')->get()->filter(fn (`$x) => `$x->hasRole('operator')); `$u->each(function (`$x) use (`$p) { `$x->forceFill(['password' => `$p, 'must_change_password' => true])->save(); `$x->tokens()->delete(); }); echo 'Sandi diatur untuk ' . `$u->count() . ' pengawas';"; Remove-Item Env:SANDI_PENGAWAS
+cd C:\laragon\www\new-jagapadi-3509\apps\api; $env:SANDI_PENGAWAS = Read-Host 'Sandi pengawas'; & (Get-ChildItem 'C:\laragon\bin\php\php-8.3*\php.exe' | Select-Object -Last 1).FullName artisan tinker --execute="`$p = getenv('SANDI_PENGAWAS'); if (strlen(`$p) < 8) { echo 'Sandi minimal 8 karakter'; return; } `$u = App\Models\User::role('petugas')->get()->filter(fn (`$x) => `$x->hasRole('operator')); `$u->each(function (`$x) use (`$p) { `$x->forceFill(['password' => `$p, 'must_change_password' => false])->save(); `$x->tokens()->delete(); }); echo 'Sandi diatur untuk ' . `$u->count() . ' pengawas';"; Remove-Item Env:SANDI_PENGAWAS
 ```
 
-Semua akun yang punya role petugas **dan** operator ikut berubah, termasuk yang sudah mengganti sandinya sendiri. Aplikasi Android mereka keluar, dan sandi wajib diganti saat masuk berikutnya. Sandi terlihat di layar saat diketik. Untuk satu orang, pakai **Reset sandi** di Manajemen Pengguna.
+Semua akun yang punya role petugas **dan** operator ikut berubah, termasuk yang sudah mengganti sandinya sendiri. Aplikasi Android mereka keluar dan mereka dapat langsung masuk kembali memakai sandi baru tersebut. Sandi terlihat di layar saat diketik. Untuk satu orang, pakai **Reset sandi** di Manajemen Pengguna.
 
 ## Perubahan sistem
 

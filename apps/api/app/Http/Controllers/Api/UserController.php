@@ -43,6 +43,14 @@ final class UserController extends Controller
             });
         }
 
+        if ($institution = trim((string) $request->query('institution', ''))) {
+            if (in_array($institution, User::INSTITUTIONS, true)) {
+                $query->where('institution', $institution);
+            } else {
+                $query->whereRaw('1 = 0');
+            }
+        }
+
         $users = $query->paginate($perPage);
 
         return response()->json([
@@ -71,6 +79,7 @@ final class UserController extends Controller
             'password' => ['required', 'string', 'min:8'],
             'role' => ['required', 'string', Rule::in(self::ROLES)],
             'assigned_district_id' => ['nullable', 'exists:districts,id'],
+            'institution' => ['sometimes', 'string', Rule::in(User::INSTITUTIONS)],
         ]);
 
         /** @var User $actor */
@@ -89,10 +98,10 @@ final class UserController extends Controller
             'mitra_code' => $validated['mitra_code'] ?? null,
             'password' => bcrypt($validated['password']),
             'is_active' => true,
-            // Sandi awal ditentukan admin -> pengguna wajib menggantinya saat login pertama.
-            'must_change_password' => true,
+            'must_change_password' => false,
             'assigned_district_id' => $validated['assigned_district_id'] ?? null,
             'created_by' => $actor->id,
+            'institution' => $validated['institution'] ?? User::INSTITUTION_BPS,
         ]);
         $user->save();
         $user->assignRole($validated['role']);
@@ -138,6 +147,7 @@ final class UserController extends Controller
             'mitra_code' => ['sometimes', 'nullable', 'string', 'max:50', Rule::unique('users', 'mitra_code')->ignore($user->id)],
             'role' => ['sometimes', 'string', Rule::in(self::ROLES)],
             'assigned_district_id' => ['sometimes', 'nullable', 'exists:districts,id'],
+            'institution' => ['sometimes', 'string', Rule::in(User::INSTITUTIONS)],
         ]);
 
         if (isset($validated['role']) && $validated['role'] === 'superadmin' && ! $actor->hasRole('superadmin')) {
@@ -201,7 +211,7 @@ final class UserController extends Controller
     }
 
     /**
-     * Reset kata sandi ke sandi sementara acak (wajib ganti saat login berikutnya).
+     * Reset kata sandi ke sandi baru acak.
      * Sandi sementara hanya dikembalikan sekali di respons ini dan tidak disimpan
      * dalam bentuk teks biasa di mana pun.
      */
@@ -218,7 +228,7 @@ final class UserController extends Controller
 
         $user->forceFill([
             'password' => bcrypt($temporaryPassword),
-            'must_change_password' => true,
+            'must_change_password' => false,
         ])->save();
 
         $this->revokeSessionsAndTokens($user);
@@ -228,7 +238,7 @@ final class UserController extends Controller
 
         return response()->json([
             'status' => 'ok',
-            'message' => 'Kata sandi direset. Sampaikan sandi sementara ini kepada pengguna; pengguna wajib menggantinya saat login.',
+            'message' => 'Kata sandi direset. Sampaikan sandi baru ini secara pribadi kepada pengguna.',
             'temporary_password' => $temporaryPassword,
         ]);
     }
@@ -291,8 +301,9 @@ final class UserController extends Controller
             'phone' => $user->phone,
             'nip' => $user->nip,
             'mitra_code' => $user->mitra_code,
+            'institution' => $user->institution ?? User::INSTITUTION_BPS,
             'is_active' => (bool) $user->is_active,
-            'must_change_password' => (bool) $user->must_change_password,
+            'must_change_password' => false,
             'assigned_district_id' => $user->assigned_district_id,
             'assigned_district' => $user->assignedDistrict ? [
                 'id' => $user->assignedDistrict->id,

@@ -8,6 +8,7 @@ import { Skeleton } from '@/components/ui/skeleton';
 import { listReports, publicPhotoUrl } from '../lib/api';
 import { useAuth } from '../lib/auth';
 import { REPORT_TYPE_LABEL, type Report, type ReportStatus, type ReportType } from '../lib/types';
+import { isFieldOfficerOnly, isOfficerAndViewer } from '../lib/roles';
 
 /** Ikon jenis laporan; dipakai sebagai thumbnail karena daftar laporan dari API tidak menyertakan foto. */
 const TYPE_ICON: Record<ReportType, LucideIcon> = {
@@ -47,11 +48,14 @@ function locationLabel(report: Report): string {
 }
 
 export function MobileReportsPage() {
-  const { hasPermission } = useAuth();
-  // Validator (pengawas) melihat semua laporan dan bisa menyaring miliknya sendiri.
-  const canVerify = hasPermission('reports.verify');
+  const { user } = useAuth();
+  // Petugas lapangan murni selalu melihat laporannya sendiri. Pengawas, operator,
+  // dan akun dobel role petugas+viewer dapat berpindah antara semua laporan dan miliknya.
+  const officerOnly = isFieldOfficerOnly(user?.roles);
+  const dualRole = isOfficerAndViewer(user?.roles);
+  const canChooseScope = !officerOnly;
   const [searchParams, setSearchParams] = useSearchParams();
-  const mine = !canVerify || searchParams.get('mine') === '1';
+  const mine = officerOnly || searchParams.get('mine') === '1';
   const rawStatus = searchParams.get('status');
   const activeStatus: 'all' | ReportStatus =
     rawStatus === 'Draf' ||
@@ -98,11 +102,14 @@ export function MobileReportsPage() {
       <div>
         <h1 className="font-display text-2xl font-bold tracking-tight text-tinta">{mine ? 'Laporan Saya' : 'Semua Laporan'}</h1>
         <p className="mt-0.5 text-xs text-tinta2">
-          {mine ? 'Pantau status laporan yang Anda kirim dari lapangan.' : 'Buka laporan berstatus Dikirim untuk memvalidasinya.'}
+          {mine
+            ? 'Pantau status laporan yang Anda kirim dari lapangan.'
+            : 'Buka laporan berstatus Dikirim untuk memvalidasinya.'}
+          {dualRole ? ' Akun petugas + viewer.' : ''}
         </p>
       </div>
 
-      {canVerify && (
+      {canChooseScope && (
         <div className="grid grid-cols-2 gap-2" role="group" aria-label="Cakupan laporan">
           {[false, true].map((value) => (
             <Button
