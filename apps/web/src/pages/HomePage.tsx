@@ -11,6 +11,7 @@ import {
 import { Link, useNavigate } from 'react-router-dom';
 import { useQuery } from '@tanstack/react-query';
 import { BmkgForecastPanel } from '../components/BmkgForecastPanel';
+import { AdminViewerDashboard } from '../components/dashboard/AdminViewerDashboard';
 import { KpiCard } from '../components/KpiCard';
 import { MapLegend, MapView } from '../components/MapView';
 import { Panel } from '../components/Panel';
@@ -18,7 +19,7 @@ import { Button } from '@/components/ui/button';
 import { StatusBadge } from '../components/StatusBadge';
 import { listReports } from '../lib/api';
 import { useAuth } from '../lib/auth';
-import { isFieldOfficerOnly } from '../lib/roles';
+import { isAdminOrViewer, isFieldOfficerOnly } from '../lib/roles';
 import { REPORT_TYPE_LABEL, type Report } from '../lib/types';
 
 function greeting(): string {
@@ -68,6 +69,11 @@ export function HomePage() {
   const navigate = useNavigate();
   const isVerifier = hasPermission('reports.verify');
   const isPetugas = isFieldOfficerOnly(user?.roles);
+  const isExecutive = isAdminOrViewer(user?.roles);
+
+  if (isExecutive) {
+    return <AdminViewerDashboard />;
+  }
 
   const recent = useQuery({
     queryKey: ['reports', { page: 1, scope: isPetugas ? user?.id : 'all' }],

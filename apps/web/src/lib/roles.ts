@@ -14,3 +14,8 @@ const VIEW_ALL_ROLES = ['superadmin', 'admin', 'operator', 'statistisi'];
 export function isFieldOfficerOnly(roles: readonly string[] | undefined): boolean {
   return !!roles?.includes('petugas') && !roles.some((role) => VIEW_ALL_ROLES.includes(role));
 }
+
+/** Role yang menggunakan dashboard analitik eksekutif (Admin & Viewer). */
+export function isAdminOrViewer(roles: readonly string[] | undefined): boolean {
+  return !!roles?.some((role) => role === 'admin' || role === 'viewer');
+}

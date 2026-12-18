@@ -9,6 +9,7 @@ use App\Http\Controllers\Api\AuthController;
 use App\Http\Controllers\Api\BmkgController;
 use App\Http\Controllers\Api\BpsIndicatorController;
 use App\Http\Controllers\Api\ClimateController;
+use App\Http\Controllers\Api\DashboardAnalyticsController;
 use App\Http\Controllers\Api\DistrictController;
 use App\Http\Controllers\Api\ExtPriceController;
 use App\Http\Controllers\Api\HealthController;
@@ -162,6 +163,8 @@ Route::middleware(['auth:sanctum', 'password.changed', 'ai.readonly'])->group(fu
     Route::prefix('v1/analytics')->group(function () {
         Route::get('/accuracy', [AnalyticsController::class, 'accuracy'])
             ->middleware('permission:dashboard.view')->name('analytics.accuracy');
+        Route::get('/dashboard-summary', [DashboardAnalyticsController::class, 'summary'])
+            ->middleware('permission:dashboard.view')->name('analytics.dashboard-summary');
         Route::get('/mitra-workload', [AnalyticsController::class, 'mitraWorkload'])
             ->middleware('permission:reports.verify|periods.close')->name('analytics.mitra-workload');
         Route::get('/monitoring', [AnalyticsController::class, 'monitoring'])
