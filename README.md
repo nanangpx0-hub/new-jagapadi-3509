@@ -125,6 +125,8 @@ Lihat panduan terinci pada folder `docs/`:
 - **[`docs/DOKUMENTASI_SISTEM_V3.md`](docs/DOKUMENTASI_SISTEM_V3.md)** — **Dokumentasi Utama Sistem & Integrasi BPS Jember**
 - [`docs/PANDUAN-PENGGUNA-PETUGAS-PENGAWAS.md`](docs/PANDUAN-PENGGUNA-PETUGAS-PENGAWAS.md) — Panduan pakai untuk petugas, pengawas, dan admin
 - [`docs/ANALISIS-AKUN-DINAS-TPHP.md`](docs/ANALISIS-AKUN-DINAS-TPHP.md) — Akun Pengolah Data Dinas TPHP (`institution`, dobel role `petugas` + `viewer`, dan perintah `tphp:import`)
+- [`docs/ANALISIS-ANDROID-JAGAPADI.md`](docs/ANALISIS-ANDROID-JAGAPADI.md) — Analisis aplikasi Android JAGAPADI (Kotlin + Jetpack Compose) dan implementasi versi Flutter baru (`apps/flutter`)
+- [`apps/flutter/README.md`](apps/flutter/README.md) — Aplikasi Flutter JAGAPADI Lapangan (Android + Web): fitur, perbaikan P1, dan cara menjalankan
 - [`docs/ANALISIS-AKUN-DUMMY-DINAS-TPHP.md`](docs/ANALISIS-AKUN-DUMMY-DINAS-TPHP.md) — Akun dummy Dinas TPHP (petugas pelapor dan viewer): analisis, perintah `akun:dummy-tphp`, langkah produksi
 - [`docs/PENGAWAS-KSA.md`](docs/PENGAWAS-KSA.md) — Akun pengawas KSA (petugas + operator): impor, hak akses, pemasangan
 - [`docs/BLUEPRINT.md`](docs/BLUEPRINT.md) — Arsitektur & model data terpadu
