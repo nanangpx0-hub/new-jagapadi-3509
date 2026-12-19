@@ -17,8 +17,12 @@ class DatabaseSeeder extends Seeder
             RolePermissionSeeder::class,
             UserSeeder::class,
             DistrictVillageSeeder::class,
+            KemendagriCodeSeeder::class,
             OptSeeder::class,
             KsaMonthlySeeder::class,
+            KsaPhaseSeeder::class,
+            CropPhaseSeeder::class,
+            CommoditySeeder::class,
         ]);
     }
 }

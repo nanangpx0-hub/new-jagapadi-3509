@@ -15,9 +15,13 @@ class KsaMonthlySeeder extends Seeder
         $districts = District::orderBy('code')->get();
         $year = 2026;
 
+        // PERINGATAN: data ini adalah SIMULASI untuk pengembangan, BUKAN angka BPS.
+        // Rumus di bawah tidak mengikuti konsep KSA (luas panen KSA berasal dari
+        // proporsi titik amatan berfase panen, bukan pengurangan luas tanam).
+        // Lihat docs/ANALISIS-BPS-3509-2026-11-18.md temuan 3.1.
         foreach ($districts as $index => $district) {
             $seed = (int) substr($district->code, -3);
-            // Beberapa kecamatan sengaja diberi angka Puso > 0 agar deteksi anomali teruji.
+            // Beberapa kecamatan sengaja diberi angka Puso > 0 agar deteksi anomali teruji (simulasi).
             $puso = $index % 7 === 0 ? round(5 + ($index % 5) * 1.5, 2) : 0.0;
 
             for ($month = 1; $month <= 11; $month++) {
@@ -39,6 +43,10 @@ class KsaMonthlySeeder extends Seeder
                         'puso_area_ha' => $puso,
                         'harvest_area_ha' => $harvest,
                         'estimated_production_ton' => $production,
+                        'source' => 'seeder_simulasi',
+                        'release_status' => 'simulasi',
+                        'released_at' => null,
+                        'data_version' => 'dummy-2026.1',
                     ]
                 );
             }

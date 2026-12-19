@@ -25,6 +25,7 @@ final class AuthController extends Controller
         $validated = $request->validate([
             'email' => ['required', 'string', 'email'],
             'password' => ['required', 'string'],
+            'client' => ['sometimes', 'nullable', 'string', 'in:web,android'],
         ]);
 
         $throttleKey = 'login-attempt:'.strtolower($validated['email']).'|'.$request->ip();
@@ -38,7 +39,7 @@ final class AuthController extends Controller
         }
 
         /** @var User|null $user */
-        $user = User::where('email', $validated['email'])->first();
+        $user = User::where('email', strtolower($validated['email']))->first();
 
         if (! $user || ! Hash::check($validated['password'], $user->password)) {
             RateLimiter::hit($throttleKey, 60);
@@ -60,14 +61,19 @@ final class AuthController extends Controller
         //    (klien eksternal/test) berjalan murni dengan bearer token.
         if ($request->hasSession()) {
             Auth::guard('web')->attempt([
-                'email' => $validated['email'],
+                'email' => $user->email,
                 'password' => $validated['password'],
             ], true);
             $request->session()->regenerate();
         }
 
-        // 2) Token tetap diterbitkan untuk klien eksternal (opsional, BLUEPRINT §2 & §7)
-        $token = $user->createToken('jagapadi-auth-token')->plainTextToken;
+        // 2) Token tetap diterbitkan untuk klien eksternal (opsional, BLUEPRINT §2 & §7).
+        //    Satu token per jenis klien: login ulang di klien yang sama mengganti token lamanya,
+        //    tetapi login di web tidak memutus sesi aplikasi Android (dan sebaliknya).
+        //    Token bernama lain (mis. sidecar AI) tetap hidup.
+        $tokenName = ($validated['client'] ?? null) === 'android' ? 'jagapadi-android' : 'jagapadi-auth-token';
+        $user->tokens()->where('name', $tokenName)->delete();
+        $token = $user->createToken($tokenName)->plainTextToken;
 
         activity('auth')->causedBy($user)->event('login')->log('Pengguna masuk ke sistem.');
 
@@ -81,7 +87,7 @@ final class AuthController extends Controller
                 'email' => $user->email,
                 'phone' => $user->phone,
                 'nip' => $user->nip,
-                'must_change_password' => $user->must_change_password,
+                'must_change_password' => false,
                 'theme_preference' => $user->theme_preference,
                 'assigned_district_id' => $user->assigned_district_id,
                 'assigned_district' => $user->assignedDistrict ? [
@@ -91,6 +97,7 @@ final class AuthController extends Controller
                 ] : null,
                 'roles' => $user->getRoleNames(),
                 'permissions' => $user->getAllPermissions()->pluck('name'),
+                'institution' => $user->institution ?? User::INSTITUTION_BPS,
             ],
         ]);
     }
@@ -132,7 +139,7 @@ final class AuthController extends Controller
                 'email' => $user->email,
                 'phone' => $user->phone,
                 'nip' => $user->nip,
-                'must_change_password' => $user->must_change_password,
+                'must_change_password' => false,
                 'theme_preference' => $user->theme_preference,
                 'assigned_district_id' => $user->assigned_district_id,
                 'assigned_district' => $user->assignedDistrict ? [
@@ -142,6 +149,7 @@ final class AuthController extends Controller
                 ] : null,
                 'roles' => $user->getRoleNames(),
                 'permissions' => $user->getAllPermissions()->pluck('name'),
+                'institution' => $user->institution ?? User::INSTITUTION_BPS,
             ],
         ]);
     }
@@ -177,7 +185,7 @@ final class AuthController extends Controller
     {
         $validated = $request->validate([
             'current_password' => ['required', 'string'],
-            'password' => ['required', 'string', 'min:8', 'confirmed'],
+            'password' => ['required', 'string', 'min:8', 'confirmed', 'different:current_password'],
         ]);
 
         /** @var User $user */
@@ -193,6 +201,13 @@ final class AuthController extends Controller
             'password' => Hash::make($validated['password']),
             'must_change_password' => false,
         ]);
+
+        $currentToken = $request->user()?->currentAccessToken();
+        if ($currentToken instanceof PersonalAccessToken) {
+            $user->tokens()->where('id', '!=', $currentToken->id)->delete();
+        } else {
+            $user->tokens()->delete();
+        }
 
         activity('auth')->causedBy($user)->performedOn($user)->event('change_password')
             ->log('Kata sandi pengguna diubah.');

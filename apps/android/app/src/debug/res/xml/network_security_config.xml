@@ -1,0 +1,1 @@
+<network-security-config><!-- Hanya build debug: server dev lokal memakai HTTP. --><base-config cleartextTrafficPermitted="true" /></network-security-config>

@@ -1,0 +1,246 @@
+{
+  "laporan_dibuat": [
+    {
+      "id": "16474",
+      "nama": "Contoh - Sawah Blok Barat 0811",
+      "status": "Dikirim"
+    },
+    {
+      "id": null,
+      "nama": "Contoh - Antrian Offline",
+      "status": "Dikirim (lewat antrian offline, 2 laporan, nomor tidak dicatat)"
+    }
+  ],
+  "langkah_gagal": [],
+  "gambar": [
+    {
+      "file": "01-login-kosong.png",
+      "bagian": "Masuk",
+      "judul_langkah": "Halaman masuk",
+      "keterangan": "Buka alamat JAGAPADI di peramban HP. Isi kolom Email dan Kata sandi, lalu ketuk tombol Masuk."
+    },
+    {
+      "file": "02-login-terisi.png",
+      "bagian": "Masuk",
+      "judul_langkah": "Isi email dan kata sandi",
+      "keterangan": "Kata sandi tampil sebagai titik-titik. Ketuk ikon mata bila ingin melihatnya, lalu ketuk Masuk."
+    },
+    {
+      "file": "03-beranda.png",
+      "bagian": "Beranda",
+      "judul_langkah": "Beranda petugas",
+      "keterangan": "Beranda menampilkan ringkasan laporan dan pintasan. Menu bawah berisi Beranda, Laporan, Baru, Antrian, dan Akun."
+    },
+    {
+      "file": "04-laporan-baru-kosong.png",
+      "bagian": "Buat laporan",
+      "judul_langkah": "Formulir laporan baru",
+      "keterangan": "Ketuk Baru di menu bawah untuk membuka formulir Laporan Baru. Foto dan titik GPS wajib saat mengirim."
+    },
+    {
+      "file": "05-lokasi-wilayah.png",
+      "bagian": "Buat laporan",
+      "judul_langkah": "Pilih kecamatan dan desa",
+      "keterangan": "Pada Lokasi & Wilayah pilih Kecamatan lalu Desa / Kelurahan, kemudian isi Nama lokasi / blok dan Alamat / patokan."
+    },
+    {
+      "file": "06-pilih-sls.png",
+      "bagian": "Buat laporan",
+      "judul_langkah": "Pilih SLS / Dusun (opsional)",
+      "keterangan": "Ketuk kolom SLS / Dusun / RW (opsional) dan pilih dari daftar yang muncul. Bagian ini boleh dilewati."
+    },
+    {
+      "file": "07-ambil-gps.png",
+      "bagian": "Buat laporan",
+      "judul_langkah": "Ambil titik GPS",
+      "keterangan": "Pilih Ambil Otomatis lalu ketuk Ambil Titik Saat Ini. Izinkan akses lokasi; kolom Garis lintang dan Garis bujur terisi sendiri."
+    },
+    {
+      "file": "08-jenis-laporan.png",
+      "bagian": "Buat laporan",
+      "judul_langkah": "Pilih jenis laporan",
+      "keterangan": "Pada Detail Laporan ketuk Jenis laporan lalu pilih salah satu, misalnya Hama & Penyakit. Isian rincian muncul sesuai jenis yang dipilih."
+    },
+    {
+      "file": "09-pilih-opt.png",
+      "bagian": "Buat laporan",
+      "judul_langkah": "Cari dan pilih OPT",
+      "keterangan": "Ketik nama hama atau penyakit pada kolom OPT, lalu ketuk salah satu hasil pencarian."
+    },
+    {
+      "file": "10-rincian-hama.png",
+      "bagian": "Buat laporan",
+      "judul_langkah": "Isi rincian hama",
+      "keterangan": "Isi Intensitas serangan dan Luas terserang (ha). Kolom bertanda * wajib diisi."
+    },
+    {
+      "file": "11-foto-terunggah.png",
+      "bagian": "Buat laporan",
+      "judul_langkah": "Tambah foto bukti",
+      "keterangan": "Ketuk kotak Ketuk untuk mengambil / memilih foto untuk memotret atau memilih foto. Foto tampil sebagai pratinjau; ketuk ikon tempat sampah untuk membuangnya."
+    },
+    {
+      "file": "12-tombol-simpan-kirim.png",
+      "bagian": "Buat laporan",
+      "judul_langkah": "Simpan Draf atau Kirim Laporan",
+      "keterangan": "Di bagian paling bawah tersedia Simpan Draf (simpan dulu) dan Kirim Laporan (langsung kirim). Pastikan foto dan titik GPS sudah ada."
+    },
+    {
+      "file": "13-laporan-terkirim.png",
+      "bagian": "Buat laporan",
+      "judul_langkah": "Laporan berhasil dikirim",
+      "keterangan": "Setelah Kirim Laporan, halaman rincian terbuka dan laporan berstatus Dikirim. Nomor laporan terbit otomatis."
+    },
+    {
+      "file": "14-daftar-laporan.png",
+      "bagian": "Laporan saya",
+      "judul_langkah": "Daftar Laporan Saya",
+      "keterangan": "Menu Laporan menampilkan semua laporan yang Anda kirim beserta statusnya."
+    },
+    {
+      "file": "15-filter-ditolak.png",
+      "bagian": "Laporan saya",
+      "judul_langkah": "Saring berdasarkan status",
+      "keterangan": "Ketuk tab status (Semua, Draf, Dikirim, Ditolak, Diverifikasi) untuk menyaring. Tab Ditolak menampilkan laporan yang perlu diperbaiki."
+    },
+    {
+      "file": "16-detail-laporan.png",
+      "bagian": "Laporan saya",
+      "judul_langkah": "Rincian laporan",
+      "keterangan": "Ketuk satu laporan di daftar untuk membukanya. Bagian atas memuat status, Foto Bukti, dan data Lokasi."
+    },
+    {
+      "file": "16b-detail-laporan-bawah.png",
+      "bagian": "Laporan saya",
+      "judul_langkah": "Rincian laporan bagian bawah",
+      "keterangan": "Geser ke bawah untuk melihat Waktu, rincian Hama & Penyakit, Catatan, dan hasil Validasi Laporan."
+    },
+    {
+      "file": "17-ditolak-alasan.png",
+      "bagian": "Perbaiki laporan ditolak",
+      "judul_langkah": "Baca alasan penolakan",
+      "keterangan": "Laporan berstatus Ditolak menampilkan kotak Alasan penolakan dari verifikator. Baca dahulu apa yang harus diperbaiki."
+    },
+    {
+      "file": "18-tombol-perbaiki.png",
+      "bagian": "Perbaiki laporan ditolak",
+      "judul_langkah": "Ketuk Perbaiki",
+      "keterangan": "Geser ke bawah lalu ketuk tombol Perbaiki untuk membuka formulir perbaikan."
+    },
+    {
+      "file": "19-form-perbaikan.png",
+      "bagian": "Perbaiki laporan ditolak",
+      "judul_langkah": "Formulir perbaikan",
+      "keterangan": "Isian laporan lama sudah terisi. Ubah bagian yang salah sesuai alasan penolakan."
+    },
+    {
+      "file": "20-foto-lama.png",
+      "bagian": "Perbaiki laporan ditolak",
+      "judul_langkah": "Foto lama laporan",
+      "keterangan": "Foto yang sudah tersimpan tampil di Foto Bukti Lapangan. Ketuk ikon tempat sampah di pojok foto untuk menghapusnya."
+    },
+    {
+      "file": "21-foto-dihapus-urungkan.png",
+      "bagian": "Perbaiki laporan ditolak",
+      "judul_langkah": "Foto lama ditandai hapus",
+      "keterangan": "Muncul keterangan \"foto lama akan dihapus\". Ketuk Urungkan bila salah hapus."
+    },
+    {
+      "file": "22-foto-baru-perbaikan.png",
+      "bagian": "Perbaiki laporan ditolak",
+      "judul_langkah": "Tambah foto pengganti",
+      "keterangan": "Ketuk kotak foto untuk menambah foto baru sebagai pengganti. Pratinjau foto baru tampil di bawah foto lama."
+    },
+    {
+      "file": "23-kirim-ulang.png",
+      "bagian": "Perbaiki laporan ditolak",
+      "judul_langkah": "Kirim ulang untuk verifikasi",
+      "keterangan": "Setelah selesai, ketuk Kirim Ulang untuk Verifikasi agar laporan diperiksa kembali. (Pada contoh ini tidak dikirim.)"
+    },
+    {
+      "file": "24-indikator-offline.png",
+      "bagian": "Tanpa sinyal",
+      "judul_langkah": "Indikator Offline",
+      "keterangan": "Bila sinyal hilang, lencana di bagian atas berubah menjadi Offline. Laporan tetap bisa diisi dan akan disimpan di perangkat."
+    },
+    {
+      "file": "25-masuk-antrian.png",
+      "bagian": "Tanpa sinyal",
+      "judul_langkah": "Laporan masuk antrian",
+      "keterangan": "Saat offline, ketuk Kirim Laporan: muncul pesan bahwa laporan masuk antrian sinkron dan akan terkirim otomatis saat online."
+    },
+    {
+      "file": "26-antrian-menunggu.png",
+      "bagian": "Tanpa sinyal",
+      "judul_langkah": "Halaman Antrian",
+      "keterangan": "Menu Antrian menampilkan laporan berstatus Menunggu. Tombol Sinkronkan sekarang aktif lagi setelah sinyal kembali."
+    },
+    {
+      "file": "27-draf-pesan.png",
+      "bagian": "Tanpa sinyal",
+      "judul_langkah": "Simpan Draf saat offline",
+      "keterangan": "Saat offline, ketuk Simpan Draf: muncul pesan Draf tersimpan di perangkat ini. Draf belum dikirim ke server."
+    },
+    {
+      "file": "27b-draf-di-perangkat.png",
+      "bagian": "Tanpa sinyal",
+      "judul_langkah": "Draf di perangkat",
+      "keterangan": "Draf yang disimpan di HP muncul di bagian Draf di perangkat, dengan tombol Unggah ke server dan Hapus."
+    },
+    {
+      "file": "28-setelah-sinkron.png",
+      "bagian": "Tanpa sinyal",
+      "judul_langkah": "Setelah sinyal kembali",
+      "keterangan": "Begitu online, laporan di antrian terkirim otomatis (atau ketuk Sinkronkan sekarang). Antrian menjadi kosong atau berstatus Terkirim."
+    },
+    {
+      "file": "29-akun.png",
+      "bagian": "Akun",
+      "judul_langkah": "Halaman Akun",
+      "keterangan": "Menu Akun memuat profil, pilihan Tampilan (Sawah, Putih, Gelap), Ganti kata sandi, Buka versi desktop, dan Keluar."
+    },
+    {
+      "file": "30-tema-gelap.png",
+      "bagian": "Akun",
+      "judul_langkah": "Mode tampilan gelap",
+      "keterangan": "Pada Tampilan ketuk Sawah, Putih, atau Gelap untuk mengganti tema, misalnya Gelap agar nyaman dipakai malam hari."
+    },
+    {
+      "file": "31-ganti-sandi.png",
+      "bagian": "Akun",
+      "judul_langkah": "Formulir ganti kata sandi",
+      "keterangan": "Ketuk Ganti kata sandi untuk membuka formulirnya: isi kata sandi lama dan kata sandi baru lalu simpan."
+    },
+    {
+      "file": "32-tombol-keluar.png",
+      "bagian": "Akun",
+      "judul_langkah": "Keluar dari aplikasi",
+      "keterangan": "Ketuk Keluar bila selesai bertugas atau memakai HP bersama, supaya akun tidak terbuka orang lain."
+    },
+    {
+      "file": "d01-login.png",
+      "bagian": "Tampilan di komputer",
+      "judul_langkah": "Halaman masuk (desktop)",
+      "keterangan": "Di komputer, buka alamat JAGAPADI lalu isi Email dan Kata sandi, kemudian klik Masuk."
+    },
+    {
+      "file": "d02-beranda.png",
+      "bagian": "Tampilan di komputer",
+      "judul_langkah": "Beranda desktop",
+      "keterangan": "Beranda desktop menampilkan ringkasan dan menu samping."
+    },
+    {
+      "file": "d03-daftar-laporan.png",
+      "bagian": "Tampilan di komputer",
+      "judul_langkah": "Daftar laporan (desktop)",
+      "keterangan": "Menu Laporan memuat tabel laporan beserta status dan penyaringnya."
+    },
+    {
+      "file": "d04-form-laporan.png",
+      "bagian": "Tampilan di komputer",
+      "judul_langkah": "Formulir laporan (desktop)",
+      "keterangan": "Isian sama dengan versi HP; panel Kirim Laporan dengan tombol Simpan Draf dan Kirim Laporan ada di sisi kanan."
+    }
+  ],
+  "catatan": "Draf \"Contoh - Draf Perangkat\" hanya tersimpan di IndexedDB sesi Playwright (tidak ada di server). Laporan Ditolak 16472 tidak diubah/dikirim ulang."
+}

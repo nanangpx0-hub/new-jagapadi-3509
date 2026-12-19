@@ -10,12 +10,16 @@ import {
 } from 'lucide-react';
 import { Link, useNavigate } from 'react-router-dom';
 import { useQuery } from '@tanstack/react-query';
+import { BmkgForecastPanel } from '../components/BmkgForecastPanel';
+import { AdminViewerDashboard } from '../components/dashboard/AdminViewerDashboard';
 import { KpiCard } from '../components/KpiCard';
 import { MapLegend, MapView } from '../components/MapView';
 import { Panel } from '../components/Panel';
+import { Button } from '@/components/ui/button';
 import { StatusBadge } from '../components/StatusBadge';
 import { listReports } from '../lib/api';
 import { useAuth } from '../lib/auth';
+import { isAdminOrViewer, isFieldOfficerOnly } from '../lib/roles';
 import { REPORT_TYPE_LABEL, type Report } from '../lib/types';
 
 function greeting(): string {
@@ -64,10 +68,21 @@ export function HomePage() {
   const { user, hasPermission } = useAuth();
   const navigate = useNavigate();
   const isVerifier = hasPermission('reports.verify');
+  const isPetugas = isFieldOfficerOnly(user?.roles);
+  const isExecutive = isAdminOrViewer(user?.roles);
+
+  if (isExecutive) {
+    return <AdminViewerDashboard />;
+  }
 
   const recent = useQuery({
-    queryKey: ['reports', { page: 1 }],
+    queryKey: ['reports', { page: 1, scope: isPetugas ? user?.id : 'all' }],
     queryFn: () => listReports({ page: 1 }),
+  });
+  // Peta sebaran dashboard hanya memuat laporan yang sudah divalidasi.
+  const mapSource = useQuery({
+    queryKey: ['reports', { page: 1, verified_only: true, scope: isPetugas ? user?.id : 'all' }],
+    queryFn: () => listReports({ page: 1, verified_only: true, has_coordinates: true }),
   });
   const submitted = useQuery({
     queryKey: ['reports', { status: 'Submitted', page: 1 }],
@@ -86,7 +101,16 @@ export function HomePage() {
     queryFn: () => listReports({ status: 'Ditolak', page: 1 }),
   });
 
-  const mapReports = recent.data?.data ?? [];
+  // Hanya laporan ber-GPS yang bisa jadi titik; untuk petugas dikunci ke titik milik akunnya sendiri.
+  const mapReports = (mapSource.data?.data ?? []).filter((r) => {
+    if (r.latitude == null || r.longitude == null) return false;
+    if (isPetugas && user) {
+      const ownerId = r.user_id ?? r.user?.id;
+      if (ownerId !== user.id) return false;
+    }
+    return true;
+  });
+  const mapTypes = Array.from(new Set(mapReports.map((r) => r.report_type)));
   const latest = recent.data?.data.slice(0, 6) ?? [];
   const reviewQueue = submitted.data?.data.slice(0, 5) ?? [];
 
@@ -111,18 +135,18 @@ export function HomePage() {
             {greeting()}, {user?.name.split(' ')[0]}
           </h1>
           <p className="mt-0.5 text-xs text-tinta2">
-            Ringkasan {isVerifier ? 'laporan masuk se-kabupaten' : 'laporan lapangan Anda'} hari ini.
+            Ringkasan {isPetugas ? 'laporan lapangan Anda' : isVerifier ? 'laporan masuk se-kabupaten' : 'laporan tervalidasi se-kabupaten'} hari ini.
           </p>
         </div>
-        {hasPermission('reports.create') && !isVerifier && (
-          <button
+        {hasPermission('reports.create') && (!isVerifier || user?.roles.includes('petugas')) && (
+          <Button
             type="button"
             onClick={() => navigate('/reports/new')}
-            className="inline-flex min-h-12 items-center gap-2 rounded-md bg-cta px-5 text-sm font-bold text-ctafg shadow-pop transition-colors hover:bg-sawah800"
+            className="min-h-12 gap-2 bg-cta px-5 text-sm font-bold text-ctafg shadow-pop hover:bg-sawah800"
           >
             <PenLine size={19} strokeWidth={2.25} aria-hidden="true" />
             Buat Laporan
-          </button>
+          </Button>
         )}
       </div>
 
@@ -143,14 +167,21 @@ export function HomePage() {
         )}
       </div>
 
+      {/* Prakiraan cuaca BMKG */}
+      <BmkgForecastPanel defaultDistrictId={user?.assigned_district?.id ?? null} />
+
       <div className="grid gap-5 xl:grid-cols-5">
         {/* Peta */}
         <Panel
           className="xl:col-span-3"
           title="Peta Sebaran Laporan"
-          subtitle="Titik adalah laporan terbaru dengan koordinat GPS"
+          subtitle={
+            isPetugas
+              ? 'Titik laporan ber-GPS milik akun Anda yang sudah divalidasi'
+              : 'Titik adalah laporan tervalidasi terbaru dengan koordinat GPS'
+          }
         >
-          {recent.isLoading ? (
+          {mapSource.isLoading ? (
             <div className="flex h-[380px] items-center justify-center sm:h-[420px]">
               <Loader2 size={28} className="animate-spin text-tinta3" aria-hidden="true" />
             </div>
@@ -158,9 +189,11 @@ export function HomePage() {
             <>
               <MapView reports={mapReports} />
               <div className="mt-3 flex flex-wrap items-center justify-between gap-3">
-                <MapLegend types={['pest', 'irrigation']} />
+                <MapLegend types={mapTypes} />
                 <p className="text-[11px] text-tinta3">
-                  Menampilkan {mapReports.length} laporan terbaru ·{' '}
+                  {mapReports.length > 0
+                    ? `Menampilkan ${mapReports.length} laporan tervalidasi ber-GPS · `
+                    : 'Belum ada laporan tervalidasi dengan koordinat GPS · '}
                   <Link to="/reports" className="font-semibold text-cta underline underline-offset-2">
                     Lihat semua
                   </Link>
@@ -206,7 +239,7 @@ export function HomePage() {
           <Panel
             className="xl:col-span-2"
             title="Laporan Terbaru"
-            subtitle="Enam laporan terakhir yang Anda buat"
+            subtitle={isPetugas ? 'Enam laporan terakhir yang Anda buat' : 'Enam laporan terakhir yang dapat Anda akses'}
             actions={
               <Link
                 to="/reports"

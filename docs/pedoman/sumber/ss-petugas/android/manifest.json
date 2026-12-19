@@ -1,0 +1,246 @@
+{
+  "laporan_dibuat": [
+    "LH-20261217-0001 (Contoh - Sawah blok barat, Kencong/Paseban, Keong Mas)",
+    "LH-20261217-0003 (Contoh - Sawah Offline, terkirim langsung karena mode pesawat tidak memutus tunnel adb)",
+    "LH-20261217-0006 (Contoh - Sawah Antrian, lewat Antrian)",
+    "CATATAN: LH-20261217-0002/0004/0005 juga ada di akun petugas (Paseban, Kencong) tetapi bukan dibuat worker ini (0002 bercatatan 'Contoh - catatan: serangan...' pukul 17.39)",
+    "Laporan Ditolak LH-20261216-0001 tidak diubah/dikirim ulang",
+    "foto-sawah.jpg didorong ke /sdcard/Pictures emulator"
+  ],
+  "langkah": [
+    {
+      "file": "01-login.png",
+      "bagian": "Masuk",
+      "judul_langkah": "Layar login",
+      "keterangan": "Buka aplikasi JAGAPADI Lapangan. Layar login menampilkan kolom Email dan Kata sandi serta tombol Masuk."
+    },
+    {
+      "file": "02-login-terisi.png",
+      "bagian": "Masuk",
+      "judul_langkah": "Isi email dan kata sandi",
+      "keterangan": "Ketik email petugas dan kata sandi; sandi tersamar titik-titik, ketuk ikon mata untuk melihatnya, lalu ketuk Masuk."
+    },
+    {
+      "file": "03-beranda.png",
+      "bagian": "Beranda",
+      "judul_langkah": "Beranda",
+      "keterangan": "Setelah masuk tampil Beranda: sapaan, tombol Buat Laporan, ringkasan jumlah laporan (Total, Dikirim, Diverifikasi, Ditolak, Draf), peringatan laporan ditolak, dan Pintasan Katalog OPT, Usulan OPT, Peta Laporan Saya. Ikon lonceng membuka notifikasi."
+    },
+    {
+      "file": "04-lapor-baru.png",
+      "bagian": "Membuat laporan baru",
+      "judul_langkah": "Buka Laporan Baru",
+      "keterangan": "Ketuk Buat Laporan atau tab Lapor di bawah. Pada layar Laporan Baru, mulai dengan memilih Jenis laporan."
+    },
+    {
+      "file": "05-pilih-jenis.png",
+      "bagian": "Membuat laporan baru",
+      "judul_langkah": "Pilih jenis laporan",
+      "keterangan": "Ketuk kolom Jenis laporan lalu pilih salah satu: Hama & Penyakit, Irigasi, Pupuk, Cuaca, atau Alat & Sarana."
+    },
+    {
+      "file": "06-form-hama.png",
+      "bagian": "Membuat laporan baru",
+      "judul_langkah": "Rincian Hama & Penyakit",
+      "keterangan": "Setelah jenis dipilih muncul kolom Rincian Hama & Penyakit: Organisme Pengganggu Tumbuhan (OPT), Komoditas, Fase tanaman, Umur tanaman, Populasi terukur, Intensitas serangan, dan Luas terserang (ha)."
+    },
+    {
+      "file": "07-pilih-opt.png",
+      "bagian": "Membuat laporan baru",
+      "judul_langkah": "Pilih OPT",
+      "keterangan": "Ketuk kolom Organisme Pengganggu Tumbuhan (OPT), cari lewat kolom Cari... atau pilih dari daftar (contoh Keong Mas)."
+    },
+    {
+      "file": "08-rincian-terisi.png",
+      "bagian": "Membuat laporan baru",
+      "judul_langkah": "Isi intensitas dan luas",
+      "keterangan": "Pilih Intensitas serangan (Ringan, Sedang, Berat, Puso) dan isi Luas terserang (ha). Tanda bintang berarti wajib diisi."
+    },
+    {
+      "file": "09-pilih-kecamatan.png",
+      "bagian": "Membuat laporan baru",
+      "judul_langkah": "Pilih kecamatan dan desa",
+      "keterangan": "Pada bagian Lokasi, ketuk Kecamatan lalu pilih (contoh Kencong); kolom Desa terisi sesuai kecamatan. Isi Blok / nama lokasi dan Patokan bila perlu."
+    },
+    {
+      "file": "10-lokasi-gps.png",
+      "bagian": "Membuat laporan baru",
+      "judul_langkah": "Ambil titik GPS",
+      "keterangan": "Ketuk Ambil lokasi sekarang agar Lintang dan Bujur terisi otomatis, atau Pilih di peta untuk menandai manual."
+    },
+    {
+      "file": "11-pilih-galeri.png",
+      "bagian": "Membuat laporan baru",
+      "judul_langkah": "Tambah foto bukti",
+      "keterangan": "Pada Foto bukti ketuk Kamera untuk memotret atau Galeri untuk memilih foto yang sudah ada, lalu ketuk Done."
+    },
+    {
+      "file": "12-foto-bukti.png",
+      "bagian": "Membuat laporan baru",
+      "judul_langkah": "Foto terpasang dan tombol kirim",
+      "keterangan": "Foto muncul sebagai pratinjau (tombol Hapus foto untuk membuang). Isi Catatan bila perlu, lalu ketuk Kirim Laporan atau Simpan sebagai draf."
+    },
+    {
+      "file": "14-detail-draf.png",
+      "bagian": "Menyimpan draf dan mengirim",
+      "judul_langkah": "Detail laporan berstatus Draf",
+      "keterangan": "Setelah Simpan sebagai draf, laporan terbuka di Detail Laporan dengan status Draf dan belum bernomor laporan."
+    },
+    {
+      "file": "17-detail-draf-aksi.png",
+      "bagian": "Menyimpan draf dan mengirim",
+      "judul_langkah": "Edit, Kirim, atau Hapus draf",
+      "keterangan": "Di bagian bawah Detail Laporan draf tersedia tombol Edit, Kirim, dan Hapus. Ketuk Kirim untuk mengirim draf ke verifikasi. Bila titik GPS di luar batas kecamatan/desa, muncul peringatan kuning."
+    },
+    {
+      "file": "18-detail-dikirim.png",
+      "bagian": "Menyimpan draf dan mengirim",
+      "judul_langkah": "Laporan terkirim",
+      "keterangan": "Setelah dikirim, status berubah menjadi Dikirim dan laporan mendapat nomor (contoh LH-20261217-0001)."
+    },
+    {
+      "file": "19-riwayat-dikirim.png",
+      "bagian": "Menyimpan draf dan mengirim",
+      "judul_langkah": "Riwayat status",
+      "keterangan": "Bagian Riwayat Status mencatat urutan Draf lalu Dikirim beserta waktu dan petugasnya."
+    },
+    {
+      "file": "20-daftar-laporan.png",
+      "bagian": "Daftar laporan",
+      "judul_langkah": "Daftar laporan",
+      "keterangan": "Tab Laporan menampilkan semua laporan Anda dengan nomor, lokasi, tanggal, dan status. Gunakan filter Status (Semua, Draf, Dikirim, Ditolak, Diverifikasi) dan Jenis laporan."
+    },
+    {
+      "file": "21-filter-ditolak.png",
+      "bagian": "Daftar laporan",
+      "judul_langkah": "Filter status Ditolak",
+      "keterangan": "Ketuk filter Ditolak untuk hanya melihat laporan yang dikembalikan pengawas atau operator."
+    },
+    {
+      "file": "22-detail-ditolak.png",
+      "bagian": "Laporan ditolak",
+      "judul_langkah": "Detail laporan ditolak",
+      "keterangan": "Detail laporan Ditolak menampilkan Catatan verifikasi berisi alasan penolakan di bagian atas, contoh: foto kurang jelas."
+    },
+    {
+      "file": "23-detail-ditolak-aksi.png",
+      "bagian": "Laporan ditolak",
+      "judul_langkah": "Edit dan Kirim ulang",
+      "keterangan": "Gulir ke bawah: Riwayat Status memuat alasan penolakan, dan tersedia tombol Edit serta Kirim."
+    },
+    {
+      "file": "24-form-ubah.png",
+      "bagian": "Laporan ditolak",
+      "judul_langkah": "Form Ubah Laporan",
+      "keterangan": "Ketuk Edit; layar Ubah Laporan berisi isian yang dapat diperbaiki. Jenis laporan tidak dapat diubah."
+    },
+    {
+      "file": "25-foto-lama-hapus.png",
+      "bagian": "Laporan ditolak",
+      "judul_langkah": "Foto tersimpan dan tombol hapus",
+      "keterangan": "Pada Foto bukti tampil foto tersimpan dengan tombol Hapus foto tersimpan."
+    },
+    {
+      "file": "26-foto-lama-dihapus.png",
+      "bagian": "Laporan ditolak",
+      "judul_langkah": "Foto lama ditandai hapus",
+      "keterangan": "Setelah dihapus muncul pesan foto lama akan dihapus saat laporan disimpan atau dikirim, dengan tombol Urungkan untuk membatalkan."
+    },
+    {
+      "file": "27-foto-baru-ditambah.png",
+      "bagian": "Laporan ditolak",
+      "judul_langkah": "Tambah foto baru",
+      "keterangan": "Ketuk Kamera atau Galeri untuk menambah foto pengganti, lalu ketuk Kirim Laporan untuk mengirim ulang atau Simpan perubahan."
+    },
+    {
+      "file": "28-antrian-kosong.png",
+      "bagian": "Antrian",
+      "judul_langkah": "Antrian kosong",
+      "keterangan": "Tab Antrian menampilkan laporan yang menunggu jaringan. Bila kosong tertulis Semua laporan sudah terkirim."
+    },
+    {
+      "file": "29-form-siap-kirim-offline.png",
+      "bagian": "Antrian",
+      "judul_langkah": "Kirim saat tidak ada sinyal",
+      "keterangan": "Tanpa jaringan, isi laporan seperti biasa (GPS tetap bisa diambil) lalu ketuk Kirim Laporan; laporan disimpan di perangkat."
+    },
+    {
+      "file": "30-setelah-kirim-offline.png",
+      "bagian": "Antrian",
+      "judul_langkah": "Laporan masuk Antrian",
+      "keterangan": "Laporan muncul di tab Antrian berstatus Menunggu jaringan dengan pesan tidak dapat terhubung ke server, dan tombol Coba lagi, Perbaiki, Hapus serta Kirim semua sekarang."
+    },
+    {
+      "file": "31-antrian-jaringan-pulih.png",
+      "bagian": "Antrian",
+      "judul_langkah": "Terkirim otomatis saat jaringan pulih",
+      "keterangan": "Setelah sinyal kembali, laporan terkirim otomatis dan Antrian kembali kosong (Semua laporan sudah terkirim)."
+    },
+    {
+      "file": "32-daftar-setelah-terkirim.png",
+      "bagian": "Antrian",
+      "judul_langkah": "Laporan terkirim di daftar",
+      "keterangan": "Laporan yang tadi tertahan kini tampil di tab Laporan dengan nomor dan status Dikirim."
+    },
+    {
+      "file": "33-notifikasi.png",
+      "bagian": "Notifikasi",
+      "judul_langkah": "Notifikasi",
+      "keterangan": "Ketuk ikon lonceng di Beranda untuk melihat notifikasi, mis. Laporan Ditolak dan Laporan Diverifikasi. Ketuk Tandai semua dibaca untuk membersihkan penanda."
+    },
+    {
+      "file": "34-katalog-opt.png",
+      "bagian": "Katalog OPT",
+      "judul_langkah": "Katalog OPT",
+      "keterangan": "Dari Pintasan, ketuk Katalog OPT. Cari dengan kolom pencarian dan saring berdasarkan Hama, Penyakit, Gulma, atau komoditas."
+    },
+    {
+      "file": "35-detail-opt.png",
+      "bagian": "Katalog OPT",
+      "judul_langkah": "Detail OPT",
+      "keterangan": "Ketuk satu OPT untuk melihat foto, nama ilmiah, tingkat bahaya, kode, nama lokal, dan keterangan gejala."
+    },
+    {
+      "file": "36-usulan-opt.png",
+      "bagian": "Usulan OPT",
+      "judul_langkah": "Usulan OPT Saya",
+      "keterangan": "Ketuk Usulkan di Katalog OPT atau Usulan OPT di Beranda untuk melihat usulan Anda beserta status Menunggu; ketuk Usulkan OPT baru untuk menambah."
+    },
+    {
+      "file": "37-form-usulan-opt.png",
+      "bagian": "Usulan OPT",
+      "judul_langkah": "Form Usulkan OPT Baru",
+      "keterangan": "Isi Nama OPT, Nama ilmiah, Nama lokal, Kategori, Tanaman sasaran, Gejala serangan, dan Deskripsi, lalu kirim usulan."
+    },
+    {
+      "file": "38-peta-laporan.png",
+      "bagian": "Peta",
+      "judul_langkah": "Peta Laporan Saya",
+      "keterangan": "Ketuk Peta Laporan Saya di Beranda untuk melihat lokasi laporan Anda sebagai penanda di peta."
+    },
+    {
+      "file": "39-akun.png",
+      "bagian": "Akun",
+      "judul_langkah": "Halaman Akun",
+      "keterangan": "Tab Akun menampilkan Profil (nama, email, NIP, telepon, kecamatan tugas) dan pilihan Tema (Hijau Sawah, Putih, Gelap)."
+    },
+    {
+      "file": "40-akun-keluar.png",
+      "bagian": "Akun",
+      "judul_langkah": "Keamanan dan Keluar",
+      "keterangan": "Gulir ke bawah untuk Ganti kata sandi, tombol Keluar, dan versi aplikasi."
+    },
+    {
+      "file": "41-keluar-dialog.png",
+      "bagian": "Akun",
+      "judul_langkah": "Konfirmasi Keluar",
+      "keterangan": "Ketuk Keluar lalu konfirmasi pada dialog Keluar dari akun? dengan tombol Keluar, atau Batal."
+    },
+    {
+      "file": "42-ganti-sandi.png",
+      "bagian": "Akun",
+      "judul_langkah": "Ganti kata sandi",
+      "keterangan": "Ketuk Ganti kata sandi lalu isi Kata sandi lama, Kata sandi baru (minimal 8 karakter), Ulangi kata sandi baru, dan ketuk Simpan."
+    }
+  ]
+}

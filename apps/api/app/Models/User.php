@@ -29,6 +29,8 @@ class User extends Authenticatable
         'email',
         'phone',
         'nip',
+        'mitra_code',
+        'institution',
         'password',
         'is_active',
         'must_change_password',
@@ -61,6 +63,39 @@ class User extends Authenticatable
             'must_change_password' => 'boolean',
             'assigned_district_id' => 'integer',
         ];
+    }
+
+    /** Role yang membaca laporan semua orang. */
+    public const ROLES_VIEW_ALL_REPORTS = ['superadmin', 'admin', 'operator', 'statistisi'];
+
+    /** Role yang boleh membaca data harga, iklim, dan data strategis BPS (bukan admin/viewer). */
+    public const BPS_DATA_ROLES = 'superadmin|operator|statistisi';
+
+    public const INSTITUTION_BPS = 'bps';
+
+    public const INSTITUTION_DINAS_TPHP = 'dinas_tphp';
+
+    public const INSTITUTIONS = [self::INSTITUTION_BPS, self::INSTITUTION_DINAS_TPHP];
+
+    /**
+     * Petugas lapangan murni: datanya dibatasi ke laporan miliknya sendiri.
+     * Pengawas KSA memegang petugas + operator, sehingga TIDAK dibatasi.
+     */
+    public function isFieldOfficerOnly(): bool
+    {
+        return $this->hasRole('petugas') && ! $this->hasRole('viewer') && ! $this->hasAnyRole(self::ROLES_VIEW_ALL_REPORTS);
+    }
+
+    /** Petugas yang juga viewer (tanpa hak baca semua laporan) — butuh privasi viewer. */
+    public function isOfficerAndViewer(): bool
+    {
+        return $this->hasRole('petugas') && $this->hasRole('viewer') && ! $this->hasAnyRole(self::ROLES_VIEW_ALL_REPORTS);
+    }
+
+    /** Viewer murni (tanpa hak baca semua laporan) — butuh privasi viewer. */
+    public function requiresViewerPrivacy(): bool
+    {
+        return $this->hasRole('viewer') && ! $this->hasAnyRole(self::ROLES_VIEW_ALL_REPORTS);
     }
 
     /** @return BelongsTo<District, $this> */

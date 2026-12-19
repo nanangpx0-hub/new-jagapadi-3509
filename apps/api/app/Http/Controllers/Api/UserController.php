@@ -8,6 +8,9 @@ use App\Http\Controllers\Controller;
 use App\Models\User;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Schema;
+use Illuminate\Support\Str;
 use Illuminate\Validation\Rule;
 use Spatie\Permission\Models\Role;
 
@@ -20,12 +23,16 @@ final class UserController extends Controller
      */
     public function index(Request $request): JsonResponse
     {
-        $perPage = min(50, max(5, (int) $request->query('per_page', 15)));
+        $perPage = min(100, max(5, (int) $request->query('per_page', 15)));
 
         $query = User::with(['roles:id,name', 'assignedDistrict:id,code,name'])->orderByDesc('created_at');
 
         if ($role = trim((string) $request->query('role', ''))) {
-            $query->role($role);
+            if (in_array($role, self::ROLES, true)) {
+                $query->role($role);
+            } else {
+                $query->whereRaw('1 = 0');
+            }
         }
 
         if ($search = trim((string) $request->query('search', ''))) {
@@ -34,6 +41,14 @@ final class UserController extends Controller
                     ->orWhere('email', 'ilike', "%{$search}%")
                     ->orWhere('nip', 'ilike', "%{$search}%");
             });
+        }
+
+        if ($institution = trim((string) $request->query('institution', ''))) {
+            if (in_array($institution, User::INSTITUTIONS, true)) {
+                $query->where('institution', $institution);
+            } else {
+                $query->whereRaw('1 = 0');
+            }
         }
 
         $users = $query->paginate($perPage);
@@ -60,9 +75,11 @@ final class UserController extends Controller
             'email' => ['required', 'string', 'email', 'max:255', Rule::unique('users', 'email')->whereNull('deleted_at')],
             'phone' => ['nullable', 'string', 'max:30'],
             'nip' => ['nullable', 'string', 'max:30'],
+            'mitra_code' => ['nullable', 'string', 'max:50', Rule::unique('users', 'mitra_code')],
             'password' => ['required', 'string', 'min:8'],
             'role' => ['required', 'string', Rule::in(self::ROLES)],
             'assigned_district_id' => ['nullable', 'exists:districts,id'],
+            'institution' => ['sometimes', 'string', Rule::in(User::INSTITUTIONS)],
         ]);
 
         /** @var User $actor */
@@ -78,11 +95,13 @@ final class UserController extends Controller
             'email' => strtolower($validated['email']),
             'phone' => $validated['phone'] ?? null,
             'nip' => $validated['nip'] ?? null,
+            'mitra_code' => $validated['mitra_code'] ?? null,
             'password' => bcrypt($validated['password']),
             'is_active' => true,
-            'must_change_password' => true,
+            'must_change_password' => false,
             'assigned_district_id' => $validated['assigned_district_id'] ?? null,
             'created_by' => $actor->id,
+            'institution' => $validated['institution'] ?? User::INSTITUTION_BPS,
         ]);
         $user->save();
         $user->assignRole($validated['role']);
@@ -125,8 +144,10 @@ final class UserController extends Controller
             'email' => ['sometimes', 'string', 'email', 'max:255', Rule::unique('users', 'email')->ignore($user->id)->whereNull('deleted_at')],
             'phone' => ['sometimes', 'nullable', 'string', 'max:30'],
             'nip' => ['sometimes', 'nullable', 'string', 'max:30'],
+            'mitra_code' => ['sometimes', 'nullable', 'string', 'max:50', Rule::unique('users', 'mitra_code')->ignore($user->id)],
             'role' => ['sometimes', 'string', Rule::in(self::ROLES)],
             'assigned_district_id' => ['sometimes', 'nullable', 'exists:districts,id'],
+            'institution' => ['sometimes', 'string', Rule::in(User::INSTITUTIONS)],
         ]);
 
         if (isset($validated['role']) && $validated['role'] === 'superadmin' && ! $actor->hasRole('superadmin')) {
@@ -175,6 +196,10 @@ final class UserController extends Controller
         $user->is_active = ! $user->is_active;
         $user->save();
 
+        if (! $user->is_active) {
+            $this->revokeSessionsAndTokens($user);
+        }
+
         activity('users')->causedBy($actor)->performedOn($user)->event('toggled_status')
             ->log("Status akun {$user->name} diubah menjadi ".($user->is_active ? 'aktif' : 'nonaktif').'.');
 
@@ -186,7 +211,9 @@ final class UserController extends Controller
     }
 
     /**
-     * Reset kata sandi ke default (wajib ganti saat login berikutnya).
+     * Reset kata sandi ke sandi baru acak.
+     * Sandi sementara hanya dikembalikan sekali di respons ini dan tidak disimpan
+     * dalam bentuk teks biasa di mana pun.
      */
     public function resetPassword(Request $request, User $user): JsonResponse
     {
@@ -197,17 +224,22 @@ final class UserController extends Controller
             return $denied;
         }
 
+        $temporaryPassword = Str::password(12, symbols: false);
+
         $user->forceFill([
-            'password' => bcrypt('password'),
-            'must_change_password' => true,
+            'password' => bcrypt($temporaryPassword),
+            'must_change_password' => false,
         ])->save();
+
+        $this->revokeSessionsAndTokens($user);
 
         activity('users')->causedBy($actor)->performedOn($user)->event('password_reset')
             ->log("Kata sandi {$user->name} direset oleh administrator.");
 
         return response()->json([
             'status' => 'ok',
-            'message' => 'Kata sandi direset ke "password". Pengguna wajib mengganti saat login berikutnya.',
+            'message' => 'Kata sandi direset. Sampaikan sandi baru ini secara pribadi kepada pengguna.',
+            'temporary_password' => $temporaryPassword,
         ]);
     }
 
@@ -227,6 +259,7 @@ final class UserController extends Controller
             return response()->json(['message' => 'Anda tidak dapat menghapus akun Anda sendiri.'], 422);
         }
 
+        $this->revokeSessionsAndTokens($user);
         $user->delete();
 
         activity('users')->causedBy($actor)->performedOn($user)->event('deleted')
@@ -236,6 +269,15 @@ final class UserController extends Controller
             'status' => 'ok',
             'message' => 'Akun berhasil dihapus (soft delete).',
         ]);
+    }
+
+    private function revokeSessionsAndTokens(User $user): void
+    {
+        $user->tokens()->delete();
+        $sessionTable = (string) config('session.table', 'sessions');
+        if (Schema::hasTable($sessionTable)) {
+            DB::table($sessionTable)->where('user_id', $user->id)->delete();
+        }
     }
 
     private function guardSuperadminTarget(User $actor, User $target): ?JsonResponse
@@ -258,8 +300,10 @@ final class UserController extends Controller
             'email' => $user->email,
             'phone' => $user->phone,
             'nip' => $user->nip,
+            'mitra_code' => $user->mitra_code,
+            'institution' => $user->institution ?? User::INSTITUTION_BPS,
             'is_active' => (bool) $user->is_active,
-            'must_change_password' => (bool) $user->must_change_password,
+            'must_change_password' => false,
             'assigned_district_id' => $user->assigned_district_id,
             'assigned_district' => $user->assignedDistrict ? [
                 'id' => $user->assignedDistrict->id,

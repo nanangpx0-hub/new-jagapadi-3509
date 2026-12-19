@@ -19,7 +19,7 @@ dicantumkan — fokus pada cakupan & definisi selesai.
 | **2** | Laporan inti + PWA | Hama & irigasi (draf→verifikasi), validasi spasial `ST_Contains`, offline draft, kompresi WebP |
 | **3** | Dashboard & Analitik | KPI, grafik, peta sebaran PostGIS, KSA/BPS, ekspor |
 | **3.5** | Kanal publik & komunikasi *(amandemen 2026-11-05)* | Website Publik: beranda hero, 4 kategori, Peta Kejadian read-only, Pembaruan Diverifikasi tanpa PII, CTA → PWA petugas |
-| **4** | Data eksternal & tambahan | Usulan OPT, 4 domain laporan sisa, klimatologi, harga, queue scraper, IoT |
+| **4** | Data eksternal & tambahan | Usulan OPT, 4 domain laporan sisa, klimatologi, harga, integrasi WebAPI BPS, IoT |
 | **5** | Hardening & rilis | Observability, backup/restore drill, DAST, deployment VPS, UAT/SUS |
 
 ---
@@ -146,12 +146,12 @@ dicantumkan — fokus pada cakupan & definisi selesai.
 - 4 domain laporan lanjutan: pupuk (`report_fertilizer_details`), panen (`report_harvest_details`), cuaca (`report_weather_details`), alat & sarana (`report_equipment_details`) di atas tabel `reports` terpadu.
 - Data klimatologi (curah hujan, kecepatan angin per centroid kecamatan) + tampilan.
 - Harga komoditas + alert fluktuasi.
-- Queue-based scraper: BMKG, NASA POWER, BPS, harga (port dari sistem lama ke Laravel Queue Job + Scheduler).
+- Integrasi WebAPI BPS (bukan scraping HTML) + queue job/scheduler; BMKG & NASA POWER tetap via integrasi API resmi.
 - IoT irigasi (aset, sensor, rule engine) — skema & endpoint siap pakai.
 
 **Definisi Selesai**
 - [ ] Semua 6 domain laporan berjalan dengan pipeline status dan validasi spasial yang sama.
-- [ ] Scraper berjalan via Redis queue + scheduler (menggunakan koordinat `centroid` masing-masing kecamatan di Jember, bukan koordinat tunggal), dengan log & monitoring.
+- [ ] Integrasi WebAPI BPS berjalan via Redis queue + scheduler (BPS_WEBAPI_KEY dari `.env`), dengan log & monitoring; BMKG/NASA POWER memakai koordinat `centroid` per kecamatan.
 - [ ] Impor data lama (harga/iklim) tervalidasi.
 
 ---
@@ -180,7 +180,7 @@ dicantumkan — fokus pada cakupan & definisi selesai.
 | 1 | 0 | Kualitas data wilayah lama → Script normalisasi kode BPS 10 digit & validasi geometri PostGIS |
 | 2 | 1 | Koneksi lapangan & akurasi titik GPS → Offline draft PWA (`IndexedDB`), kompresi WebP, & cek `ST_Contains` |
 | 3 | 2 | Akurasi KSA/BPS & konsistensi cache → Invalidation terpusat di `ReportService` & pengujian regresi angka |
-| 4 | 3 | Scraper bergantung sumber eksternal → Isolasi di Redis Queue dengan retry/backoff & alerting gagal |
+| 4 | 3 | Integrasi WebAPI BPS bergantung kunci & sumber eksternal → Isolasi di Redis Queue dengan retry/backoff & alerting gagal |
 | 3.5 | 3 | Risiko bocornya data pribadi / konten tanpa kurasi → Hanya laporan `Diverifikasi`, agregat per kecamatan, endpoint publik read-only terpisah, audit tanpa kredensial |
 | 5 | semua | Kesiapan infrastruktur produksi → Standarisasi container Docker sejak Fase 0 |
 

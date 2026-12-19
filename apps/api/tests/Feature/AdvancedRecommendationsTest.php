@@ -87,15 +87,18 @@ final class AdvancedRecommendationsTest extends TestCase
 
     public function test_usulan_opt_dibuat_petugas_dan_disetujui_operator(): void
     {
+        Storage::fake('public');
+
         $petugas = User::where('email', 'petugas@jagapadi.test')->firstOrFail();
         $operator = User::where('email', 'operator@jagapadi.test')->firstOrFail();
 
-        $proposalResponse = $this->actingAs($petugas)->postJson('/api/opt-proposals', [
+        $proposalResponse = $this->actingAs($petugas)->post('/api/opt-proposals', [
             'name' => 'Kutu Beras Lapangan Uji',
             'scientific_name' => 'Sitophilus oryzae',
             'category' => 'hama',
             'target_crop' => 'padi',
-        ])->assertCreated()->assertJsonPath('data.status', 'Menunggu');
+            'photo' => UploadedFile::fake()->image('opt.jpg', 800, 600),
+        ], ['Accept' => 'application/json'])->assertCreated()->assertJsonPath('data.status', 'Menunggu');
 
         $proposalId = (int) $proposalResponse->json('data.id');
 

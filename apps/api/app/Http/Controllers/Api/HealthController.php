@@ -35,6 +35,8 @@ final class HealthController extends Controller
         $driver = (string) config('database.default');
         $isPostgres = $driver === 'pgsql';
 
+        $debug = (bool) config('app.debug', false);
+
         // 1. Check PostgreSQL connection
         try {
             $driver = DB::connection()->getDriverName();
@@ -48,7 +50,7 @@ final class HealthController extends Controller
             $dbCheck = [
                 'status' => 'error',
                 'driver' => (string) config('database.default'),
-                'message' => $e->getMessage(),
+                'message' => $debug ? $e->getMessage() : 'Koneksi database gagal.',
             ];
         }
 
@@ -82,7 +84,7 @@ final class HealthController extends Controller
                 $postgisCheck = [
                     'status' => 'error',
                     'version' => null,
-                    'message' => $e->getMessage(),
+                    'message' => $debug ? $e->getMessage() : 'Pemeriksaan PostGIS gagal.',
                 ];
             }
         }
@@ -103,7 +105,7 @@ final class HealthController extends Controller
             $redisCheck = [
                 'status' => 'error',
                 'response' => null,
-                'message' => $e->getMessage(),
+                'message' => $debug ? $e->getMessage() : 'Koneksi Redis gagal.',
             ];
         }
 
@@ -128,7 +130,7 @@ final class HealthController extends Controller
             $storageCheck = [
                 'status' => 'error',
                 'writable' => false,
-                'message' => $e->getMessage(),
+                'message' => $debug ? $e->getMessage() : 'Pemeriksaan storage gagal.',
             ];
         }
 

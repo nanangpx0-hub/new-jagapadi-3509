@@ -1,25 +1,14 @@
-import { Building2, ChevronDown, LandPlot, Loader2, Search, X } from 'lucide-react';
+import { Building2, LandPlot, Loader2, Search, X } from 'lucide-react';
+import { Button } from '@/components/ui/button';
+import { Input } from '@/components/ui/input';
+import { Label } from '@/components/ui/label';
+import { SelectField } from '@/components/ui/select-field';
 import { useEffect, useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { listDistricts, listVillageSls, listVillages } from '../lib/api';
-import type { SlsItem } from '../lib/types';
+import { formatSlsCode, type DistrictItem, type SlsItem, type VillageItem } from '../lib/types';
 
-export interface DistrictItem {
-  id: number;
-  code: string;
-  name: string;
-  latitude: number | null;
-  longitude: number | null;
-  villages_count?: number;
-}
-
-export interface VillageItem {
-  id: number;
-  district_id: number;
-  code: string;
-  name: string;
-  fallback_radius_m: number | null;
-}
+export type { DistrictItem, VillageItem } from '../lib/types';
 
 // Cache sederhana untuk label SLS yang terpilih saat daftar hasil server terfilter.
 const SlsItemCache = new Map<number, SlsItem>();
@@ -126,12 +115,12 @@ export function CascadingRegionSelect({
   return (
     <div className="grid gap-5 sm:grid-cols-2">
       <div>
-        <label className={labelClass} htmlFor="crs-district">
+        <Label className={labelClass} htmlFor="crs-district">
           <Building2 size={15} className="text-cta" aria-hidden="true" />
           Kecamatan (Kabupaten Jember)
-        </label>
+        </Label>
         <div className="relative">
-          <select
+          <SelectField
             id="crs-district"
             className={selectClass}
             value={districtId ?? ''}
@@ -144,24 +133,20 @@ export function CascadingRegionSelect({
                 {d.code} - {d.name} ({d.villages_count ?? 0} Desa)
               </option>
             ))}
-          </select>
+          </SelectField>
           <div className="pointer-events-none absolute inset-y-0 right-0 flex items-center pr-3 text-tinta3">
-            {districtsQuery.isLoading ? (
-              <Loader2 size={16} className="animate-spin text-cta" />
-            ) : (
-              <ChevronDown size={16} aria-hidden="true" />
-            )}
+            {districtsQuery.isLoading && <Loader2 size={16} className="animate-spin text-cta" />}
           </div>
         </div>
       </div>
 
       <div>
-        <label className={labelClass} htmlFor="crs-village">
+        <Label className={labelClass} htmlFor="crs-village">
           <LandPlot size={15} className="text-cta" aria-hidden="true" />
           Desa / Kelurahan
-        </label>
+        </Label>
         <div className="relative">
-          <select
+          <SelectField
             id="crs-village"
             className={`${selectClass} disabled:bg-panel2/50 disabled:text-tinta3`}
             value={villageId ?? ''}
@@ -180,41 +165,39 @@ export function CascadingRegionSelect({
                 {v.code} - {v.name}
               </option>
             ))}
-          </select>
+          </SelectField>
           <div className="pointer-events-none absolute inset-y-0 right-0 flex items-center pr-3 text-tinta3">
-            {villagesQuery.isLoading ? (
-              <Loader2 size={16} className="animate-spin text-cta" />
-            ) : (
-              <ChevronDown size={16} aria-hidden="true" />
-            )}
+            {villagesQuery.isLoading && <Loader2 size={16} className="animate-spin text-cta" />}
           </div>
         </div>
       </div>
 
       {onSlsChange && (
         <div className="sm:col-span-2">
-          <label className={labelClass} htmlFor="crs-sls">
+          <Label className={labelClass} htmlFor="crs-sls">
             <Search size={15} className="text-cta" aria-hidden="true" />
             SLS / Dusun / RW (opsional)
-          </label>
+          </Label>
           {slsId && selectedSls ? (
             <div className="flex items-center justify-between gap-3 rounded-lg border border-cta/40 bg-cta/10 px-3.5 py-2.5">
               <div className="min-w-0">
-                <p className="truncate text-sm font-semibold text-tinta">
+                <p className="break-words text-sm font-semibold text-tinta">
                   {selectedSls.name}
                 </p>
-                <p className="font-mono text-[11px] text-tinta3">
-                  {selectedSls.code} · {selectedSls.idsls}
+                <p className="font-mono text-xs text-tinta2">
+                  {formatSlsCode(selectedSls)} · {selectedSls.idsubsls ?? selectedSls.idsls}
                 </p>
               </div>
-              <button
+              <Button
                 type="button"
+                variant="outline"
+                size="sm"
                 onClick={clearSls}
-                className="inline-flex min-h-9 items-center gap-1 rounded-md px-2 text-xs font-semibold text-tinta2 hover:text-tinta"
+                className="min-h-9 gap-1 rounded-md px-2 text-xs font-semibold text-tinta hover:text-tinta"
                 aria-label="Hapus pilihan SLS"
               >
                 <X size={14} aria-hidden="true" /> Hapus
-              </button>
+              </Button>
             </div>
           ) : (
             <div className="relative" onBlur={() => setSlsOpen(false)}>
@@ -223,7 +206,7 @@ export function CascadingRegionSelect({
                 className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-tinta3"
                 aria-hidden="true"
               />
-              <input
+              <Input
                 id="crs-sls"
                 type="search"
                 role="combobox"
@@ -237,7 +220,7 @@ export function CascadingRegionSelect({
                 }
                 className="w-full rounded-lg border border-garis bg-panel2 py-2.5 pl-9 pr-3 text-sm font-medium text-tinta placeholder:text-tinta3 transition-all hover:border-cta/50 focus:border-cta focus:bg-panel focus:outline-none focus:ring-2 focus:ring-cta/20 disabled:cursor-not-allowed disabled:opacity-60"
                 value={slsSearch}
-                disabled={!villageId || slsQuery.isLoading}
+                disabled={!villageId}
                 onChange={(e) => {
                   setSlsSearch(e.target.value);
                   setSlsOpen(true);
@@ -255,28 +238,34 @@ export function CascadingRegionSelect({
                 <ul
                   id="crs-sls-listbox"
                   role="listbox"
-                  className="absolute left-0 right-0 z-10 mt-1 max-h-60 overflow-auto rounded-lg border border-garis bg-panel shadow-card"
+                  className="absolute z-50 mt-1 max-h-80 w-full divide-y divide-garis overflow-auto rounded-md border border-garis bg-panel text-tinta shadow-pop"
                 >
                   {slsItems.map((item) => (
                     <li key={item.id} role="option" aria-selected={item.id === slsId}>
-                      <button
+                      <Button
                         type="button"
+                        variant="ghost"
                         onMouseDown={(e) => e.preventDefault()}
                         onClick={() => handleSlsSelect(item)}
-                        className="flex w-full items-center justify-between gap-3 px-3.5 py-2.5 text-left text-sm transition-colors hover:bg-panel2"
+                        className="flex h-auto min-h-12 w-full items-center justify-start whitespace-normal rounded-md px-3 py-2.5 text-left text-sm text-tinta hover:bg-panel2 hover:text-tinta focus-visible:bg-panel2"
                       >
                         <span className="min-w-0">
-                          <span className="block truncate font-medium text-tinta">
+                          <span className="block break-words text-sm font-semibold text-tinta">
                             {item.name}
                           </span>
-                          <span className="block font-mono text-[11px] text-tinta3">
-                            {item.code} · {item.idsls}
+                          <span className="mt-0.5 block break-words font-mono text-xs text-tinta2">
+                            {formatSlsCode(item)} · {item.idsubsls ?? item.idsls}
                           </span>
                         </span>
-                      </button>
+                      </Button>
                     </li>
                   ))}
                 </ul>
+              )}
+              {slsOpen && villageId && slsQuery.isLoading && (
+                <div className="absolute left-0 right-0 z-50 mt-1 rounded-lg border border-garis bg-panel px-3.5 py-3 text-sm text-tinta2 shadow-card">
+                  Memuat SLS…
+                </div>
               )}
               {slsOpen && villageId && !slsQuery.isLoading && slsItems.length === 0 && (
                 <div className="absolute left-0 right-0 z-10 mt-1 rounded-lg border border-garis bg-panel px-3.5 py-3 text-sm text-tinta2 shadow-card">

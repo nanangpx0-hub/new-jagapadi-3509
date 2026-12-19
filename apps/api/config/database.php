@@ -92,6 +92,9 @@ return [
             'prefix_indexes' => true,
             'search_path' => 'public',
             'sslmode' => 'prefer',
+            // Samakan zona waktu sesi PostgreSQL dengan aplikasi: Eloquent menulis waktu tanpa offset,
+            // sehingga kolom timestampTz bergeser bila zona server DB (mis. UTC di CI) berbeda dari APP_TIMEZONE.
+            'timezone' => env('DB_TIMEZONE', env('APP_TIMEZONE', 'UTC')),
         ],
 
         'sqlsrv' => [

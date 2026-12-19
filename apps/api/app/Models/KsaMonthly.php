@@ -21,6 +21,12 @@ class KsaMonthly extends Model
         'bera_area_ha',
         'planted_area_ha',
         'estimated_production_ton',
+        'source',
+        'release_status',
+        'released_at',
+        'data_version',
+        'imported_by',
+        'imported_at',
     ];
 
     protected function casts(): array
@@ -33,7 +39,20 @@ class KsaMonthly extends Model
             'bera_area_ha' => 'float',
             'planted_area_ha' => 'float',
             'estimated_production_ton' => 'float',
+            'released_at' => 'date:Y-m-d',
+            'imported_at' => 'datetime',
         ];
+    }
+
+    public function isSimulated(): bool
+    {
+        return $this->source === 'seeder_simulasi' || $this->release_status === 'simulasi';
+    }
+
+    /** @return BelongsTo<User, $this> */
+    public function importedBy(): BelongsTo
+    {
+        return $this->belongsTo(User::class, 'imported_by');
     }
 
     /** @return BelongsTo<District, $this> */

@@ -50,7 +50,8 @@ return [
     |
     */
 
-    'expiration' => null,
+    // Masa berlaku token Bearer (menit). Sesi cookie SPA/PWA (first-party) tidak terpengaruh.
+    'expiration' => env('SANCTUM_EXPIRATION', 10080),
 
     /*
     |--------------------------------------------------------------------------

@@ -174,6 +174,33 @@
   --focus: #fcd34d;
 }
 
+/* ---- Token shadcn/ui: alias ke variabel tema JAGAPADI (berlaku di ketiga tema) ---- */
+:root,
+.theme-sawah,
+.theme-white,
+.theme-dark {
+  --background: var(--latar);
+  --foreground: var(--tinta);
+  --card: var(--panel);
+  --card-foreground: var(--tinta);
+  --popover: var(--panel);
+  --popover-foreground: var(--tinta);
+  --primary: var(--cta);
+  --primary-foreground: var(--cta-fg);
+  --secondary: var(--panel-2);
+  --secondary-foreground: var(--tinta);
+  --muted: var(--panel-2);
+  --muted-foreground: var(--tinta-2);
+  --accent: var(--panel-2);
+  --accent-foreground: var(--tinta);
+  --destructive: var(--err);
+  --destructive-foreground: #ffffff;
+  --border: var(--garis);
+  --input: var(--garis);
+  --ring: var(--focus);
+  --radius: 0.75rem;
+}
+
 html {
   background: var(--latar);
 }
@@ -192,10 +219,25 @@ body {
   min-height: 100vh;
 }
 
+/* Pastikan seluruh portal dropdown/select/popover Radix selalu solid di semua tema */
+[data-radix-popper-content-wrapper] > [role='listbox'],
+[data-radix-popper-content-wrapper] > [role='menu'],
+[data-radix-popper-content-wrapper] > [role='dialog'] {
+  background-color: var(--panel);
+  color: var(--tinta);
+}
+
 :focus-visible {
   outline: 3px solid var(--focus);
   outline-offset: 2px;
   border-radius: 4px;
+}
+
+/* Poligon SVG Leaflet: outline fokus browser tergambar sebagai kotak pembatas (bounding box)
+   hitam di atas peta. Sorotan poligon sudah ditangani gaya hover/terpilih Leaflet. */
+.leaflet-container path.leaflet-interactive:focus,
+.leaflet-container path.leaflet-interactive:focus-visible {
+  outline: none;
 }
 
 button,
@@ -203,25 +245,188 @@ a {
   touch-action: manipulation;
 }
 
-button {
-  min-height: 44px;
-}
+/* Target sentuh 44px kini diatur per komponen (Button size default h-11), bukan global,
+   agar primitive Radix (checkbox, switch, tab, select) tidak ikut membesar. */
 
 ::selection {
   background: var(--padi-400);
   color: #133d2b;
 }
 
-/* Leaflet menyesuaikan tema dan mengisolasi stacking context agar tidak menembus navbar/drawer/modal */
+/* ============================================================
+   Modern Leaflet Overrides (peta JAGAPADI)
+   ============================================================ */
 .leaflet-container {
-  font-family: inherit;
-  background: var(--panel-2);
+  font-family: var(--font-sans, 'Public Sans Variable', system-ui, sans-serif);
+  background: #e8eef2;
   isolation: isolate;
   position: relative;
   z-index: 0;
 }
-.leaflet-popup-content-wrapper,
-.leaflet-popup-tip {
-  background: var(--panel);
+.dark .leaflet-container,
+.theme-dark .leaflet-container {
+  background: #17231b;
+}
+
+/* Zoom control modern */
+.leaflet-control-zoom {
+  border: 1px solid var(--garis) !important;
+  border-radius: 0.75rem !important;
+  overflow: hidden;
+  box-shadow: 0 4px 12px rgb(15 23 42 / 0.08);
+}
+.leaflet-control-zoom a,
+.leaflet-control-zoom a:hover {
+  width: 34px;
+  height: 34px;
+  line-height: 34px;
+  background: color-mix(in srgb, var(--panel) 92%, transparent);
+  color: var(--tinta);
+  border-bottom: 1px solid var(--garis);
+  backdrop-filter: blur(8px);
+  -webkit-backdrop-filter: blur(8px);
+}
+.leaflet-control-zoom a:last-child {
+  border-bottom: none;
+}
+.leaflet-control-zoom a:hover {
+  background: var(--panel-2);
   color: var(--tinta);
 }
+.leaflet-control-zoom a.leaflet-disabled {
+  background: color-mix(in srgb, var(--panel) 75%, transparent);
+  color: var(--tinta-3);
+}
+
+/* Popup kartu modern */
+.leaflet-popup-content-wrapper {
+  border-radius: 0.75rem;
+  border: 1px solid color-mix(in srgb, var(--garis) 90%, transparent);
+  background: var(--panel);
+  color: var(--tinta);
+  box-shadow: 0 16px 36px rgb(15 23 42 / 0.14);
+  padding: 0;
+}
+.leaflet-popup-content {
+  margin: 12px 14px;
+  line-height: 1.45;
+}
+.leaflet-popup-tip {
+  background: var(--panel);
+  box-shadow: none;
+}
+.leaflet-container a.leaflet-popup-close-button {
+  top: 8px;
+  right: 8px;
+  width: 24px;
+  height: 24px;
+  padding: 0;
+  border-radius: 9999px;
+  color: var(--tinta-3);
+  font-size: 18px;
+  line-height: 24px;
+  text-align: center;
+}
+.leaflet-container a.leaflet-popup-close-button:hover {
+  background: var(--panel-2);
+  color: var(--tinta);
+}
+
+/* Tooltip modern */
+.leaflet-tooltip {
+  border-radius: 0.5rem;
+  border: 1px solid color-mix(in srgb, var(--garis) 85%, transparent);
+  background: color-mix(in srgb, var(--panel) 96%, transparent);
+  color: var(--tinta);
+  box-shadow: 0 8px 18px rgb(15 23 42 / 0.1);
+  padding: 6px 10px;
+  font-size: 12px;
+  line-height: 1.35;
+  backdrop-filter: blur(6px);
+  -webkit-backdrop-filter: blur(6px);
+}
+.leaflet-tooltip-top:before {
+  border-top-color: color-mix(in srgb, var(--garis) 85%, transparent);
+}
+.leaflet-tooltip-bottom:before {
+  border-bottom-color: color-mix(in srgb, var(--garis) 85%, transparent);
+}
+.leaflet-tooltip-left:before {
+  border-left-color: color-mix(in srgb, var(--garis) 85%, transparent);
+}
+.leaflet-tooltip-right:before {
+  border-right-color: color-mix(in srgb, var(--garis) 85%, transparent);
+}
+
+/* Atribusi ringkas */
+.leaflet-control-attribution {
+  font-size: 10px;
+  background: color-mix(in srgb, var(--panel) 78%, transparent) !important;
+  color: var(--tinta-3);
+  backdrop-filter: blur(6px);
+  -webkit-backdrop-filter: blur(6px);
+  border-top-left-radius: 0.5rem;
+  padding: 2px 8px;
+  margin: 0;
+}
+.leaflet-control-attribution a {
+  color: var(--tinta-2);
+}
+
+/* Penyesuaian dark mode */
+.dark .leaflet-control-zoom,
+.theme-dark .leaflet-control-zoom {
+  box-shadow: 0 6px 16px rgb(0 0 0 / 0.28);
+}
+.dark .leaflet-popup-content-wrapper,
+.theme-dark .leaflet-popup-content-wrapper {
+  box-shadow: 0 18px 40px rgb(0 0 0 / 0.35);
+}
+.dark .leaflet-tooltip,
+.theme-dark .leaflet-tooltip {
+  box-shadow: 0 10px 22px rgb(0 0 0 / 0.3);
+}
+
+/* Filter tile basemap OSM agar tampak lebih modern & lembut */
+.leaflet-tile-pane .map-tiles-osm-clean {
+  filter: saturate(0.88) contrast(1.03) brightness(1.02);
+}
+
+/* Filter tile basemap gelap (inversi OSM) tanpa butuh API key */
+.leaflet-tile-pane .map-tiles-dark {
+  filter: invert(100%) hue-rotate(180deg) brightness(92%) contrast(88%) saturate(0.8);
+}
+
+/* ============================================================
+   Cetak PDF Laporan Rekap Fenomena BPS (UI-8)
+   ============================================================ */
+@page {
+  size: A4 landscape;
+  margin: 12mm;
+}
+
+@media print {
+  html, body {
+    background: #ffffff !important;
+    color: #0f172a !important;
+    -webkit-print-color-adjust: exact;
+    print-color-adjust: exact;
+  }
+
+  .print-page {
+    background: #ffffff !important;
+    color: #0f172a !important;
+    font-size: 11px;
+    line-height: 1.4;
+  }
+
+  .print-avoid-break {
+    break-inside: avoid;
+    page-break-inside: avoid;
+  }
+
+  .no-print {
+    display: none !important;
+  }
+}
+
